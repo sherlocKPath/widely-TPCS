@@ -48,3 +48,4 @@ build/
 *.log
 *.tmp
 *.temp
+.context/prompt_temp.txt
