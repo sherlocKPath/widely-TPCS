@@ -78,6 +78,14 @@ const othersItems: NavItem[] = [
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
   const pathname = usePathname();
+  const [appVersion, setAppVersion] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("http://localhost:5002/api/version")
+      .then((res) => res.json())
+      .then((data) => setAppVersion(data.version))
+      .catch(() => setAppVersion(null));
+  }, []);
 
   const renderMenuItems = (
     navItems: NavItem[],
@@ -116,7 +124,7 @@ const AppSidebar: React.FC = () => {
                   className={`ml-auto w-5 h-5 transition-transform duration-200  ${
                     openSubmenu?.type === menuType &&
                     openSubmenu?.index === index
-                      ? "rotate-180 text-brand-500"
+                      ? "rotate-180 text-brand-300"
                       : ""
                   }`}
                 />
@@ -246,7 +254,7 @@ const AppSidebar: React.FC = () => {
 
   return (
     <aside
-      className={`fixed mt-16 flex flex-col lg:mt-0 top-0 px-5 left-0 bg-white dark:bg-gray-900 dark:border-gray-800 text-gray-900 h-screen transition-all duration-300 ease-in-out z-50 border-r border-gray-200
+      className={`fixed mt-16 flex flex-col lg:mt-0 top-0 px-5 left-0 bg-brand-900 text-white h-screen transition-all duration-300 ease-in-out z-50 border-r border-white/10
         ${
           isExpanded || isMobileOpen
             ? "w-[290px]"
@@ -266,17 +274,17 @@ const AppSidebar: React.FC = () => {
       >
         <Link href="/">
           {isExpanded || isHovered || isMobileOpen ? (
-            <span className="text-xl font-bold text-gray-800 dark:text-white/90">
+            <span className="text-xl font-bold text-white">
               TPCS
             </span>
           ) : (
-            <span className="text-xl font-bold text-gray-800 dark:text-white/90">
+            <span className="text-xl font-bold text-white">
               T
             </span>
           )}
         </Link>
       </div>
-      <div className="flex flex-col overflow-y-auto duration-300 ease-linear no-scrollbar">
+      <div className="flex flex-col overflow-y-auto duration-300 ease-linear no-scrollbar flex-1">
         <nav className="mb-6">
           <div className="flex flex-col gap-4">
             <div>
@@ -315,6 +323,19 @@ const AppSidebar: React.FC = () => {
           </div>
         </nav>
       </div>
+      {appVersion && (
+        <div
+          className={`py-4 border-t border-white/10 text-xs text-slate-400 ${
+            !isExpanded && !isHovered && !isMobileOpen
+              ? "text-center"
+              : "text-start"
+          }`}
+        >
+          {isExpanded || isHovered || isMobileOpen
+            ? `v${appVersion}`
+            : `v${appVersion.split(".")[0]}`}
+        </div>
+      )}
     </aside>
   );
 };
