@@ -1,0 +1,17 @@
+Plan mode
+
+พัฒนาระบบบันทึกข้อมูลการผลิต ทำงานผ่าน Web Application Platform สามารถใช้งานบนอุปกรณ์ Tablet
+เพื่อรองรับการท างานของฝ่ายผลิตในโรงงาน ตั้งแต่การบันทึกข้อมูลการเบิกวัตถุดิบจนถึงการส่งสินค้าเข้าคลัง
+พร้อมระบบรายงานและจัดการข้อมูลพื้นฐาน (Master Data)
+
+- Backend .Net Framework
+- Front End Next JS (รองรับการทำงานทั้งฝั่ง Admin เข้าใช้งานระบบผ่าน PC Desktop  และ พนักงานใน line ผลิต ใช้งานผ่าน Tablet )
+- Databse MySQL 8 (EF)
+
+Implement Plan 
+- Application Name : Thepvimol Production Control System (TPCS)
+- Frontend : ใช้ร่วมกัน ทั้ง Factory Admin User และ Staff Production Line Users
+- Create Blank Project สำหรับรอการ implement เพ่ิมเติมทีละ function or feature
+- Reference Prototype from /Users/gobelmo/code/PRS/prototype
+- Frontend admin template lib from /Users/gobelmo/code/TPCS/free-nextjs-admin-dashboard-main
+- apps source code at /Users/gobelmo/code/TPCS/apps
