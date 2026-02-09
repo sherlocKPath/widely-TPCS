@@ -1,13 +1,16 @@
 "use client";
-import { CheckCircleIcon, EnvelopeIcon, LockIcon } from "@/icons";
+import { CheckCircleIcon, UserIcon, LockIcon } from "@/icons";
+import { useAuth } from "@/context/AuthContext";
 import Image from "next/image";
 import React, { useEffect, useState } from "react";
 
 export default function SignInForm() {
-  const [email, setEmail] = useState("admin@thepvimol.com");
-  const [password, setPassword] = useState("12345678");
+  const { login } = useAuth();
+  const [usernameOrEmail, setUsernameOrEmail] = useState("widely");
+  const [password, setPassword] = useState("Widely123!");
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState<string>("");
 
   useEffect(() => {
@@ -17,18 +20,25 @@ export default function SignInForm() {
       .catch(() => {});
   }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    // Mock auth
-    setTimeout(() => {
-      setIsLoading(false);
+    setError(null);
+
+    try {
+      await login(usernameOrEmail, password);
       setIsSuccess(true);
       setTimeout(() => {
-        document.cookie = "tpcs-auth=true; path=/";
         window.location.href = "/";
       }, 1500);
-    }, 2000);
+    } catch (err: unknown) {
+      const axiosError = err as { response?: { data?: { message?: string } } };
+      setError(
+        axiosError.response?.data?.message ?? "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้"
+      );
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -65,21 +75,28 @@ export default function SignInForm() {
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Email */}
+            {/* Error message */}
+            {error && (
+              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-2xl text-sm font-bold">
+                {error}
+              </div>
+            )}
+
+            {/* Username or Email */}
             <div className="space-y-2">
               <label className="text-xs font-black text-slate-500 uppercase tracking-widest ml-1">
-                Email
+                Username or Email
               </label>
               <div className="relative">
                 <div className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400">
-                  <EnvelopeIcon className="w-5 h-5" />
+                  <UserIcon className="w-5 h-5" />
                 </div>
                 <input
                   required
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@thepvimol.com"
+                  type="text"
+                  value={usernameOrEmail}
+                  onChange={(e) => setUsernameOrEmail(e.target.value)}
+                  placeholder="admin or admin@thepvimol.com"
                   className="w-full pl-14 pr-6 py-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-4 focus:ring-brand-500/10 focus:border-brand-500 transition-all font-bold text-slate-700"
                 />
               </div>

@@ -19,7 +19,11 @@
       "Bash(dotnet package search:*)",
       "Bash(dotnet ef dbcontext scaffold:*)",
       "Bash(timeout 15 dotnet run:*)",
-      "Bash(gtimeout 15 dotnet run:*)"
+      "Bash(gtimeout 15 dotnet run:*)",
+      "Bash(curl:*)",
+      "Bash(python3:*)",
+      "Bash(printf:*)",
+      "Bash(xxd:*)"
     ]
   }
 }

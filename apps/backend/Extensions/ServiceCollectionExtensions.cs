@@ -1,3 +1,5 @@
+using TPCS.Api.Business.Interfaces;
+using TPCS.Api.Business.Services;
 using TPCS.Api.DataAccess.Repositories.Implementations;
 using TPCS.Api.DataAccess.Repositories.Interfaces;
 
@@ -14,8 +16,9 @@ public static class ServiceCollectionExtensions
 
     public static IServiceCollection AddBusinessServices(this IServiceCollection services)
     {
-        // Register business services here as they are created
-        // Example: services.AddScoped<IMachineService, MachineService>();
+        services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IRoleService, RoleService>();
+        services.AddScoped<IUserService, UserService>();
         return services;
     }
 }
