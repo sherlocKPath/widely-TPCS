@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using TPCS.Api.Models;
+using TPCS.Api.DataAccess.Context;
+using TPCS.Api.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +15,10 @@ builder.Services.AddControllers()
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+
+// Repository & Business layers
+builder.Services.AddRepositories();
+builder.Services.AddBusinessServices();
 
 // CORS policy (allow frontend origin)
 builder.Services.AddCors(options =>
