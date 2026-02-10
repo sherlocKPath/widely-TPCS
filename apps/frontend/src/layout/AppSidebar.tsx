@@ -1,9 +1,9 @@
 "use client";
-import React, { useEffect, useRef, useState, useCallback } from "react";
+import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useSidebar } from "../context/SidebarContext";
+import { useAuth } from "../context/AuthContext";
 import {
   BoxCubeIcon,
   ChevronDownIcon,
@@ -14,10 +14,39 @@ import {
   TableIcon,
   UserCircleIcon,
   BoxIcon,
-  GroupIcon,
-  DocsIcon,
   TaskIcon,
+  LockIcon,
+  DocsIcon,
+  GroupIcon,
+  FolderIcon,
+  FileIcon,
+  BoltIcon,
+  PlugInIcon,
+  PieChartIcon,
+  BoxIconLine,
 } from "../icons/index";
+import type { ModuleItem } from "@/types/auth";
+
+// Map icon name strings from DB to React icon components
+const iconMap: Record<string, React.ReactNode> = {
+  GridIcon: <GridIcon />,
+  BoxCubeIcon: <BoxCubeIcon />,
+  BoxIcon: <BoxIcon />,
+  PageIcon: <PageIcon />,
+  DocsIcon: <DocsIcon />,
+  LockIcon: <LockIcon />,
+  UserCircleIcon: <UserCircleIcon />,
+  ListIcon: <ListIcon />,
+  TableIcon: <TableIcon />,
+  TaskIcon: <TaskIcon />,
+  GroupIcon: <GroupIcon />,
+  FolderIcon: <FolderIcon />,
+  FileIcon: <FileIcon />,
+  BoltIcon: <BoltIcon />,
+  PlugInIcon: <PlugInIcon />,
+  PieChartIcon: <PieChartIcon />,
+  BoxIconLine: <BoxIconLine />,
+};
 
 type NavItem = {
   name: string;
@@ -26,59 +55,41 @@ type NavItem = {
   subItems?: { name: string; path: string }[];
 };
 
-const navItems: NavItem[] = [
-  {
-    icon: <GridIcon />,
-    name: "Dashboard",
-    path: "/",
-  },
-  {
-    icon: <TaskIcon />,
-    name: "Production",
-    subItems: [
-      { name: "Job Orders", path: "/production/job-orders" },
-      { name: "Materials List", path: "/production/materials" },
-      { name: "Molding", path: "/production/molding" },
-      { name: "Write-off", path: "/production/writeoff" },
-      { name: "Unpack", path: "/production/unpack" },
-    ],
-  },
-  {
-    icon: <BoxIcon />,
-    name: "Warehouse",
-    path: "/warehouse",
-  },
-  {
-    icon: <DocsIcon />,
-    name: "Reports",
-    path: "/reports",
-  },
-];
+function modulesToNavItems(modules: ModuleItem[]): NavItem[] {
+  return modules.map((mod) => {
+    const nav: NavItem = {
+      name: mod.title ?? mod.code,
+      icon: iconMap[mod.icon ?? ""] ?? <GridIcon />,
+    };
 
-const othersItems: NavItem[] = [
-  {
-    icon: <UserCircleIcon />,
-    name: "Permission",
-    subItems: [
-      { name: "Staff", path: "/permission/staff" },
-      { name: "Users", path: "/permission/users" },
-      { name: "Roles", path: "/permission/roles" },
-    ],
-  },
-  {
-    icon: <ListIcon />,
-    name: "Master Data",
-    subItems: [
-      { name: "Machines", path: "/master-data/machines" },
-      { name: "Item Pack Size", path: "/master-data/pack-size" },
-    ],
-  },
-];
+    if (mod.children.length > 0) {
+      nav.subItems = mod.children.map((child) => ({
+        name: child.title ?? child.code,
+        path: child.path ?? "/",
+      }));
+    } else {
+      nav.path = mod.path ?? "/";
+    }
+
+    return nav;
+  });
+}
 
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
+  const { modules } = useAuth();
   const pathname = usePathname();
   const [appVersion, setAppVersion] = useState<string | null>(null);
+
+  // Build nav items from modules, split by moduleType
+  const { navItems, othersItems } = useMemo(() => {
+    const mainModules = modules.filter((m) => m.moduleType === "main");
+    const settingsModules = modules.filter((m) => m.moduleType === "settings");
+    return {
+      navItems: modulesToNavItems(mainModules),
+      othersItems: modulesToNavItems(settingsModules),
+    };
+  }, [modules]);
 
   useEffect(() => {
     fetch("http://localhost:5002/api/version")
@@ -88,11 +99,11 @@ const AppSidebar: React.FC = () => {
   }, []);
 
   const renderMenuItems = (
-    navItems: NavItem[],
+    items: NavItem[],
     menuType: "main" | "others"
   ) => (
     <ul className="flex flex-col gap-4">
-      {navItems.map((nav, index) => (
+      {items.map((nav, index) => (
         <li key={nav.name}>
           {nav.subItems ? (
             <button
@@ -205,14 +216,14 @@ const AppSidebar: React.FC = () => {
 
   useEffect(() => {
     let submenuMatched = false;
-    ["main", "others"].forEach((menuType) => {
+    (["main", "others"] as const).forEach((menuType) => {
       const items = menuType === "main" ? navItems : othersItems;
       items.forEach((nav, index) => {
         if (nav.subItems) {
           nav.subItems.forEach((subItem) => {
             if (isActive(subItem.path)) {
               setOpenSubmenu({
-                type: menuType as "main" | "others",
+                type: menuType,
                 index,
               });
               submenuMatched = true;
@@ -225,7 +236,7 @@ const AppSidebar: React.FC = () => {
     if (!submenuMatched) {
       setOpenSubmenu(null);
     }
-  }, [pathname, isActive]);
+  }, [pathname, isActive, navItems, othersItems]);
 
   useEffect(() => {
     if (openSubmenu !== null) {
@@ -287,39 +298,43 @@ const AppSidebar: React.FC = () => {
       <div className="flex flex-col overflow-y-auto duration-300 ease-linear no-scrollbar flex-1">
         <nav className="mb-6">
           <div className="flex flex-col gap-4">
-            <div>
-              <h2
-                className={`mb-4 text-xs uppercase flex leading-[20px] text-gray-400 ${
-                  !isExpanded && !isHovered
-                    ? "lg:justify-center"
-                    : "justify-start"
-                }`}
-              >
-                {isExpanded || isHovered || isMobileOpen ? (
-                  "Menu"
-                ) : (
-                  <HorizontaLDots />
-                )}
-              </h2>
-              {renderMenuItems(navItems, "main")}
-            </div>
+            {navItems.length > 0 && (
+              <div>
+                <h2
+                  className={`mb-4 text-xs uppercase flex leading-[20px] text-gray-400 ${
+                    !isExpanded && !isHovered
+                      ? "lg:justify-center"
+                      : "justify-start"
+                  }`}
+                >
+                  {isExpanded || isHovered || isMobileOpen ? (
+                    "Menu"
+                  ) : (
+                    <HorizontaLDots />
+                  )}
+                </h2>
+                {renderMenuItems(navItems, "main")}
+              </div>
+            )}
 
-            <div className="">
-              <h2
-                className={`mb-4 text-xs uppercase flex leading-[20px] text-gray-400 ${
-                  !isExpanded && !isHovered
-                    ? "lg:justify-center"
-                    : "justify-start"
-                }`}
-              >
-                {isExpanded || isHovered || isMobileOpen ? (
-                  "Settings"
-                ) : (
-                  <HorizontaLDots />
-                )}
-              </h2>
-              {renderMenuItems(othersItems, "others")}
-            </div>
+            {othersItems.length > 0 && (
+              <div className="">
+                <h2
+                  className={`mb-4 text-xs uppercase flex leading-[20px] text-gray-400 ${
+                    !isExpanded && !isHovered
+                      ? "lg:justify-center"
+                      : "justify-start"
+                  }`}
+                >
+                  {isExpanded || isHovered || isMobileOpen ? (
+                    "Settings"
+                  ) : (
+                    <HorizontaLDots />
+                  )}
+                </h2>
+                {renderMenuItems(othersItems, "others")}
+              </div>
+            )}
           </div>
         </nav>
       </div>

@@ -21,6 +21,17 @@ dotnet run           # Start API server (port 5002)
 dotnet build         # Build project
 dotnet ef migrations add <Name>   # Add EF Core migration
 dotnet ef database update         # Apply migrations
+
+# Scaffold entities from MySQL (DB-First) — re-run after DB schema changes
+dotnet ef dbcontext scaffold \
+  "Server=192.168.1.11;Port=3306;Database=tpcs;User=root;Password=Widely123!;charset=utf8mb4;" \
+  "Pomelo.EntityFrameworkCore.MySql" \
+  --output-dir DataAccess/Entities \
+  --context-dir DataAccess/Context \
+  --context AppDbContext \
+  --namespace TPCS.Api.DataAccess.Entities \
+  --context-namespace TPCS.Api.DataAccess.Context \
+  --no-onconfiguring --force
 ```
 
 ## Architecture
@@ -37,12 +48,17 @@ dotnet ef database update         # Apply migrations
 
 ### Backend
 - **.NET 10** Web API with controllers pattern
-- **Database**: MySQL 8 via Pomelo.EntityFrameworkCore.MySql
-- **DbContext**: `Models/AppDbContext.cs` — empty, ready for entity DbSets
+- **Database**: MySQL 8 via Pomelo.EntityFrameworkCore.MySql (DB-First)
+- **DbContext**: `DataAccess/Context/AppDbContext.cs` — scaffolded from MySQL
+- **Entities**: `DataAccess/Entities/` — scaffolded entity classes
+- **Repository pattern**: `IGenericRepository<T>` + `IUnitOfWork` in `DataAccess/Repositories/`
+- **Business layer**: `Business/Interfaces/` + `Business/Services/`
+- **DTOs**: `DTOs/Common/` — `ApiResponse<T>`, `PaginatedResult<T>`
+- **DI registration**: `Extensions/ServiceCollectionExtensions.cs`
 - **CORS**: Configured to allow `http://localhost:3000`
 - **Swagger**: Available at `/swagger` in development
-- **Project structure**: Controllers/, Models/, DTOs/, Services/, Middleware/
-- **Connection string**: In `appsettings.json` under `ConnectionStrings:DefaultConnection`
+- **Project structure**: Controllers/, DataAccess/, Business/, DTOs/, Extensions/, Middleware/
+- **Connection string**: In `appsettings.json` (dev overrides in gitignored `appsettings.Development.json`)
 
 ### TPCS Modules
 Dashboard, Production (Job Orders, Materials, Molding, Write-off, Unpack), Warehouse, Reports, Permission (Staff, Users, Roles), Master Data (Machines, Item Pack Size)

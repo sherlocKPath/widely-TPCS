@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git init:*)",
+      "Bash(npm install:*)",
+      "Bash(dotnet new:*)",
+      "Bash(dotnet add package:*)",
+      "Bash(dotnet build:*)",
+      "Bash(npm run build:*)",
+      "Bash(dotnet list package:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(ls:*)",
+      "Bash(xargs:*)",
+      "Bash(lsof:*)",
+      "Bash(grep:*)",
+      "Bash(dotnet --version:*)",
+      "Bash(dotnet tool list:*)",
+      "Bash(dotnet package search:*)",
+      "Bash(dotnet ef dbcontext scaffold:*)",
+      "Bash(timeout 15 dotnet run:*)",
+      "Bash(gtimeout 15 dotnet run:*)",
+      "Bash(curl:*)",
+      "Bash(python3:*)",
+      "Bash(printf:*)",
+      "Bash(xxd:*)"
+    ]
+  }
+}

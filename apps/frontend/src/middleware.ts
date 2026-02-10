@@ -9,5 +9,14 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: "/",
+  matcher: [
+    /*
+     * Match all request paths except:
+     * - /signin (auth page)
+     * - /api (API routes)
+     * - /_next (Next.js internals)
+     * - /favicon.ico, /images, static files
+     */
+    "/((?!signin|api|_next|favicon\\.ico|images|.*\\.).*)",
+  ],
 };
