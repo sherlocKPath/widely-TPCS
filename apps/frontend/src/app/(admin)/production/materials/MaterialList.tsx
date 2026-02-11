@@ -57,7 +57,7 @@ const MaterialList: React.FC<MaterialListProps> = ({
 }) => {
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [expandedJobs, setExpandedJobs] = useState<{ [key: string]: boolean }>(
-    {},
+    {}
   );
 
   const initialSearchParams: SearchParams = {
@@ -110,11 +110,11 @@ const MaterialList: React.FC<MaterialListProps> = ({
         acc[item.jobOrderId].items.push(item);
         return acc;
       },
-      {} as { [key: string]: GroupedRequisition },
+      {} as { [key: string]: GroupedRequisition }
     );
 
     return Object.values(groups).sort((a, b) =>
-      a.jobOrderId.localeCompare(b.jobOrderId),
+      a.jobOrderId.localeCompare(b.jobOrderId)
     );
   }, [requisitions, searchParams]);
 
@@ -122,7 +122,7 @@ const MaterialList: React.FC<MaterialListProps> = ({
   const totalPages = Math.ceil(totalItems / itemsPerPage);
   const currentGroups = groupedData.slice(
     (currentPageIndex - 1) * itemsPerPage,
-    currentPageIndex * itemsPerPage,
+    currentPageIndex * itemsPerPage
   );
 
   const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -131,13 +131,12 @@ const MaterialList: React.FC<MaterialListProps> = ({
     setPageIndex(1);
     setIsSearchExpanded(false);
   };
-  
+
   const handleResetSearch = () => {
     setTempSearch(initialSearchParams);
     setSearchParams(initialSearchParams);
     setPageIndex(1);
   };
-
 
   return (
     <div className="font-sans">
@@ -221,15 +220,20 @@ const MaterialList: React.FC<MaterialListProps> = ({
                   }
                   placeholder="ระบุหมายเลข Lot"
                 />
-                <div className="space-y-2">
+                  <div className="space-y-2">
                   <label className="text-xs font-bold text-slate-600 uppercase">
                     วันที่ผลิตวัตถุดิบ (จาก - ถึง)
                   </label>
-                  <div className="flex items-center space-x-2">
+                  {/* ดักจับ Event ที่ div นี้ เพื่อไม่ให้ส่งต่อไปปิด Search bar */}
+                  <div
+                    className="flex items-center space-x-2"
+                    onClick={(e) => e.stopPropagation()}
+                    onMouseDown={(e) => e.stopPropagation()}
+                  >
                     <input
                       type="date"
-                      className="flex-1 px-3 py-2 bg-white border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition text-sm font-semibold"
-                      value={tempSearch.startDate}
+                      className="flex-1 px-3 py-2 bg-white border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition text-sm font-semibold text-slate-700 cursor-pointer"
+                      value={tempSearch.startDate || ""}
                       onChange={(e) =>
                         setTempSearch({
                           ...tempSearch,
@@ -240,8 +244,8 @@ const MaterialList: React.FC<MaterialListProps> = ({
                     <span className="text-slate-400 text-xs">-</span>
                     <input
                       type="date"
-                      className="flex-1 px-3 py-2 bg-white border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition text-sm font-semibold"
-                      value={tempSearch.endDate}
+                      className="flex-1 px-3 py-2 bg-white border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition text-sm font-semibold text-slate-700 cursor-pointer"
+                      value={tempSearch.endDate || ""}
                       onChange={(e) =>
                         setTempSearch({
                           ...tempSearch,
@@ -319,7 +323,9 @@ const MaterialList: React.FC<MaterialListProps> = ({
                 {currentGroups.map((group) => (
                   <React.Fragment key={group.jobOrderId}>
                     <tr
-                      className={`hover:bg-blue-50/30 transition-colors divide-x divide-slate-100 ${expandedJobs[group.jobOrderId] ? "bg-blue-50/50" : ""}`}
+                      className={`hover:bg-blue-50/30 transition-colors divide-x divide-slate-100 ${
+                        expandedJobs[group.jobOrderId] ? "bg-blue-50/50" : ""
+                      }`}
                     >
                       <td className="px-4 py-4 text-center">
                         <button
@@ -448,7 +454,11 @@ const MaterialList: React.FC<MaterialListProps> = ({
                   <button
                     key={i}
                     onClick={() => setPageIndex(i + 1)}
-                    className={`w-8 h-8 text-xs font-bold rounded transition-all ${currentPageIndex === i + 1 ? "bg-brand-500 text-white shadow-md" : "text-slate-600 hover:bg-slate-200"}`}
+                    className={`w-8 h-8 text-xs font-bold rounded transition-all ${
+                      currentPageIndex === i + 1
+                        ? "bg-brand-500 text-white shadow-md"
+                        : "text-slate-600 hover:bg-slate-200"
+                    }`}
                   >
                     {i + 1}
                   </button>
@@ -502,3 +512,4 @@ const PageActionBtn: React.FC<PageActionBtnProps> = ({ icon, ...props }) => (
 );
 
 export default MaterialList;
+
