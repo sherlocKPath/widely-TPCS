@@ -12,7 +12,7 @@ import {
   ChevronUpIcon,
   CloseIcon,
 } from "@/icons";
-import api from "@/lib/api";
+import { roleService } from "@/services/roleService";
 import type { ApiResponse } from "@/types/auth";
 import type { RoleListItem, CreateRoleRequest } from "@/types/role";
 
@@ -41,10 +41,7 @@ export default function RolesContent() {
   const fetchRoles = useCallback(async (search?: string) => {
     try {
       setLoading(true);
-      const params = search ? { search } : {};
-      const res = await api.get<ApiResponse<RoleListItem[]>>("/role", {
-        params,
-      });
+      const res = await roleService.getAll(search);
       if (res.data.success && res.data.data) {
         setRoles(res.data.data);
       }
@@ -84,7 +81,7 @@ export default function RolesContent() {
     if (!newRole.code.trim()) return;
     try {
       setAddLoading(true);
-      const res = await api.post<ApiResponse<RoleListItem>>("/role", newRole);
+      const res = await roleService.create(newRole);
       if (res.data.success) {
         setShowAddModal(false);
         setNewRole({ code: "", description: "" });
@@ -108,9 +105,7 @@ export default function RolesContent() {
     try {
       setDeleteLoading(true);
       setDeleteError("");
-      const res = await api.delete<ApiResponse<object>>(
-        `/role/${deleteTarget.code}`
-      );
+      const res = await roleService.delete(deleteTarget.code);
       if (res.data.success) {
         setShowDeleteModal(false);
         setDeleteTarget(null);

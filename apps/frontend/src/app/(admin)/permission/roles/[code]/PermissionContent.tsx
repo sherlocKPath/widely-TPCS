@@ -8,9 +8,9 @@ import {
   ChevronLeftIcon,
   CheckLineIcon,
 } from "@/icons";
-import api from "@/lib/api";
-import type { ApiResponse, ModuleItem } from "@/types/auth";
-import type { RolePermission, ModulePermissionItem } from "@/types/role";
+import { roleService } from "@/services/roleService";
+import type { ModuleItem } from "@/types/auth";
+import type { ModulePermissionItem } from "@/types/role";
 
 interface ModuleGroup {
   code: string;
@@ -42,10 +42,8 @@ export default function PermissionContent({
     try {
       setLoading(true);
       const [modulesRes, permissionsRes] = await Promise.all([
-        api.get<ApiResponse<ModuleItem[]>>("/role/modules"),
-        api.get<ApiResponse<RolePermission>>(
-          `/role/${roleCode}/permissions`
-        ),
+        roleService.getModules(),
+        roleService.getPermissions(roleCode),
       ]);
 
       const allModules = modulesRes.data.data || [];
@@ -129,10 +127,7 @@ export default function PermissionContent({
         })
       );
 
-      const res = await api.put<ApiResponse<object>>(
-        `/role/${roleCode}/permissions`,
-        modules
-      );
+      const res = await roleService.updatePermissions(roleCode, modules);
       if (res.data.success) {
         setSaveMessage({ type: "success", text: "บันทึกสิทธิ์สำเร็จ" });
         setTimeout(() => setSaveMessage(null), 3000);
