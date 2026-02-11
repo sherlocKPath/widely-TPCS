@@ -23,7 +23,8 @@
       "Bash(curl:*)",
       "Bash(python3:*)",
       "Bash(printf:*)",
-      "Bash(xxd:*)"
+      "Bash(xxd:*)",
+      "Bash(dir:*)"
     ]
   }
 }
