@@ -16,6 +16,8 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<AppRole> AppRoles { get; set; }
 
+    public virtual DbSet<JobStatus> JobStatuses { get; set; }
+
     public virtual DbSet<AppRoleModule> AppRoleModules { get; set; }
 
     public virtual DbSet<AppUser> AppUsers { get; set; }
@@ -174,6 +176,24 @@ public partial class AppDbContext : DbContext
                 .HasForeignKey(d => d.AppRoleCode)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_app_user_app_role1");
+        });
+
+        modelBuilder.Entity<JobStatus>(entity =>
+        {
+            entity.HasKey(e => e.StatusCode).HasName("PRIMARY");
+
+            entity.ToTable("job_status");
+
+            entity.Property(e => e.StatusCode)
+                .HasMaxLength(20)
+                .HasColumnName("status_code");
+            entity.Property(e => e.StatusName)
+                .HasMaxLength(50)
+                .HasColumnName("status_name");
+            entity.Property(e => e.DisplayOrder).HasColumnName("display_order");
+            entity.Property(e => e.IsActive)
+                .HasDefaultValue(true)
+                .HasColumnName("is_active");
         });
 
         OnModelCreatingPartial(modelBuilder);
