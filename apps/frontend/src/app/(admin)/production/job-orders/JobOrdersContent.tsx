@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import Badge from "@/components/ui/badge/Badge";
+import { masterService } from "@/services/masterService";
+import type { JobStatusOption } from "@/types/master";
 
 type JobStatus = "กำลังผลิต" | "รอเบิกวัตถุดิบ" | "เบิกวัตถุดิบ";
 
@@ -41,11 +43,22 @@ const EMPTY_SEARCH = { jobNo: "", productCode: "", startDate: "", endDate: "", s
 
 export default function JobOrdersContent() {
   const [jobs] = useState<JobOrder[]>(MOCK_JOBS);
+  const [jobStatuses, setJobStatuses] = useState<JobStatusOption[]>([]);
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [tempSearch, setTempSearch] = useState(EMPTY_SEARCH);
   const [searchParams, setSearchParams] = useState(EMPTY_SEARCH);
   const [currentPage, setCurrentPage] = useState(1);
   const [isRefreshing, setIsRefreshing] = useState(false);
+
+  useEffect(() => {
+    let ignore = false;
+    masterService.getJobStatuses().then((res) => {
+      if (!ignore && res.data.success && res.data.data) {
+        setJobStatuses(res.data.data);
+      }
+    }).catch(() => {});
+    return () => { ignore = true; };
+  }, []);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -192,9 +205,9 @@ export default function JobOrdersContent() {
                   className="w-full cursor-pointer rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800 outline-none transition focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 >
                   <option value="">ทั้งหมด</option>
-                  <option value="กำลังผลิต">กำลังผลิต</option>
-                  <option value="รอเบิกวัตถุดิบ">รอเบิกวัตถุดิบ</option>
-                  <option value="เบิกวัตถุดิบ">เบิกวัตถุดิบ</option>
+                  {jobStatuses.map((s) => (
+                    <option key={s.statusCode} value={s.statusName}>{s.statusName}</option>
+                  ))}
                 </select>
               </div>
             </div>

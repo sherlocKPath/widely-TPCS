@@ -1,7 +1,7 @@
 "use client";
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
-import api from "@/lib/api";
-import type { UserInfo, ModuleItem, ApiResponse, LoginResponse } from "@/types/auth";
+import { authService } from "@/services/authService";
+import type { UserInfo, ModuleItem } from "@/types/auth";
 
 interface AuthContextType {
   user: UserInfo | null;
@@ -30,10 +30,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const isAuthenticated = !!user;
 
   const login = async (usernameOrEmail: string, password: string) => {
-    const response = await api.post<ApiResponse<LoginResponse>>("/auth/login", {
-      usernameOrEmail,
-      password,
-    });
+    const response = await authService.login(usernameOrEmail, password);
 
     const data = response.data.data!;
     localStorage.setItem("tpcs-token", data.token);
@@ -60,7 +57,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       try {
-        const response = await api.get<ApiResponse<LoginResponse>>("/auth/me");
+        const response = await authService.getMe();
         const data = response.data.data!;
         // Update token (refreshed)
         localStorage.setItem("tpcs-token", data.token);

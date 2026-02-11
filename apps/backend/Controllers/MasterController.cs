@@ -18,9 +18,9 @@ public class MasterController : ControllerBase
     }
 
     [HttpGet("job-statuses")]
-    public async Task<IActionResult> GetJobStatuses([FromQuery] bool? isActive = null)
+    public async Task<IActionResult> GetJobStatuses()
     {
-        var result = await _masterService.GetJobStatusesAsync(isActive);
+        var result = await _masterService.GetJobStatusesAsync();
         return Ok(ApiResponse<object>.Ok(result));
     }
 }

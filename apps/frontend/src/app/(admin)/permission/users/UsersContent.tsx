@@ -17,7 +17,7 @@ import {
   EyeIcon,
   EyeCloseIcon,
 } from "@/icons";
-import api from "@/lib/api";
+import { userService } from "@/services/userService";
 import type { ApiResponse } from "@/types/auth";
 import type { UserListItem, CreateUserRequest, RoleOption } from "@/types/user";
 
@@ -85,7 +85,7 @@ export default function UsersContent() {
   const fetchUsers = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await api.get<ApiResponse<UserListItem[]>>("/user");
+      const res = await userService.getAll();
       if (res.data.success && res.data.data) {
         setUsers(res.data.data);
       }
@@ -98,7 +98,7 @@ export default function UsersContent() {
 
   const fetchRoles = useCallback(async () => {
     try {
-      const res = await api.get<ApiResponse<RoleOption[]>>("/user/roles");
+      const res = await userService.getRoleOptions();
       if (res.data.success && res.data.data) {
         setRoles(res.data.data);
       }
@@ -169,7 +169,7 @@ export default function UsersContent() {
     try {
       setCreateLoading(true);
       setCreateError("");
-      const res = await api.post<ApiResponse<UserListItem>>("/user", newUser);
+      const res = await userService.create(newUser);
       if (res.data.success) {
         setShowCreateModal(false);
         setNewUser({
@@ -203,7 +203,7 @@ export default function UsersContent() {
     try {
       setDeleteLoading(true);
       setDeleteError("");
-      const res = await api.delete<ApiResponse<object>>(`/user/${deleteTarget.id}`);
+      const res = await userService.delete(deleteTarget.id);
       if (res.data.success) {
         setShowDeleteModal(false);
         setDeleteTarget(null);

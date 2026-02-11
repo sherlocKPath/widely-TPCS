@@ -15,14 +15,10 @@ public class MasterService : IMasterService
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<List<JobStatusDto>> GetJobStatusesAsync(bool? isActive = null)
+    public async Task<List<JobStatusDto>> GetJobStatusesAsync()
     {
-        var query = _unitOfWork.Repository<JobStatus>().Query();
-
-        if (isActive.HasValue)
-            query = query.Where(s => s.IsActive == isActive.Value);
-
-        return await query
+        return await _unitOfWork.Repository<JobStatus>().Query()
+            .Where(s => s.IsActive)
             .OrderBy(s => s.DisplayOrder)
             .Select(s => new JobStatusDto
             {

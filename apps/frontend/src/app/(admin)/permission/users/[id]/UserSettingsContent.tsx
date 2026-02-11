@@ -10,8 +10,7 @@ import {
   EyeIcon,
   EyeCloseIcon,
 } from "@/icons";
-import api from "@/lib/api";
-import type { ApiResponse } from "@/types/auth";
+import { userService } from "@/services/userService";
 import type { UserDetail, UpdateUserRequest, RoleOption } from "@/types/user";
 
 const ROLE_BADGE_COLORS: Record<string, string> = {
@@ -63,8 +62,8 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
     try {
       setLoading(true);
       const [userRes, rolesRes] = await Promise.all([
-        api.get<ApiResponse<UserDetail>>(`/user/${userId}`),
-        api.get<ApiResponse<RoleOption[]>>("/user/roles"),
+        userService.getById(userId),
+        userService.getRoleOptions(),
       ]);
 
       if (userRes.data.success && userRes.data.data) {
@@ -121,7 +120,7 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
           roleCode: formRoleCode,
           isActive: formIsActive,
         };
-        const res = await api.put<ApiResponse<object>>(`/user/${userId}`, payload);
+        const res = await userService.update(userId, payload);
         if (res.data.success) {
           setSaveMessage({ type: "success", text: "บันทึกข้อมูลสำเร็จ" });
           loadData();
@@ -144,10 +143,7 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
       }
       try {
         setSaving(true);
-        const res = await api.post<ApiResponse<object>>(
-          `/user/${userId}/change-password`,
-          { newPassword },
-        );
+        const res = await userService.changePassword(userId, newPassword);
         if (res.data.success) {
           setSaveMessage({ type: "success", text: "เปลี่ยนรหัสผ่านสำเร็จ" });
           setNewPassword("");
