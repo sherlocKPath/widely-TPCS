@@ -18,14 +18,14 @@ public class MasterService : IMasterService
     public async Task<List<JobStatusDto>> GetJobStatusesAsync()
     {
         return await _unitOfWork.Repository<JobStatus>().Query()
-            .Where(s => s.IsActive)
+            .Where(s => s.IsActive ?? false)
             .OrderBy(s => s.DisplayOrder)
             .Select(s => new JobStatusDto
             {
                 StatusCode = s.StatusCode,
                 StatusName = s.StatusName,
                 DisplayOrder = s.DisplayOrder,
-                IsActive = s.IsActive
+                IsActive = s.IsActive ?? false
             })
             .ToListAsync();
     }

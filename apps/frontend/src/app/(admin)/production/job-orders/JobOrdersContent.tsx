@@ -1,130 +1,21 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Badge from "@/components/ui/badge/Badge";
 import { masterService } from "@/services/masterService";
+import { jobOrderService } from "@/services/jobOrderService";
+import { dt } from "@/styles/dataTable";
 import type { JobStatusOption } from "@/types/master";
+import type { JobOrderItem, JobOrderFilterParams } from "@/types/production";
 
-type JobStatus = "กำลังผลิต" | "รอเบิกวัตถุดิบ" | "เบิกวัตถุดิบ";
+const PAGE_SIZE = 7;
 
-type JobOrder = {
-  id: string;
-  product: string;
-  code: string;
-  qty: number;
-  date: string;
-  status: JobStatus;
+const STATUS_BADGE: Record<string, { color: "warning" | "success" | "info" }> = {
+  PRODUCING: { color: "warning" },
+  PENDING_MAT: { color: "success" },
+  MAT_WITHDRAWN: { color: "info" },
 };
-
-const MOCK_JOBS: JobOrder[] = [
-  {
-    id: "J104/0868",
-    product: "TB-0000PL17-00",
-    code: "PL17",
-    qty: 50000,
-    date: "14-08-2025",
-    status: "กำลังผลิต",
-  },
-  {
-    id: "J105/0868",
-    product: "TB-0000PL18-00",
-    code: "PL18",
-    qty: 25000,
-    date: "15-08-2025",
-    status: "รอเบิกวัตถุดิบ",
-  },
-  {
-    id: "J106/0868",
-    product: "TB-0000PL19-00",
-    code: "PL19",
-    qty: 100000,
-    date: "16-08-2025",
-    status: "กำลังผลิต",
-  },
-  {
-    id: "J107/0868",
-    product: "TB-0000PL20-00",
-    code: "PL20",
-    qty: 30000,
-    date: "17-08-2025",
-    status: "เบิกวัตถุดิบ",
-  },
-  {
-    id: "J108/0868",
-    product: "TB-0000PL21-00",
-    code: "PL21",
-    qty: 15000,
-    date: "18-08-2025",
-    status: "รอเบิกวัตถุดิบ",
-  },
-  {
-    id: "J109/0868",
-    product: "TB-0000PL22-00",
-    code: "PL22",
-    qty: 45000,
-    date: "19-08-2025",
-    status: "กำลังผลิต",
-  },
-  {
-    id: "J110/0868",
-    product: "TB-0000PL23-00",
-    code: "PL23",
-    qty: 80000,
-    date: "20-08-2025",
-    status: "กำลังผลิต",
-  },
-  {
-    id: "J111/0868",
-    product: "TB-0000PL24-00",
-    code: "PL24",
-    qty: 200000,
-    date: "21-08-2025",
-    status: "รอเบิกวัตถุดิบ",
-  },
-  {
-    id: "J112/0868",
-    product: "TB-0000PL25-00",
-    code: "PL25",
-    qty: 300000,
-    date: "22-08-2025",
-    status: "เบิกวัตถุดิบ",
-  },
-  {
-    id: "J113/0868",
-    product: "TB-0000PL26-00",
-    code: "PL26",
-    qty: 12000,
-    date: "23-08-2025",
-    status: "กำลังผลิต",
-  },
-  {
-    id: "J114/0868",
-    product: "TB-0000PL27-00",
-    code: "PL27",
-    qty: 5000,
-    date: "24-08-2025",
-    status: "รอเบิกวัตถุดิบ",
-  },
-  {
-    id: "J115/0868",
-    product: "TB-0000PL28-00",
-    code: "PL28",
-    qty: 40000,
-    date: "25-08-2025",
-    status: "กำลังผลิต",
-  },
-];
-
-const ITEMS_PER_PAGE = 7;
-
-const STATUS_BADGE: Record<
-  JobStatus,
-  { color: "warning" | "success" | "info"; label: string }
-> = {
-  กำลังผลิต: { color: "warning", label: "กำลังผลิต" },
-  รอเบิกวัตถุดิบ: { color: "success", label: "รอเบิกวัตถุดิบ" },
-  เบิกวัตถุดิบ: { color: "info", label: "เบิกวัตถุดิบ" },
-};
+const DEFAULT_STATUS_BADGE = { color: "light" as const };
 
 const EMPTY_SEARCH = {
   jobNo: "",
@@ -134,29 +25,74 @@ const EMPTY_SEARCH = {
   status: "",
 };
 
+function formatDate(isoDate: string): string {
+  const date = new Date(isoDate);
+  const dd = String(date.getDate()).padStart(2, "0");
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const yyyy = date.getFullYear();
+  return `${dd}-${mm}-${yyyy}`;
+}
+
 export default function JobOrdersContent() {
-  const [jobs] = useState<JobOrder[]>(MOCK_JOBS);
+  const [jobs, setJobs] = useState<JobOrderItem[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
   const [jobStatuses, setJobStatuses] = useState<JobStatusOption[]>([]);
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [tempSearch, setTempSearch] = useState(EMPTY_SEARCH);
   const [searchParams, setSearchParams] = useState(EMPTY_SEARCH);
   const [currentPage, setCurrentPage] = useState(1);
-  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const fetchJobOrders = useCallback(async (filters: typeof EMPTY_SEARCH, page: number) => {
+    try {
+      setIsLoading(true);
+      setError(null);
+
+      const params: JobOrderFilterParams = { page, pageSize: PAGE_SIZE };
+      if (filters.jobNo.trim()) params.jobNo = filters.jobNo.trim();
+      if (filters.productCode.trim()) params.productCode = filters.productCode.trim();
+      if (filters.startDate) params.startDate = filters.startDate;
+      if (filters.endDate) params.endDate = filters.endDate;
+      if (filters.status) params.status = filters.status;
+
+      const res = await jobOrderService.getJobOrders(params);
+      console.log("jobs res", res);
+
+      if (res.data.success && res.data.data) {
+        const paginated = res.data.data;
+        setJobs(paginated.items);
+        setTotalCount(paginated.totalCount);
+        setTotalPages(paginated.totalPages);
+      } else {
+        setJobs([]);
+        setTotalCount(0);
+        setTotalPages(1);
+      }
+    } catch {
+      setError("เกิดข้อผิดพลาดในการโหลดข้อมูล");
+      setJobs([]);
+      setTotalCount(0);
+      setTotalPages(1);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     let ignore = false;
-    masterService
-      .getJobStatuses()
-      .then((res) => {
-        if (!ignore && res.data.success && res.data.data) {
-          setJobStatuses(res.data.data);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      ignore = true;
-    };
-  }, []);
+    masterService.getJobStatuses().then((res) => {
+      if (!ignore && res.data.success && res.data.data) {
+        setJobStatuses(res.data.data);
+      }
+    }).catch(() => {});
+
+    fetchJobOrders(EMPTY_SEARCH, 1);
+
+    return () => { ignore = true; };
+  }, [fetchJobOrders]);
 
   const handleInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
@@ -170,41 +106,27 @@ export default function JobOrdersContent() {
     setSearchParams(tempSearch);
     setCurrentPage(1);
     setIsSearchExpanded(false);
+    fetchJobOrders(tempSearch, 1);
   };
 
   const handleClearSearch = () => {
     setTempSearch(EMPTY_SEARCH);
     setSearchParams(EMPTY_SEARCH);
     setCurrentPage(1);
+    fetchJobOrders(EMPTY_SEARCH, 1);
   };
 
   const handleRefresh = () => {
-    setIsRefreshing(true);
-    setTimeout(() => {
-      setCurrentPage(1);
-      setIsRefreshing(false);
-    }, 800);
+    fetchJobOrders(searchParams, currentPage);
   };
 
-  const filteredJobs = useMemo(() => {
-    return jobs.filter((job) => {
-      const matchJob = job.id
-        .toLowerCase()
-        .includes(searchParams.jobNo.toLowerCase());
-      const matchProduct = job.product
-        .toLowerCase()
-        .includes(searchParams.productCode.toLowerCase());
-      const matchStatus =
-        searchParams.status === "" || job.status === searchParams.status;
-      return matchJob && matchProduct && matchStatus;
-    });
-  }, [jobs, searchParams]);
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    fetchJobOrders(searchParams, page);
+  };
 
-  const totalItems = filteredJobs.length;
-  const totalPages = Math.max(1, Math.ceil(totalItems / ITEMS_PER_PAGE));
-  const indexOfFirst = (currentPage - 1) * ITEMS_PER_PAGE;
-  const indexOfLast = indexOfFirst + ITEMS_PER_PAGE;
-  const currentJobs = filteredJobs.slice(indexOfFirst, indexOfLast);
+  const indexOfFirst = (currentPage - 1) * PAGE_SIZE;
+  const indexOfLast = Math.min(indexOfFirst + PAGE_SIZE, totalCount);
 
   return (
     <div className="space-y-4">
@@ -215,11 +137,11 @@ export default function JobOrdersContent() {
         </h2>
         <button
           onClick={handleRefresh}
-          disabled={isRefreshing}
-          className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-600 shadow-sm transition hover:bg-gray-50 active:scale-95 disabled:opacity-50 dark:border-gray-700 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-white/8"
+          disabled={isLoading}
+          className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-600 shadow-sm transition hover:bg-gray-50 active:scale-95 disabled:opacity-50 dark:border-gray-700 dark:bg-white/[0.05] dark:text-gray-300 dark:hover:bg-white/[0.08]"
         >
           <svg
-            className={`h-4 w-4 ${isRefreshing ? "text-brand-500 animate-spin" : ""}`}
+            className={`h-4 w-4 ${isLoading ? "animate-spin text-brand-500" : ""}`}
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -231,16 +153,17 @@ export default function JobOrdersContent() {
               d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
             />
           </svg>
-          <span>{isRefreshing ? "กำลังโหลด..." : "รีเฟรชข้อมูล"}</span>
+          <span>{isLoading ? "กำลังโหลด..." : "รีเฟรชข้อมูล"}</span>
         </button>
       </div>
 
       {/* Search + Table container */}
-      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
+      <div className={dt.wrapper}>
+
         {/* Expandable Search Bar */}
         <div
           onClick={() => setIsSearchExpanded((v) => !v)}
-          className="flex cursor-pointer items-center justify-between border-b border-gray-200 bg-gray-50 px-5 py-3 transition hover:bg-gray-100 dark:border-gray-800 dark:bg-white/2 dark:hover:bg-white/5"
+          className={dt.searchBar}
         >
           <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
             <svg
@@ -274,10 +197,7 @@ export default function JobOrdersContent() {
         </div>
 
         {isSearchExpanded && (
-          <form
-            onSubmit={handleSearchSubmit}
-            className="border-b border-gray-200 px-6 py-5 dark:border-gray-800"
-          >
+          <form onSubmit={handleSearchSubmit} className={dt.searchForm}>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
@@ -342,9 +262,7 @@ export default function JobOrdersContent() {
                 >
                   <option value="">ทั้งหมด</option>
                   {jobStatuses.map((s) => (
-                    <option key={s.statusCode} value={s.statusName}>
-                      {s.statusName}
-                    </option>
+                    <option key={s.statusCode} value={s.statusCode}>{s.statusName}</option>
                   ))}
                 </select>
               </div>
@@ -395,67 +313,54 @@ export default function JobOrdersContent() {
         )}
 
         {/* Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead className="border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-white/2">
+        <div className={dt.scrollArea}>
+          <table className={dt.table}>
+            <thead className={dt.thead}>
               <tr>
-                <th className="w-36 px-5 py-3.5 text-center text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-gray-400">
-                  Job No.
-                </th>
-                <th className="px-5 py-3.5 text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-gray-400">
-                  รายละเอียดสินค้า
-                </th>
-                <th className="w-40 px-5 py-3.5 text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-gray-400">
-                  จำนวนสั่งผลิต
-                </th>
-                <th className="w-40 px-5 py-3.5 text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-gray-400">
-                  วันที่สั่งผลิต
-                </th>
-                <th className="w-36 px-5 py-3.5 text-center text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-gray-400">
-                  สถานะ
-                </th>
-                <th className="w-20 px-5 py-3.5 text-center text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-gray-400">
-                  Tool
-                </th>
+                <th className={`${dt.thCenter} w-36`}>Job No.</th>
+                <th className={dt.th}>รายละเอียดสินค้า</th>
+                <th className={`${dt.th} w-40`}>จำนวนสั่งผลิต</th>
+                <th className={`${dt.th} w-40`}>วันที่สั่งผลิต</th>
+                <th className={`${dt.thCenter} w-36`}>สถานะ</th>
+                <th className={`${dt.thCenter} w-20`}>Tool</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {currentJobs.length > 0 ? (
-                currentJobs.map((job) => {
-                  const badge = STATUS_BADGE[job.status];
-                  const canCreateMaterial =
-                    job.status === "รอเบิกวัตถุดิบ" ||
-                    job.status === "เบิกวัตถุดิบ";
+            <tbody className={dt.tbody}>
+              {isLoading ? (
+                <tr>
+                  <td colSpan={6} className={dt.empty}>
+                    กำลังโหลดข้อมูล...
+                  </td>
+                </tr>
+              ) : error ? (
+                <tr>
+                  <td colSpan={6} className={dt.empty}>
+                    <span className="text-error-500">{error}</span>
+                  </td>
+                </tr>
+              ) : jobs.length > 0 ? (
+                jobs.map((job) => {
+                  const badge = STATUS_BADGE[job.statusCode] ?? DEFAULT_STATUS_BADGE;
+                  const canCreateMaterial = job.statusCode === "PENDING_MAT" || job.statusCode === "MAT_WITHDRAWN";
                   return (
-                    <tr
-                      key={job.id}
-                      className="transition hover:bg-blue-50/30 dark:hover:bg-white/2"
-                    >
-                      <td className="px-5 py-4 text-center">
-                        <span className="text-brand-600 dark:text-brand-400 font-bold">
-                          {job.id}
-                        </span>
+                    <tr key={job.jobNo} className={dt.tr}>
+                      <td className={dt.tdCenter}>
+                        <span className="font-bold text-brand-600 dark:text-brand-400">{job.jobNo}</span>
                       </td>
-                      <td className="px-5 py-4">
-                        <div className="font-semibold text-gray-800 dark:text-white/90">
-                          {job.product}
-                        </div>
-                        <div className="text-[11px] text-gray-400 italic dark:text-gray-500">
-                          รหัสย่อ : {job.code}
-                        </div>
+                      <td className={dt.td}>
+                        <div className="font-semibold text-gray-800 dark:text-white/90">{job.productCode}</div>
+                        <div className="text-[11px] italic text-gray-400 dark:text-gray-500">รหัสย่อ : {job.shortCode}</div>
                       </td>
-                      <td className="px-5 py-4 font-medium text-gray-700 dark:text-gray-300">
-                        {job.qty.toLocaleString()} ชิ้น
+                      <td className={`${dt.td} font-medium`}>
+                        {job.quantity.toLocaleString()} ชิ้น
                       </td>
-                      <td className="px-5 py-4 text-gray-600 dark:text-gray-400">
-                        {job.date}
-                      </td>
-                      <td className="px-5 py-4 text-center">
+                      <td className={dt.tdMuted}>{formatDate(job.orderDate)}</td>
+                      <td className={dt.tdCenter}>
                         <Badge variant="light" color={badge.color} size="sm">
-                          {badge.label}
+                          {job.statusName}
                         </Badge>
                       </td>
-                      <td className="px-5 py-4">
+                      <td className={dt.td}>
                         <div className="flex items-center justify-center">
                           {canCreateMaterial && (
                             <button
@@ -484,10 +389,7 @@ export default function JobOrdersContent() {
                 })
               ) : (
                 <tr>
-                  <td
-                    colSpan={6}
-                    className="px-6 py-12 text-center text-gray-400 italic dark:text-gray-600"
-                  >
+                  <td colSpan={6} className={dt.empty}>
                     ไม่พบข้อมูลที่ค้นหา...
                   </td>
                 </tr>
@@ -497,17 +399,16 @@ export default function JobOrdersContent() {
         </div>
 
         {/* Pagination */}
-        {totalItems > 0 && (
-          <div className="flex items-center justify-between border-t border-gray-200 bg-gray-50 px-6 py-3 dark:border-gray-800 dark:bg-white/2">
-            <span className="text-[11px] font-bold tracking-widest text-gray-400 uppercase dark:text-gray-600">
-              Showing {indexOfFirst + 1}–{Math.min(indexOfLast, totalItems)} of{" "}
-              {totalItems} entries
+        {totalCount > 0 && (
+          <div className={dt.footer}>
+            <span className={dt.footerText}>
+              Showing {indexOfFirst + 1}–{indexOfLast} of {totalCount} entries
             </span>
             <div className="flex items-center gap-1">
               <button
-                onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
+                onClick={() => handlePageChange(Math.max(currentPage - 1, 1))}
                 disabled={currentPage === 1}
-                className="rounded border border-gray-300 bg-white p-1.5 text-gray-600 shadow-sm transition hover:bg-gray-50 disabled:opacity-40 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400"
+                className={dt.navBtn}
               >
                 <svg
                   className="h-4 w-4"
@@ -523,27 +424,19 @@ export default function JobOrdersContent() {
                   />
                 </svg>
               </button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                (page) => (
-                  <button
-                    key={page}
-                    onClick={() => setCurrentPage(page)}
-                    className={`h-8 w-8 rounded text-xs font-bold transition ${
-                      currentPage === page
-                        ? "bg-brand-500 text-white shadow-md"
-                        : "text-gray-600 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700"
-                    }`}
-                  >
-                    {page}
-                  </button>
-                ),
-              )}
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                <button
+                  key={page}
+                  onClick={() => handlePageChange(page)}
+                  className={currentPage === page ? dt.pageBtnActive : dt.pageBtn}
+                >
+                  {page}
+                </button>
+              ))}
               <button
-                onClick={() =>
-                  setCurrentPage((p) => Math.min(p + 1, totalPages))
-                }
+                onClick={() => handlePageChange(Math.min(currentPage + 1, totalPages))}
                 disabled={currentPage === totalPages}
-                className="rounded border border-gray-300 bg-white p-1.5 text-gray-600 shadow-sm transition hover:bg-gray-50 disabled:opacity-40 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400"
+                className={dt.navBtn}
               >
                 <svg
                   className="h-4 w-4"

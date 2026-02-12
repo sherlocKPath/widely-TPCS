@@ -24,7 +24,8 @@
       "Bash(python3:*)",
       "Bash(printf:*)",
       "Bash(xxd:*)",
-      "Bash(dir:*)"
+      "Bash(dir:*)",
+      "Bash(findstr:*)"
     ]
   }
 }
