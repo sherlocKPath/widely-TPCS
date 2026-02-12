@@ -1,20 +1,19 @@
 "use client";
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   Plus,
   Search,
-  Layers,
-  Trash2,
-  Edit,
   ChevronDown,
   ChevronUp,
   RotateCcw,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
+  Edit,
 } from "lucide-react";
+import { masterService } from "@/services/masterService";
+import { JobStatusOption } from "@/types/master";
 
-// Define TypeScript interfaces for better type safety
 interface RequisitionItem {
   id: string | number;
   jobOrderId: string;
@@ -57,8 +56,9 @@ const MaterialList: React.FC<MaterialListProps> = ({
 }) => {
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [expandedJobs, setExpandedJobs] = useState<{ [key: string]: boolean }>(
-    {}
+    {},
   );
+  const [jobStatuses, setJobStatuses] = useState<JobStatusOption[]>([]);
 
   const initialSearchParams: SearchParams = {
     jobNo: "",
@@ -74,9 +74,23 @@ const MaterialList: React.FC<MaterialListProps> = ({
     useState<SearchParams>(initialSearchParams);
   const [tempSearch, setTempSearch] =
     useState<SearchParams>(initialSearchParams);
-
   const [currentPageIndex, setPageIndex] = useState(1);
   const itemsPerPage = 10;
+
+  useEffect(() => {
+    let ignore = false;
+    masterService
+      .getJobStatuses()
+      .then((res) => {
+        if (!ignore && res.data.success && res.data.data) {
+          setJobStatuses(res.data.data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   const toggleExpand = (jobId: string) => {
     setExpandedJobs((prev) => ({ ...prev, [jobId]: !prev[jobId] }));
@@ -87,7 +101,6 @@ const MaterialList: React.FC<MaterialListProps> = ({
       const matchJob = item.jobOrderId
         ?.toLowerCase()
         .includes(searchParams.jobNo.toLowerCase());
-      // Note: Add filtering for other search params as needed, e.g., productCode, matId, date ranges, etc.
       const matchMat = item.materialId
         ?.toLowerCase()
         .includes(searchParams.matId.toLowerCase());
@@ -102,7 +115,7 @@ const MaterialList: React.FC<MaterialListProps> = ({
             productCode: item.productCode,
             totalQty: 0,
             status:
-              item.jobOrderId === "J104/0868" ? "กำลังผลิต" : "เบิกวัตถุดิบ", // Example status logic
+              item.jobOrderId === "J104/0868" ? "กำลังผลิต" : "เบิกวัตถุดิบ",
             items: [],
           };
         }
@@ -110,19 +123,19 @@ const MaterialList: React.FC<MaterialListProps> = ({
         acc[item.jobOrderId].items.push(item);
         return acc;
       },
-      {} as { [key: string]: GroupedRequisition }
+      {} as { [key: string]: GroupedRequisition },
     );
 
     return Object.values(groups).sort((a, b) =>
-      a.jobOrderId.localeCompare(b.jobOrderId)
+      a.jobOrderId.localeCompare(b.jobOrderId),
     );
   }, [requisitions, searchParams]);
 
   const totalItems = groupedData.length;
-  const totalPages = Math.ceil(totalItems / itemsPerPage);
+  const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
   const currentGroups = groupedData.slice(
     (currentPageIndex - 1) * itemsPerPage,
-    currentPageIndex * itemsPerPage
+    currentPageIndex * itemsPerPage,
   );
 
   const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -139,236 +152,237 @@ const MaterialList: React.FC<MaterialListProps> = ({
   };
 
   return (
-    <div className="font-sans">
-      <main className="p-4 md:p-6 max-w-400 mx-auto animate-in fade-in duration-500">
-        {/* 1. Header Section */}
-        <div className="flex flex-col md:flex-row justify-between items-center mb-4 gap-4">
-          <div className="flex items-center space-x-2">
-            <ClipboardList className="w-6 h-6 text-slate-500" />
-            <h1 className="text-xl font-semibold text-slate-700 tracking-tight">
-              รายการเบิกวัตถุดิบ
-            </h1>
+    <div className="space-y-4">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">
+          รายการเบิกวัตถุดิบ (Material List)
+        </h2>
+        <button
+          onClick={() => setCurrentPage("requisition")}
+          className="bg-brand-500 hover:bg-brand-600 flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm transition active:scale-95"
+        >
+          <Plus className="h-4 w-4" />
+          <span>เพิ่มรายการเบิก</span>
+        </button>
+      </div>
+
+      {/* Main Content Container */}
+      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
+        {/* Search Header */}
+        <div
+          onClick={() => setIsSearchExpanded((v) => !v)}
+          className="flex cursor-pointer items-center justify-between border-b border-gray-200 bg-gray-50 px-5 py-3 transition hover:bg-gray-100 dark:border-gray-800 dark:bg-white/2 dark:hover:bg-white/5"
+        >
+          <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
+            <Search className="text-brand-500 h-4 w-4" />
+            <span className="text-sm font-bold">ค้นหา</span>
           </div>
-          <button
-            onClick={() => setCurrentPage("requisition")}
-            className="flex items-center space-x-2 bg-brand-500 hover:bg-brand-700 text-white px-5 py-2.5 rounded-lg shadow-md transition-all font-medium text-sm active:scale-95 border-b-4 border-blue-900 uppercase"
-          >
-            <Plus size={18} />
-            <span>เพิ่มรายการเบิกวัตถุดิบ</span>
-          </button>
+          <ChevronDown
+            className={`h-4 w-4 text-gray-500 transition-transform ${isSearchExpanded ? "rotate-180" : ""}`}
+          />
         </div>
 
-        {/* 2. Expandable Search Bar */}
-        <div className="bg-[#e9ecef] rounded-t-xl overflow-hidden mb-0 border-x border-t border-slate-200 shadow-sm">
-          <div
-            onClick={() => setIsSearchExpanded(!isSearchExpanded)}
-            className="px-4 py-3 flex items-center justify-between cursor-pointer hover:bg-slate-200/50 transition-colors"
+        {/* Search Form */}
+        {isSearchExpanded && (
+          <form
+            onSubmit={handleSearchSubmit}
+            className="border-b border-gray-200 px-6 py-5 dark:border-gray-800"
           >
-            <div className="flex items-center space-x-2 text-slate-600 font-bold">
-              <Search className="w-4 h-4 text-brand-500" />
-              <span className="text-sm font-bold">ค้นหา</span>
-            </div>
-            {isSearchExpanded ? (
-              <ChevronUp className="w-4 h-4" />
-            ) : (
-              <ChevronDown className="w-4 h-4" />
-            )}
-          </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+              <SearchField
+                label="Job No."
+                name="jobNo"
+                value={tempSearch.jobNo}
+                onChange={(e) =>
+                  setTempSearch({ ...tempSearch, jobNo: e.target.value })
+                }
+                placeholder="ระบุเลขที่ Job"
+              />
+              <SearchField
+                label="รหัสสินค้า"
+                name="productCode"
+                value={tempSearch.productCode}
+                onChange={(e) =>
+                  setTempSearch({ ...tempSearch, productCode: e.target.value })
+                }
+                placeholder="ระบุรหัสสินค้า"
+              />
+              <SearchField
+                label="รหัสวัตถุดิบ"
+                name="matId"
+                value={tempSearch.matId}
+                onChange={(e) =>
+                  setTempSearch({ ...tempSearch, matId: e.target.value })
+                }
+                placeholder="รหัสวัตถุดิบ"
+              />
+              <SearchField
+                label="Lot No."
+                name="lotNo"
+                value={tempSearch.lotNo}
+                onChange={(e) =>
+                  setTempSearch({ ...tempSearch, lotNo: e.target.value })
+                }
+                placeholder="ระบุหมายเลข Lot"
+              />
 
-          {isSearchExpanded && (
-            <form
-              onSubmit={handleSearchSubmit}
-              className="bg-white px-6 py-6 border-t border-slate-200 animate-in fade-in slide-in-from-top-1 duration-300"
-            >
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <SearchField
-                  label="Job No."
-                  name="jobNo"
-                  value={tempSearch.jobNo}
-                  onChange={(e) =>
-                    setTempSearch({ ...tempSearch, jobNo: e.target.value })
-                  }
-                  placeholder="ระบุเลขที่ Job"
-                />
-                <SearchField
-                  label="รหัสสินค้า"
-                  name="productCode"
-                  value={tempSearch.productCode}
-                  onChange={(e) =>
-                    setTempSearch({
-                      ...tempSearch,
-                      productCode: e.target.value,
-                    })
-                  }
-                  placeholder="ระบุรหัสสินค้า"
-                />
-                <SearchField
-                  label="รหัสวัตถุดิบ"
-                  name="matId"
-                  value={tempSearch.matId}
-                  onChange={(e) =>
-                    setTempSearch({ ...tempSearch, matId: e.target.value })
-                  }
-                  placeholder="รหัสวัตถุดิบ"
-                />
-                <SearchField
-                  label="Lot No."
-                  name="lotNo"
-                  value={tempSearch.lotNo}
-                  onChange={(e) =>
-                    setTempSearch({ ...tempSearch, lotNo: e.target.value })
-                  }
-                  placeholder="ระบุหมายเลข Lot"
-                />
-                  <div className="space-y-2">
-                  <label className="text-xs font-bold text-slate-600 uppercase">
-                    วันที่ผลิตวัตถุดิบ (จาก - ถึง)
-                  </label>
-                  {/* ดักจับ Event ที่ div นี้ เพื่อไม่ให้ส่งต่อไปปิด Search bar */}
-                  <div
-                    className="flex items-center space-x-2"
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
+                  วันที่ผลิต (จาก - ถึง)
+                </label>
+                <div
+                  className="flex items-center gap-2"
+                  onClick={(e) => e.stopPropagation()}
+                  onMouseDown={(e) => e.stopPropagation()}
+                >
+                  <input
+                    type="date"
+                    className="focus:border-brand-500 w-full rounded-md border border-gray-300 bg-white px-2 py-2 text-xs outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                    value={tempSearch.startDate || ""}
+                    onChange={(e) =>
+                      setTempSearch({
+                        ...tempSearch,
+                        startDate: e.target.value,
+                      })
+                    }
                     onClick={(e) => e.stopPropagation()}
                     onMouseDown={(e) => e.stopPropagation()}
-                  >
-                    <input
-                      type="date"
-                      className="flex-1 px-3 py-2 bg-white border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition text-sm font-semibold text-slate-700 cursor-pointer"
-                      value={tempSearch.startDate || ""}
-                      onChange={(e) =>
-                        setTempSearch({
-                          ...tempSearch,
-                          startDate: e.target.value,
-                        })
-                      }
-                    />
-                    <span className="text-slate-400 text-xs">-</span>
-                    <input
-                      type="date"
-                      className="flex-1 px-3 py-2 bg-white border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition text-sm font-semibold text-slate-700 cursor-pointer"
-                      value={tempSearch.endDate || ""}
-                      onChange={(e) =>
-                        setTempSearch({
-                          ...tempSearch,
-                          endDate: e.target.value,
-                        })
-                      }
-                    />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <label className="text-xs font-bold text-slate-600 uppercase">
-                    สถานะ
-                  </label>
-                  <select
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition text-sm font-semibold cursor-pointer"
-                    value={tempSearch.status}
+                  />
+                  <span className="text-xs text-gray-400">–</span>
+                  <input
+                    type="date"
+                    className="focus:border-brand-500 w-full rounded-md border border-gray-300 bg-white px-2 py-2 text-xs outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                    value={tempSearch.endDate || ""}
                     onChange={(e) =>
-                      setTempSearch({ ...tempSearch, status: e.target.value })
+                      setTempSearch({ ...tempSearch, endDate: e.target.value })
                     }
-                  >
-                    <option value="">ทั้งหมด</option>
-                    <option value="in_production">กำลังผลิต</option>
-                    <option value="material_issued">เบิกวัตถุดิบ</option>
-                  </select>
+                    onClick={(e) => e.stopPropagation()}
+                    onMouseDown={(e) => e.stopPropagation()}
+                  />
                 </div>
               </div>
 
-              <div className="flex justify-end mt-6 space-x-2">
-                <button
-                  type="button"
-                  onClick={handleResetSearch}
-                  className="px-6 py-2 bg-slate-200 text-slate-700 rounded hover:bg-slate-300 transition text-sm font-bold flex items-center active:scale-95"
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
+                  สถานะ
+                </label>
+                <select
+                  className="focus:border-brand-500 w-full cursor-pointer rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800 transition outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                  value={tempSearch.status}
+                  onChange={(e) =>
+                    setTempSearch({ ...tempSearch, status: e.target.value })
+                  }
                 >
-                  <RotateCcw className="w-4 h-4 mr-1" /> ล้างค่า
-                </button>
-                <button
-                  type="submit"
-                  className="flex items-center space-x-2 px-8 py-2 bg-brand-500 text-white rounded hover:bg-blue-800 transition shadow-md text-sm font-bold active:scale-95 uppercase"
-                >
-                  <Search className="w-4 h-4" /> <span>ค้นหา</span>
-                </button>
+                  <option value="">ทั้งหมด</option>
+                  {jobStatuses.map((s) => (
+                    <option key={s.statusCode} value={s.statusCode}>
+                      {s.statusName}
+                    </option>
+                  ))}
+                  {jobStatuses.length === 0 && (
+                    <>
+                      <option value="in_production">กำลังผลิต</option>
+                      <option value="material_issued">เบิกวัตถุดิบ</option>
+                    </>
+                  )}
+                </select>
               </div>
-            </form>
-          )}
-        </div>
+            </div>
 
-        {/* 3. Table Content */}
-        <div className="bg-white rounded-b-xl shadow-md overflow-hidden border border-slate-200">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead className="bg-[#f1f3f5] border-b border-slate-300">
-                <tr className="divide-x divide-slate-300">
-                  <th className="px-4 py-3 w-12"></th>
-                  <th className="px-4 py-3 text-xs font-bold text-slate-600 tracking-wider">
-                    Job No.
-                  </th>
-                  <th className="px-4 py-3 text-xs font-bold text-slate-600 text-center uppercase tracking-wider">
-                    ผลิตสินค้า
-                  </th>
-                  <th className="px-4 py-3 text-xs font-bold text-slate-600 text-center uppercase tracking-wider w-32">
-                    รายการเบิก
-                  </th>
-                  <th className="px-4 py-3 text-xs font-bold text-slate-600 text-center uppercase tracking-wider w-32">
-                    เบิกรวม (ม้วน)
-                  </th>
-                  <th className="px-4 py-3 text-xs font-bold text-slate-600 text-center tracking-wider">
-                    สถานะ
-                  </th>
-                  <th className="px-4 py-3 text-xs font-bold text-slate-600 text-center tracking-wider w-24">
-                    Tool
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 text-sm">
-                {currentGroups.map((group) => (
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={handleResetSearch}
+                className="flex items-center gap-1.5 rounded-lg bg-gray-100 px-5 py-2 text-sm font-bold text-gray-700 transition hover:bg-gray-200 active:scale-95 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+              >
+                <RotateCcw className="h-4 w-4" /> ล้างค่า
+              </button>
+              <button
+                type="submit"
+                className="bg-brand-500 hover:bg-brand-600 flex items-center gap-1.5 rounded-lg px-7 py-2 text-sm font-bold text-white shadow-md transition active:scale-95"
+              >
+                <Search className="h-4 w-4" /> ค้นหา
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* Table Content */}
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-left">
+            <thead className="border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-white/2">
+              <tr>
+                <th className="w-10 px-5 py-3.5"></th>
+                <th className="px-5 py-3.5 text-xs font-bold tracking-wider text-gray-500 dark:text-gray-400">
+                  Job No.
+                </th>
+                <th className="px-5 py-3.5 text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-gray-400">
+                  ผลิตสินค้า
+                </th>
+                <th className="w-32 px-5 py-3.5 text-center text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-gray-400">
+                  รายการเบิก
+                </th>
+                <th className="w-32 px-5 py-3.5 text-center text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-gray-400">
+                  เบิกรวม (ม้วน)
+                </th>
+                <th className="px-5 py-3.5 text-center text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-gray-400">
+                  สถานะ
+                </th>
+                <th className="w-24 px-5 py-3.5 text-center text-xs font-bold tracking-wider text-gray-500 dark:text-gray-400">
+                  Tool
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+              {currentGroups.length > 0 ? (
+                currentGroups.map((group) => (
                   <React.Fragment key={group.jobOrderId}>
                     <tr
-                      className={`hover:bg-blue-50/30 transition-colors divide-x divide-slate-100 ${
-                        expandedJobs[group.jobOrderId] ? "bg-blue-50/50" : ""
-                      }`}
+                      className={`transition hover:bg-blue-50/30 dark:hover:bg-white/2 ${expandedJobs[group.jobOrderId] ? "bg-blue-50/20 dark:bg-white/4" : ""}`}
                     >
-                      <td className="px-4 py-4 text-center">
+                      <td className="px-5 py-4 text-center">
                         <button
                           onClick={() => toggleExpand(group.jobOrderId)}
-                          className="p-1 hover:bg-white rounded-lg transition-all border border-transparent hover:border-slate-200 shadow-sm"
+                          className="hover:text-brand-500 p-1 text-gray-400 transition-colors"
                         >
                           {expandedJobs[group.jobOrderId] ? (
-                            <ChevronUp size={16} className="text-blue-600" />
+                            <ChevronUp size={16} />
                           ) : (
-                            <ChevronDown size={16} className="text-slate-400" />
+                            <ChevronDown size={16} />
                           )}
                         </button>
                       </td>
-                      <td className="px-4 py-4 font-bold text-blue-700">
+                      <td className="text-brand-600 dark:text-brand-400 px-5 py-4 font-bold">
                         {group.jobOrderId}
                       </td>
-                      <td className="px-4 py-4 text-center font-bold text-slate-800 bg-slate-50/50">
+                      <td className="px-5 py-4 font-medium text-gray-700 dark:text-gray-300">
                         {group.productCode}
                       </td>
-                      <td className="px-4 py-4 text-center font-semibold text-slate-500 italic">
+                      <td className="px-5 py-4 text-center text-gray-500 italic dark:text-gray-400">
                         {group.items.length} รายการ
                       </td>
-                      <td className="px-4 py-4 text-center">
-                        <span className="px-3 py-1 bg-orange-50 text-orange-600 rounded-full font-bold border border-orange-100">
+                      <td className="px-5 py-4 text-center">
+                        <span className="inline-flex items-center justify-center rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-bold text-orange-700 dark:bg-orange-500/20 dark:text-orange-400">
                           {group.totalQty}
                         </span>
                       </td>
-                      <td className="px-4 py-4 text-center">
+                      <td className="px-5 py-4 text-center">
                         <span
-                          className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-tighter shadow-sm border ${
+                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
                             group.status === "เบิกวัตถุดิบ"
-                              ? "bg-blue-100 text-blue-700 border-blue-200"
-                              : "bg-amber-100 text-amber-700 border-amber-200"
+                              ? "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
+                              : "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300"
                           }`}
                         >
                           {group.status}
                         </span>
                       </td>
-                      <td className="px-4 py-4">
-                        <div className="flex items-center justify-center space-x-2">
+                      <td className="px-5 py-4">
+                        <div className="flex items-center justify-center">
                           <button
                             onClick={() => onEdit(group.items[0])}
-                            className="p-2 bg-blue-50 hover:bg-blue-600 text-blue-600 hover:text-white rounded-lg transition-all shadow-sm active:scale-90 border border-blue-100"
+                            className="hover:text-brand-600 dark:hover:text-brand-400 rounded-lg border border-blue-200 p-2 text-blue-500 hover:bg-blue-100 dark:border-blue-700 dark:text-blue-400 dark:hover:bg-blue-800"
                           >
                             <Edit size={16} />
                           </button>
@@ -377,51 +391,56 @@ const MaterialList: React.FC<MaterialListProps> = ({
                     </tr>
                     {expandedJobs[group.jobOrderId] && (
                       <tr>
-                        <td colSpan={7} className="px-8 py-4 bg-slate-50/30">
-                          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden animate-in slide-in-from-top-2 duration-300">
-                            <table className="w-full text-left text-xs border-collapse">
-                              <thead className="bg-brand-900 text-white">
+                        <td
+                          colSpan={7}
+                          className="bg-gray-50/50 p-4 dark:bg-white/1"
+                        >
+                          <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900">
+                            <table className="w-full text-left text-xs">
+                              <thead className="bg-gray-100 dark:bg-gray-800">
                                 <tr>
-                                  <th className="px-6 py-2.5 text-center w-24 uppercase font-black">
-                                    ลำดับที่
+                                  <th className="px-4 py-2 text-center font-bold text-gray-600 dark:text-gray-300">
+                                    ลำดับ
                                   </th>
-                                  <th className="px-6 py-2.5 uppercase font-black">
+                                  <th className="px-4 py-2 font-bold text-gray-600 dark:text-gray-300">
                                     รหัสวัตถุดิบ
                                   </th>
-                                  <th className="px-6 py-2.5 font-black">
+                                  <th className="px-4 py-2 font-bold text-gray-600 dark:text-gray-300">
                                     Lot No.
                                   </th>
-                                  <th className="px-6 py-2.5 text-center uppercase font-black">
-                                    วันที่ผลิตวัตถุดิบ
+                                  <th className="px-4 py-2 text-center font-bold text-gray-600 dark:text-gray-300">
+                                    วันที่ผลิต
                                   </th>
-                                  <th className="px-6 py-2.5 text-center uppercase font-black">
-                                    จำนวน (ม้วน)
+                                  <th className="px-4 py-2 text-center font-bold text-gray-600 dark:text-gray-300">
+                                    จำนวน
                                   </th>
-                                  <th className="px-6 py-2.5 uppercase font-black">
+                                  <th className="px-4 py-2 font-bold text-gray-600 dark:text-gray-300">
                                     หมายเหตุ
                                   </th>
                                 </tr>
                               </thead>
-                              <tbody className="divide-y divide-slate-100 text-slate-600 font-medium italic">
+                              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                                 {group.items.map((item, idx) => (
                                   <tr
                                     key={item.id}
-                                    className="hover:bg-slate-50 transition-colors"
+                                    className="hover:bg-gray-50 dark:hover:bg-gray-800/50"
                                   >
-                                    <td className="px-6 py-3 text-center text-slate-400 font-bold">
+                                    <td className="px-4 py-2 text-center text-gray-500 dark:text-gray-400">
                                       {idx + 1}
                                     </td>
-                                    <td className="px-6 py-3 font-bold text-slate-800">
+                                    <td className="px-4 py-2 font-medium text-gray-700 dark:text-gray-200">
                                       {item.materialId}
                                     </td>
-                                    <td className="px-6 py-3">{item.lotNo}</td>
-                                    <td className="px-6 py-3 text-center">
+                                    <td className="px-4 py-2 text-gray-600 dark:text-gray-400">
+                                      {item.lotNo}
+                                    </td>
+                                    <td className="px-4 py-2 text-center text-gray-600 dark:text-gray-400">
                                       {item.mfgDate}
                                     </td>
-                                    <td className="px-6 py-3 text-center font-black text-orange-600">
+                                    <td className="px-4 py-2 text-center font-bold text-orange-600 dark:text-orange-400">
                                       {item.qty}
                                     </td>
-                                    <td className="px-6 py-3 truncate max-w-50">
+                                    <td className="px-4 py-2 text-gray-500 italic dark:text-gray-400">
                                       {item.remark || "-"}
                                     </td>
                                   </tr>
@@ -433,83 +452,82 @@ const MaterialList: React.FC<MaterialListProps> = ({
                       </tr>
                     )}
                   </React.Fragment>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                ))
+              ) : (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="px-6 py-12 text-center text-gray-400 italic dark:text-gray-600"
+                  >
+                    ไม่พบข้อมูลรายการเบิก...
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
 
-          {/* 4. Pagination Section */}
-          {totalItems > 0 && (
-            <div className="px-6 py-4 bg-[#f8f9fa] border-t border-slate-200 flex items-center justify-between">
-              <div className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">
-                Showing {totalItems} Job Groups
-              </div>
-              <div className="flex items-center space-x-1">
-                <PageActionBtn
-                  onClick={() => setPageIndex((p) => Math.max(p - 1, 1))}
-                  disabled={currentPageIndex === 1}
-                  icon={<ChevronLeft size={16} />}
-                />
-                {[...Array(totalPages)].map((_, i) => (
+        {/* Pagination */}
+        {totalItems > 0 && (
+          <div className="flex items-center justify-between border-t border-gray-200 bg-gray-50 px-6 py-3 dark:border-gray-800 dark:bg-white/2">
+            <span className="text-[11px] font-bold tracking-widest text-gray-400 uppercase dark:text-gray-600">
+              Showing {(currentPageIndex - 1) * itemsPerPage + 1}–
+              {Math.min(currentPageIndex * itemsPerPage, totalItems)} of{" "}
+              {totalItems} entries
+            </span>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => setPageIndex((p) => Math.max(p - 1, 1))}
+                disabled={currentPageIndex === 1}
+                className="rounded border border-gray-300 bg-white p-1.5 text-gray-600 shadow-sm transition hover:bg-gray-50 disabled:opacity-40 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                (page) => (
                   <button
-                    key={i}
-                    onClick={() => setPageIndex(i + 1)}
-                    className={`w-8 h-8 text-xs font-bold rounded transition-all ${
-                      currentPageIndex === i + 1
+                    key={page}
+                    onClick={() => setPageIndex(page)}
+                    className={`h-8 w-8 rounded text-xs font-bold transition ${
+                      currentPageIndex === page
                         ? "bg-brand-500 text-white shadow-md"
-                        : "text-slate-600 hover:bg-slate-200"
+                        : "text-gray-600 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700"
                     }`}
                   >
-                    {i + 1}
+                    {page}
                   </button>
-                ))}
-                <PageActionBtn
-                  onClick={() =>
-                    setPageIndex((p) => Math.min(p + 1, totalPages))
-                  }
-                  disabled={currentPageIndex === totalPages}
-                  icon={<ChevronRight size={16} />}
-                />
-              </div>
+                ),
+              )}
+              <button
+                onClick={() => setPageIndex((p) => Math.min(p + 1, totalPages))}
+                disabled={currentPageIndex === totalPages}
+                className="rounded border border-gray-300 bg-white p-1.5 text-gray-600 shadow-sm transition hover:bg-gray-50 disabled:opacity-40 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
             </div>
-          )}
-        </div>
-      </main>
+          </div>
+        )}
+      </div>
     </div>
   );
 };
 
-// Helper Components with TypeScript props
-interface SearchFieldProps
-  extends React.InputHTMLAttributes<HTMLInputElement> {
+// Helper Component for Search Input
+interface SearchFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label: string;
 }
 
 const SearchField: React.FC<SearchFieldProps> = ({ label, ...props }) => (
-  <div className="space-y-1">
-    <label className="text-xs font-bold text-slate-600 tracking-wider">
+  <div className="space-y-1.5">
+    <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
       {label}
     </label>
     <input
-      className="w-full px-3 py-2 bg-white border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition text-sm font-semibold"
+      className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800 transition outline-none focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
       {...props}
     />
   </div>
 );
 
-interface PageActionBtnProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  icon: React.ReactNode;
-}
-
-const PageActionBtn: React.FC<PageActionBtnProps> = ({ icon, ...props }) => (
-  <button
-    className="p-2 border border-slate-300 rounded bg-white hover:bg-slate-50 disabled:opacity-40 transition shadow-sm active:scale-95"
-    {...props}
-  >
-    {icon}
-  </button>
-);
-
 export default MaterialList;
-

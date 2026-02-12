@@ -9,7 +9,7 @@ export default function AuthLayout({
   return (
     <div className="flex h-screen w-full bg-white overflow-hidden">
       {/* Left Side: Brand Panel */}
-      <div className="hidden lg:flex lg:w-[45%] relative bg-gradient-to-b from-brand-500 to-brand-900 items-center justify-center p-12 overflow-hidden">
+      <div className="hidden lg:flex lg:w-[45%] relative bg-linear-to-b from-brand-500 to-brand-900 items-center justify-center p-12 overflow-hidden">
         {/* Decorative blur circles */}
         <div className="absolute top-[-10%] right-[-10%] w-96 h-96 bg-blue-400/10 rounded-full blur-3xl"></div>
         <div className="absolute bottom-[-5%] left-[-5%] w-64 h-64 bg-blue-600/10 rounded-full blur-2xl"></div>

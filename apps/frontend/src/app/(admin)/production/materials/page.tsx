@@ -6,7 +6,6 @@ import MaterialList from "./MaterialList";
 import WithdrawMaterial from "./WithdrawMaterial";
 import MaterialDetail from "./MaterialDetail";
 
-// Interface สำหรับข้อมูล Requisition (ควรแยกไปไว้ไฟล์ types กลางถ้าใช้หลายที่)
 interface RequisitionItem {
   id: string | number;
   jobOrderId: string;
@@ -19,13 +18,9 @@ interface RequisitionItem {
 }
 
 export default function MaterialsPage() {
-  // เพิ่ม 'detail' เข้าไปใน type
   const [currentPage, setCurrentPage] = useState<"list" | "create" | "detail">("list");
-  
-  // สร้าง state เก็บ item ที่ถูกเลือกเพื่อส่งไปหน้า detail
   const [selectedItem, setSelectedItem] = useState<RequisitionItem | null>(null);
 
-  // Mock Data เบื้องต้น
   const [requisitions, setRequisitions] = useState<RequisitionItem[]>([
     {
       id: 1,
@@ -65,26 +60,21 @@ export default function MaterialsPage() {
   };
 
   const handleEdit = (item: RequisitionItem) => {
-    // เก็บ item ที่กดเลือก แล้วพาไปหน้า detail
     setSelectedItem(item);
     setCurrentPage("detail");
   };
 
   const handleAddRequisition = (newReq: any) => {
-    // สร้าง ID ใหม่แบบง่ายๆ (ของจริงควรมาจาก Backend)
     const newId = requisitions.length > 0 ? Number(requisitions[requisitions.length - 1].id) + 1 : 1;
-    
     const itemToAdd: RequisitionItem = {
       id: newId,
       ...newReq,
-      qty: Number(newReq.qty), // แปลงให้แน่ใจว่าเป็น number
+      qty: Number(newReq.qty),
     };
-
     setRequisitions((prev) => [...prev, itemToAdd]);
-    setCurrentPage("list"); // บันทึกเสร็จกลับไปหน้ารายการ
+    setCurrentPage("list");
   };
   
-  // Helper สำหรับเปลี่ยน Title ตามหน้า
   const getPageTitle = () => {
     switch (currentPage) {
       case "create": return "Material Requisition";
@@ -97,31 +87,35 @@ export default function MaterialsPage() {
     <div>
       <PageBreadcrumb pageTitle={getPageTitle()} />
       
-      <div className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/3">
-        {currentPage === "list" && (
-          <MaterialList
-            requisitions={requisitions}
-            setCurrentPage={handleSetCurrentPage}
-            onEdit={handleEdit}
-          />
-        )}
-        
-        {currentPage === "create" && (
-          <WithdrawMaterial 
-            onBack={() => setCurrentPage("list")}
-            onSubmit={handleAddRequisition}
-          />
-        )}
+      {/* ลบกรอบสีขาวที่เคยคลุมอยู่ออก ให้ Component ลูกจัดการเอง */}
+      {currentPage === "list" && (
+        <MaterialList
+          requisitions={requisitions}
+          setCurrentPage={handleSetCurrentPage}
+          onEdit={handleEdit}
+        />
+      )}
+      
+      {/* สำหรับหน้า Create และ Detail อาจจะยังคงกรอบไว้ หรือปรับให้เหมือนกันก็ได้ */}
+      {(currentPage === "create" || currentPage === "detail") && (
+        <div className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/3">
+          {currentPage === "create" && (
+            <WithdrawMaterial 
+              onBack={() => setCurrentPage("list")}
+              onSubmit={handleAddRequisition}
+            />
+          )}
 
-        {currentPage === "detail" && (
-          <MaterialDetail 
-            requisitionData={selectedItem}
-            requisitions={requisitions}
-            setCurrentPage={handleSetCurrentPage}
-            onBack={() => setCurrentPage("list")}
-          />
-        )}
-      </div>
+          {currentPage === "detail" && (
+            <MaterialDetail 
+              requisitionData={selectedItem}
+              requisitions={requisitions}
+              setCurrentPage={handleSetCurrentPage}
+              onBack={() => setCurrentPage("list")}
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 }
