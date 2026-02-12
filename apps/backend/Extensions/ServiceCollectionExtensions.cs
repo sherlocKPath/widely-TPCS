@@ -20,6 +20,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IRoleService, RoleService>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IMasterService, MasterService>();
+        services.AddScoped<IJobOrderService, JobOrderService>();
         return services;
     }
 }

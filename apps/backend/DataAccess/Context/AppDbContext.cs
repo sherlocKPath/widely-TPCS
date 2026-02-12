@@ -22,6 +22,8 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<AppUser> AppUsers { get; set; }
 
+    public virtual DbSet<JobOrder> JobOrders { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder
@@ -176,6 +178,56 @@ public partial class AppDbContext : DbContext
                 .HasForeignKey(d => d.AppRoleCode)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_app_user_app_role1");
+        });
+
+        modelBuilder.Entity<JobOrder>(entity =>
+        {
+            entity.HasKey(e => e.JobNo).HasName("PRIMARY");
+
+            entity.ToTable("job_order");
+
+            entity.HasIndex(e => e.JobStatus, "fk_job_order_status");
+
+            entity.Property(e => e.JobNo)
+                .HasMaxLength(20)
+                .HasColumnName("job_no");
+            entity.Property(e => e.ProductCode)
+                .HasMaxLength(50)
+                .HasColumnName("product_code");
+            entity.Property(e => e.ProductName)
+                .HasMaxLength(200)
+                .HasColumnName("product_name");
+            entity.Property(e => e.OrderQty)
+                .HasPrecision(10, 2)
+                .HasColumnName("order_qty");
+            entity.Property(e => e.OrderDate).HasColumnName("order_date");
+            entity.Property(e => e.JobStatus)
+                .HasMaxLength(20)
+                .HasColumnName("job_status");
+            entity.Property(e => e.MaterialCode)
+                .HasMaxLength(50)
+                .HasColumnName("material_code");
+            entity.Property(e => e.IsCancelled).HasColumnName("is_cancelled");
+            entity.Property(e => e.Remark)
+                .HasColumnType("text")
+                .HasColumnName("remark");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("created_at");
+            entity.Property(e => e.CreatedBy)
+                .HasMaxLength(100)
+                .HasColumnName("created_by");
+            entity.Property(e => e.UpdatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("updated_at");
+            entity.Property(e => e.UpdatedBy)
+                .HasMaxLength(100)
+                .HasColumnName("updated_by");
+
+            entity.HasOne(d => d.JobStatusNavigation).WithMany(p => p.JobOrders)
+                .HasForeignKey(d => d.JobStatus)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_job_order_status");
         });
 
         modelBuilder.Entity<JobStatus>(entity =>

@@ -1,0 +1,12 @@
+namespace TPCS.Api.DTOs.Production;
+
+public class JobOrderDto
+{
+    public string JobNo { get; set; } = null!;
+    public string ProductCode { get; set; } = null!;
+    public string ShortCode { get; set; } = null!;
+    public int Quantity { get; set; }
+    public DateTime OrderDate { get; set; }
+    public string StatusCode { get; set; } = null!;
+    public string StatusName { get; set; } = null!;
+}
