@@ -16,13 +16,31 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<AppRole> AppRoles { get; set; }
 
-    public virtual DbSet<JobStatus> JobStatuses { get; set; }
-
     public virtual DbSet<AppRoleModule> AppRoleModules { get; set; }
 
     public virtual DbSet<AppUser> AppUsers { get; set; }
 
+    public virtual DbSet<Demold> Demolds { get; set; }
+
+    public virtual DbSet<DemoldItem> DemoldItems { get; set; }
+
+    public virtual DbSet<ItemPackSize> ItemPackSizes { get; set; }
+
     public virtual DbSet<JobOrder> JobOrders { get; set; }
+
+    public virtual DbSet<JobStatus> JobStatuses { get; set; }
+
+    public virtual DbSet<Machine> Machines { get; set; }
+
+    public virtual DbSet<MaterialRequisition> MaterialRequisitions { get; set; }
+
+    public virtual DbSet<ProductionOrder> ProductionOrders { get; set; }
+
+    public virtual DbSet<ProductionRecord> ProductionRecords { get; set; }
+
+    public virtual DbSet<ProductionRollHeight> ProductionRollHeights { get; set; }
+
+    public virtual DbSet<Staff> Staff { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -180,6 +198,107 @@ public partial class AppDbContext : DbContext
                 .HasConstraintName("fk_app_user_app_role1");
         });
 
+        modelBuilder.Entity<Demold>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PRIMARY");
+
+            entity.ToTable("demold");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("created_at");
+            entity.Property(e => e.CreatedBy)
+                .HasMaxLength(100)
+                .HasColumnName("created_by");
+            entity.Property(e => e.DemoldDate).HasColumnName("demold_date");
+            entity.Property(e => e.EndTime)
+                .HasColumnType("time")
+                .HasColumnName("end_time");
+            entity.Property(e => e.Remark)
+                .HasColumnType("text")
+                .HasColumnName("remark");
+            entity.Property(e => e.StartTime)
+                .HasColumnType("time")
+                .HasColumnName("start_time");
+            entity.Property(e => e.UpdatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("updated_at");
+            entity.Property(e => e.UpdatedBy)
+                .HasMaxLength(100)
+                .HasColumnName("updated_by");
+        });
+
+        modelBuilder.Entity<DemoldItem>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PRIMARY");
+
+            entity.ToTable("demold_item");
+
+            entity.HasIndex(e => e.DemoldId, "fk_demold_item_demold");
+
+            entity.HasIndex(e => e.JobNo, "fk_demold_item_job");
+
+            entity.HasIndex(e => e.PackSizeId, "fk_demold_item_pack_size");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("created_at");
+            entity.Property(e => e.CreatedBy)
+                .HasMaxLength(100)
+                .HasColumnName("created_by");
+            entity.Property(e => e.DemoldId).HasColumnName("demold_id");
+            entity.Property(e => e.JobNo)
+                .HasMaxLength(20)
+                .HasColumnName("job_no");
+            entity.Property(e => e.PackSizeAmount).HasColumnName("pack_size_amount");
+            entity.Property(e => e.PackSizeId).HasColumnName("pack_size_id");
+            entity.Property(e => e.ProductCode)
+                .HasMaxLength(50)
+                .HasColumnName("product_code");
+            entity.Property(e => e.UpdatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("updated_at");
+            entity.Property(e => e.UpdatedBy)
+                .HasMaxLength(100)
+                .HasColumnName("updated_by");
+
+            entity.HasOne(d => d.Demold).WithMany(p => p.DemoldItems)
+                .HasForeignKey(d => d.DemoldId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_demold_item_demold");
+
+            entity.HasOne(d => d.JobNoNavigation).WithMany(p => p.DemoldItems)
+                .HasForeignKey(d => d.JobNo)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_demold_item_job");
+
+            entity.HasOne(d => d.PackSize).WithMany(p => p.DemoldItems)
+                .HasForeignKey(d => d.PackSizeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_demold_item_pack_size");
+        });
+
+        modelBuilder.Entity<ItemPackSize>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PRIMARY");
+
+            entity.ToTable("item_pack_size");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.Amount).HasColumnName("amount");
+            entity.Property(e => e.PackSizeCode)
+                .HasMaxLength(50)
+                .HasColumnName("pack_size_code");
+            entity.Property(e => e.PackSizeDesc)
+                .HasMaxLength(100)
+                .HasColumnName("pack_size_desc");
+            entity.Property(e => e.ProductCode)
+                .HasMaxLength(50)
+                .HasColumnName("product_code");
+        });
+
         modelBuilder.Entity<JobOrder>(entity =>
         {
             entity.HasKey(e => e.JobNo).HasName("PRIMARY");
@@ -191,32 +310,32 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.JobNo)
                 .HasMaxLength(20)
                 .HasColumnName("job_no");
-            entity.Property(e => e.ProductCode)
-                .HasMaxLength(50)
-                .HasColumnName("product_code");
-            entity.Property(e => e.ProductName)
-                .HasMaxLength(200)
-                .HasColumnName("product_name");
-            entity.Property(e => e.OrderQty)
-                .HasPrecision(10, 2)
-                .HasColumnName("order_qty");
-            entity.Property(e => e.OrderDate).HasColumnName("order_date");
-            entity.Property(e => e.JobStatus)
-                .HasMaxLength(20)
-                .HasColumnName("job_status");
-            entity.Property(e => e.MaterialCode)
-                .HasMaxLength(50)
-                .HasColumnName("material_code");
-            entity.Property(e => e.IsCancelled).HasColumnName("is_cancelled");
-            entity.Property(e => e.Remark)
-                .HasColumnType("text")
-                .HasColumnName("remark");
             entity.Property(e => e.CreatedAt)
                 .HasColumnType("datetime")
                 .HasColumnName("created_at");
             entity.Property(e => e.CreatedBy)
                 .HasMaxLength(100)
                 .HasColumnName("created_by");
+            entity.Property(e => e.IsCancelled).HasColumnName("is_cancelled");
+            entity.Property(e => e.JobStatus)
+                .HasMaxLength(20)
+                .HasColumnName("job_status");
+            entity.Property(e => e.MaterialCode)
+                .HasMaxLength(50)
+                .HasColumnName("material_code");
+            entity.Property(e => e.OrderDate).HasColumnName("order_date");
+            entity.Property(e => e.OrderQty)
+                .HasPrecision(10, 2)
+                .HasColumnName("order_qty");
+            entity.Property(e => e.ProductCode)
+                .HasMaxLength(50)
+                .HasColumnName("product_code");
+            entity.Property(e => e.ProductName)
+                .HasMaxLength(200)
+                .HasColumnName("product_name");
+            entity.Property(e => e.Remark)
+                .HasColumnType("text")
+                .HasColumnName("remark");
             entity.Property(e => e.UpdatedAt)
                 .HasColumnType("datetime")
                 .HasColumnName("updated_at");
@@ -239,13 +358,237 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.StatusCode)
                 .HasMaxLength(20)
                 .HasColumnName("status_code");
+            entity.Property(e => e.DisplayOrder).HasColumnName("display_order");
+            entity.Property(e => e.IsActive)
+                .IsRequired()
+                .HasDefaultValueSql("'1'")
+                .HasColumnName("is_active");
             entity.Property(e => e.StatusName)
                 .HasMaxLength(50)
                 .HasColumnName("status_name");
-            entity.Property(e => e.DisplayOrder).HasColumnName("display_order");
+        });
+
+        modelBuilder.Entity<Machine>(entity =>
+        {
+            entity.HasKey(e => e.MachineCode).HasName("PRIMARY");
+
+            entity.ToTable("machine");
+
+            entity.Property(e => e.MachineCode)
+                .HasMaxLength(20)
+                .HasColumnName("machine_code");
+            entity.Property(e => e.MachineName)
+                .HasMaxLength(100)
+                .HasColumnName("machine_name");
+        });
+
+        modelBuilder.Entity<MaterialRequisition>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PRIMARY");
+
+            entity.ToTable("material_requisition");
+
+            entity.HasIndex(e => e.JobNo, "fk_mat_req_job");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.Amount).HasColumnName("amount");
+            entity.Property(e => e.JobNo)
+                .HasMaxLength(20)
+                .HasColumnName("job_no");
+            entity.Property(e => e.LotNo)
+                .HasMaxLength(50)
+                .HasColumnName("lot_no");
+            entity.Property(e => e.MaterialCode)
+                .HasMaxLength(50)
+                .HasColumnName("material_code");
+            entity.Property(e => e.MaterialName)
+                .HasMaxLength(200)
+                .HasColumnName("material_name");
+            entity.Property(e => e.ProductCode)
+                .HasMaxLength(50)
+                .HasColumnName("product_code");
+            entity.Property(e => e.ProductionDate).HasColumnName("production_date");
+            entity.Property(e => e.Remark)
+                .HasColumnType("text")
+                .HasColumnName("remark");
+
+            entity.HasOne(d => d.JobNoNavigation).WithMany(p => p.MaterialRequisitions)
+                .HasForeignKey(d => d.JobNo)
+                .HasConstraintName("fk_mat_req_job");
+        });
+
+        modelBuilder.Entity<ProductionOrder>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PRIMARY");
+
+            entity.ToTable("production_order");
+
+            entity.HasIndex(e => e.JobNo, "fk_prod_order_job");
+
+            entity.HasIndex(e => e.MachineCode, "fk_prod_order_machine");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.Color)
+                .HasMaxLength(50)
+                .HasColumnName("color");
+            entity.Property(e => e.EndTime)
+                .HasColumnType("time")
+                .HasColumnName("end_time");
+            entity.Property(e => e.FilmCode)
+                .HasMaxLength(50)
+                .HasColumnName("film_code");
+            entity.Property(e => e.Height)
+                .HasPrecision(10, 2)
+                .HasColumnName("height");
+            entity.Property(e => e.JobNo)
+                .HasMaxLength(20)
+                .HasColumnName("job_no");
+            entity.Property(e => e.Length)
+                .HasPrecision(10, 2)
+                .HasColumnName("length");
+            entity.Property(e => e.MachineCode)
+                .HasMaxLength(20)
+                .HasColumnName("machine_code");
+            entity.Property(e => e.ProductionDate).HasColumnName("production_date");
+            entity.Property(e => e.Remark)
+                .HasColumnType("text")
+                .HasColumnName("remark");
+            entity.Property(e => e.Shift)
+                .HasMaxLength(20)
+                .HasColumnName("shift");
+            entity.Property(e => e.StartTime)
+                .HasColumnType("time")
+                .HasColumnName("start_time");
+            entity.Property(e => e.Thickness)
+                .HasPrecision(10, 2)
+                .HasColumnName("thickness");
+            entity.Property(e => e.Width)
+                .HasPrecision(10, 2)
+                .HasColumnName("width");
+
+            entity.HasOne(d => d.JobNoNavigation).WithMany(p => p.ProductionOrders)
+                .HasForeignKey(d => d.JobNo)
+                .HasConstraintName("fk_prod_order_job");
+
+            entity.HasOne(d => d.MachineCodeNavigation).WithMany(p => p.ProductionOrders)
+                .HasForeignKey(d => d.MachineCode)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_prod_order_machine");
+        });
+
+        modelBuilder.Entity<ProductionRecord>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PRIMARY");
+
+            entity.ToTable("production_record");
+
+            entity.HasIndex(e => e.ProductionOrderId, "fk_prod_record_order");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("created_at");
+            entity.Property(e => e.CreatedBy)
+                .HasMaxLength(100)
+                .HasColumnName("created_by");
+            entity.Property(e => e.DefectRemark)
+                .HasColumnType("text")
+                .HasColumnName("defect_remark");
+            entity.Property(e => e.IsBoxNoHole).HasColumnName("is_box_no_hole");
+            entity.Property(e => e.IsBoxNotFoldable).HasColumnName("is_box_not_foldable");
+            entity.Property(e => e.IsBrittle).HasColumnName("is_brittle");
+            entity.Property(e => e.IsColorDefect).HasColumnName("is_color_defect");
+            entity.Property(e => e.IsDemoldCompleted).HasColumnName("is_demold_completed");
+            entity.Property(e => e.IsFilmMisaligned).HasColumnName("is_film_misaligned");
+            entity.Property(e => e.IsFilmNotAdhered).HasColumnName("is_film_not_adhered");
+            entity.Property(e => e.IsFilmWrinkled).HasColumnName("is_film_wrinkled");
+            entity.Property(e => e.IsFoamStuck).HasColumnName("is_foam_stuck");
+            entity.Property(e => e.IsForeignObject).HasColumnName("is_foreign_object");
+            entity.Property(e => e.IsLidClosable).HasColumnName("is_lid_closable");
+            entity.Property(e => e.IsSoft).HasColumnName("is_soft");
+            entity.Property(e => e.IsUnevenWidth).HasColumnName("is_uneven_width");
+            entity.Property(e => e.IsWrinkled).HasColumnName("is_wrinkled");
+            entity.Property(e => e.LotNo)
+                .HasMaxLength(50)
+                .HasColumnName("lot_no");
+            entity.Property(e => e.ProductionDate).HasColumnName("production_date");
+            entity.Property(e => e.ProductionOrderId).HasColumnName("production_order_id");
+            entity.Property(e => e.QtyA).HasColumnName("qty_a");
+            entity.Property(e => e.QtyB).HasColumnName("qty_b");
+            entity.Property(e => e.QtyDefect).HasColumnName("qty_defect");
+            entity.Property(e => e.Seq).HasColumnName("seq");
+            entity.Property(e => e.Shift)
+                .HasMaxLength(20)
+                .HasColumnName("shift");
+            entity.Property(e => e.ThicknessAfterVac)
+                .HasPrecision(10, 2)
+                .HasColumnName("thickness_after_vac");
+            entity.Property(e => e.ThicknessBeforeVac)
+                .HasPrecision(10, 2)
+                .HasColumnName("thickness_before_vac");
+            entity.Property(e => e.UpdatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("updated_at");
+            entity.Property(e => e.UpdatedBy)
+                .HasMaxLength(100)
+                .HasColumnName("updated_by");
+            entity.Property(e => e.Weight)
+                .HasPrecision(10, 2)
+                .HasColumnName("weight");
+
+            entity.HasOne(d => d.ProductionOrder).WithMany(p => p.ProductionRecords)
+                .HasForeignKey(d => d.ProductionOrderId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_prod_record_order");
+        });
+
+        modelBuilder.Entity<ProductionRollHeight>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PRIMARY");
+
+            entity.ToTable("production_roll_height");
+
+            entity.HasIndex(e => e.ProductionOrderId, "fk_roll_height_order");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.Height)
+                .HasPrecision(10, 2)
+                .HasColumnName("height");
+            entity.Property(e => e.IndexNo).HasColumnName("index_no");
+            entity.Property(e => e.ProductionOrderId).HasColumnName("production_order_id");
+
+            entity.HasOne(d => d.ProductionOrder).WithMany(p => p.ProductionRollHeights)
+                .HasForeignKey(d => d.ProductionOrderId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_roll_height_order");
+        });
+
+        modelBuilder.Entity<Staff>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PRIMARY");
+
+            entity.ToTable("staff");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("created_at");
+            entity.Property(e => e.CreatedBy)
+                .HasMaxLength(100)
+                .HasColumnName("created_by");
             entity.Property(e => e.IsActive)
-                .HasDefaultValue(true)
+                .IsRequired()
+                .HasDefaultValueSql("'1'")
                 .HasColumnName("is_active");
+            entity.Property(e => e.StaffName)
+                .HasMaxLength(150)
+                .HasColumnName("staff_name");
+            entity.Property(e => e.UpdatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("updated_at");
+            entity.Property(e => e.UpdatedBy)
+                .HasMaxLength(100)
+                .HasColumnName("updated_by");
         });
 
         OnModelCreatingPartial(modelBuilder);

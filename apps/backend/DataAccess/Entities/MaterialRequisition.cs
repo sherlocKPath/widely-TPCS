@@ -1,0 +1,27 @@
+﻿using System;
+using System.Collections.Generic;
+
+namespace TPCS.Api.DataAccess.Entities;
+
+public partial class MaterialRequisition
+{
+    public Guid Id { get; set; }
+
+    public string? MaterialCode { get; set; }
+
+    public string? MaterialName { get; set; }
+
+    public string? LotNo { get; set; }
+
+    public DateOnly? ProductionDate { get; set; }
+
+    public string? JobNo { get; set; }
+
+    public string? ProductCode { get; set; }
+
+    public int? Amount { get; set; }
+
+    public string? Remark { get; set; }
+
+    public virtual JobOrder? JobNoNavigation { get; set; }
+}

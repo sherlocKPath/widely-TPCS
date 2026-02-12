@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace TPCS.Api.DataAccess.Entities;
@@ -31,5 +31,11 @@ public partial class JobOrder
 
     public string? UpdatedBy { get; set; }
 
+    public virtual ICollection<DemoldItem> DemoldItems { get; set; } = new List<DemoldItem>();
+
     public virtual JobStatus JobStatusNavigation { get; set; } = null!;
+
+    public virtual ICollection<MaterialRequisition> MaterialRequisitions { get; set; } = new List<MaterialRequisition>();
+
+    public virtual ICollection<ProductionOrder> ProductionOrders { get; set; } = new List<ProductionOrder>();
 }
