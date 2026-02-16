@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import Badge from "@/components/ui/badge/Badge";
 import { masterService } from "@/services/masterService";
 import { jobOrderService } from "@/services/jobOrderService";
@@ -10,10 +11,11 @@ import type { JobOrderItem, JobOrderFilterParams } from "@/types/production";
 
 const PAGE_SIZE = 7;
 
-const STATUS_BADGE: Record<string, { color: "warning" | "success" | "info" }> = {
-  PRODUCING: { color: "warning" },
-  PENDING_MAT: { color: "success" },
-  MAT_WITHDRAWN: { color: "info" },
+const STATUS_BADGE: Record<string, { color: "warning" | "success" | "info" | "error" }> = {
+  PENDING_MAT: { color: "warning" },
+  MAT_ISSUED: { color: "info" },
+  IN_PRODUCTION: { color: "success" },
+  COMPLETED: { color: "error" },
 };
 const DEFAULT_STATUS_BADGE = { color: "light" as const };
 
@@ -34,6 +36,7 @@ function formatDate(isoDate: string): string {
 }
 
 export default function JobOrdersContent() {
+  const router = useRouter();
   const [jobs, setJobs] = useState<JobOrderItem[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -341,7 +344,6 @@ export default function JobOrdersContent() {
               ) : jobs.length > 0 ? (
                 jobs.map((job) => {
                   const badge = STATUS_BADGE[job.statusCode] ?? DEFAULT_STATUS_BADGE;
-                  const canCreateMaterial = job.statusCode === "PENDING_MAT" || job.statusCode === "MAT_WITHDRAWN";
                   return (
                     <tr key={job.jobNo} className={dt.tr}>
                       <td className={dt.tdCenter}>
@@ -362,23 +364,25 @@ export default function JobOrdersContent() {
                       </td>
                       <td className={dt.td}>
                         <div className="flex items-center justify-center">
-                          {canCreateMaterial && (
+                          {job.statusCode === "PENDING_MAT" && (
                             <button
                               title="สร้างใบเบิกวัตถุดิบ"
+                              onClick={() => router.push(`/production/materials/${job.id}`)}
                               className="border-success-200 bg-success-50 text-success-600 hover:border-success-600 hover:bg-success-600 dark:border-success-800 dark:bg-success-900/30 dark:text-success-400 flex items-center justify-center rounded-lg border p-2 shadow-sm transition hover:text-white active:scale-90"
                             >
-                              <svg
-                                className="h-4 w-4"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                                strokeWidth={2.5}
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  d="M12 4v16m8-8H4"
-                                />
+                              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                              </svg>
+                            </button>
+                          )}
+                          {job.statusCode === "MAT_ISSUED" && (
+                            <button
+                              title="แก้ไขใบเบิกวัตถุดิบ"
+                              onClick={() => router.push(`/production/materials/${job.id}`)}
+                              className="flex items-center justify-center rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-600 shadow-sm transition hover:border-blue-600 hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
+                            >
+                              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
                               </svg>
                             </button>
                           )}

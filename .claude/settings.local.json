@@ -25,7 +25,13 @@
       "Bash(printf:*)",
       "Bash(xxd:*)",
       "Bash(dir:*)",
-      "Bash(findstr:*)"
+      "Bash(findstr:*)",
+      "Bash(npx tsc:*)",
+      "Bash(git config:*)",
+      "Bash(git clean:*)",
+      "Bash(del \"\\\\?\\\\D:\\\\WidelyNext\\\\Thepvimol\\\\Code\\\\tpcs\\\\nul\")",
+      "Bash(cmd.exe /c \"del \\\\?\\\\D:\\\\WidelyNext\\\\Thepvimol\\\\Code\\\\tpcs\\\\nul\")",
+      "Bash(cmd.exe /c \"dir nul\")"
     ]
   }
 }

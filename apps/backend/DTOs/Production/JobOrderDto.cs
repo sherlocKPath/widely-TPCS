@@ -2,6 +2,7 @@ namespace TPCS.Api.DTOs.Production;
 
 public class JobOrderDto
 {
+    public Guid Id { get; set; }
     public string JobNo { get; set; } = null!;
     public string ProductCode { get; set; } = null!;
     public string ShortCode { get; set; } = null!;

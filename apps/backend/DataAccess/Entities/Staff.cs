@@ -5,7 +5,7 @@ namespace TPCS.Api.DataAccess.Entities;
 
 public partial class Staff
 {
-    public int Id { get; set; }
+    public Guid Id { get; set; }
 
     public string StaffName { get; set; } = null!;
 
@@ -18,4 +18,6 @@ public partial class Staff
     public DateTime? UpdatedAt { get; set; }
 
     public string? UpdatedBy { get; set; }
+
+    public virtual ICollection<DemoldStaff> DemoldStaffs { get; set; } = new List<DemoldStaff>();
 }

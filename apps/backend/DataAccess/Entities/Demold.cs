@@ -24,4 +24,6 @@ public partial class Demold
     public string? UpdatedBy { get; set; }
 
     public virtual ICollection<DemoldItem> DemoldItems { get; set; } = new List<DemoldItem>();
+
+    public virtual ICollection<DemoldStaff> DemoldStaffs { get; set; } = new List<DemoldStaff>();
 }

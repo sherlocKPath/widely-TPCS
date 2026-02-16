@@ -9,7 +9,9 @@ public partial class DemoldItem
 
     public Guid DemoldId { get; set; }
 
-    public string JobNo { get; set; } = null!;
+    public Guid JobOrderId { get; set; }
+
+    public string? JobNo { get; set; }
 
     public string ProductCode { get; set; } = null!;
 
@@ -27,7 +29,9 @@ public partial class DemoldItem
 
     public virtual Demold Demold { get; set; } = null!;
 
-    public virtual JobOrder JobNoNavigation { get; set; } = null!;
+    public virtual ICollection<DemoldStaff> DemoldStaffs { get; set; } = new List<DemoldStaff>();
+
+    public virtual JobOrder JobOrder { get; set; } = null!;
 
     public virtual ItemPackSize PackSize { get; set; } = null!;
 }
