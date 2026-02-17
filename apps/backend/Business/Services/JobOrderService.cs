@@ -13,24 +13,6 @@ public class JobOrderService : IJobOrderService
 
     private readonly IUnitOfWork _unitOfWork;
 
-    // Mock data แทน DB view จากระบบอื่น (เฉพาะ basic fields, ไม่มี status)
-    // TODO: เปลี่ยนเป็น query จาก DB view เมื่อพร้อม
-    private static readonly List<MockViewRecord> MockViewData =
-    [
-        new("J104/0868", "TB-0000PL17-00", "PL17", 50000,  new DateTime(2025, 8, 14)),
-        new("J105/0868", "TB-0000PL18-00", "PL18", 25000,  new DateTime(2025, 8, 15)),
-        new("J106/0868", "TB-0000PL19-00", "PL19", 100000, new DateTime(2025, 8, 16)),
-        new("J107/0868", "TB-0000PL20-00", "PL20", 30000,  new DateTime(2025, 8, 17)),
-        new("J108/0868", "TB-0000PL21-00", "PL21", 15000,  new DateTime(2025, 8, 18)),
-        new("J109/0868", "TB-0000PL22-00", "PL22", 45000,  new DateTime(2025, 8, 19)),
-        new("J110/0868", "TB-0000PL23-00", "PL23", 80000,  new DateTime(2025, 8, 20)),
-        new("J111/0868", "TB-0000PL24-00", "PL24", 200000, new DateTime(2025, 8, 21)),
-        new("J112/0868", "TB-0000PL25-00", "PL25", 300000, new DateTime(2025, 8, 22)),
-        new("J113/0868", "TB-0000PL26-00", "PL26", 12000,  new DateTime(2025, 8, 23)),
-        new("J114/0868", "TB-0000PL27-00", "PL27", 5000,   new DateTime(2025, 8, 24)),
-        new("J115/0868", "TB-0000PL28-00", "PL28", 40000,  new DateTime(2025, 8, 25)),
-    ];
-
     public JobOrderService(IUnitOfWork unitOfWork)
     {
         _unitOfWork = unitOfWork;
@@ -42,30 +24,38 @@ public class JobOrderService : IJobOrderService
         var statusLookup = await _unitOfWork.Repository<JobStatus>().Query()
             .ToDictionaryAsync(s => s.StatusCode, s => s.StatusName);
 
-        // 2. ดึง job_order records จาก DB → Dictionary by JobNo
+        // 2. ดึง job_order records จาก DB → Dictionary by JobNo (Id + JobStatus)
         var jobOrderLookup = await _unitOfWork.Repository<JobOrder>().Query()
-            .ToDictionaryAsync(j => j.JobNo, j => j.JobStatus);
+            .ToDictionaryAsync(j => j.JobNo, j => new { j.Id, j.JobStatus });
 
-        // 3. LEFT JOIN: mock view data + job_order status (default = PENDING_MAT)
-        var query = MockViewData.Select(v =>
+        // 3. ดึง vw_product → Dictionary by ProductCode (สำหรับ ShortCode)
+        var productLookup = await _unitOfWork.Repository<VwProduct>().Query()
+            .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
+
+        // 4. ดึง vw_order ทั้งหมด แล้ว map เป็น JobOrderDto
+        var orders = await _unitOfWork.Repository<VwOrder>().Query().ToListAsync();
+
+        var query = orders.Select(v =>
         {
-            var statusCode = jobOrderLookup.TryGetValue(v.JobNo, out var dbStatus)
-                ? dbStatus
-                : DefaultStatusCode;
+            var hasJobOrder = jobOrderLookup.TryGetValue(v.JobNo, out var dbJob);
+            var statusCode = hasJobOrder ? dbJob!.JobStatus : DefaultStatusCode;
+
+            var shortCode = productLookup.TryGetValue(v.ProductCode, out var sc) ? sc : v.ProductCode;
 
             return new JobOrderDto
             {
-                JobNo = v.JobNo,
+                Id          = hasJobOrder ? dbJob!.Id : Guid.Empty,
+                JobNo       = v.JobNo,
                 ProductCode = v.ProductCode,
-                ShortCode = v.ShortCode,
-                Quantity = v.Quantity,
-                OrderDate = v.OrderDate,
-                StatusCode = statusCode,
-                StatusName = statusLookup.TryGetValue(statusCode, out var name) ? name : statusCode,
+                ShortCode   = shortCode,
+                Quantity    = (int)v.OrderQty,
+                OrderDate   = v.OrderDate.ToDateTime(TimeOnly.MinValue),
+                StatusCode  = statusCode,
+                StatusName  = statusLookup.TryGetValue(statusCode, out var name) ? name : statusCode,
             };
         }).AsEnumerable();
 
-        // 4. Apply filters
+        // 5. Apply filters
         if (!string.IsNullOrWhiteSpace(filter.JobNo))
             query = query.Where(j => j.JobNo.Contains(filter.JobNo, StringComparison.OrdinalIgnoreCase));
 
@@ -83,7 +73,7 @@ public class JobOrderService : IJobOrderService
         if (!string.IsNullOrWhiteSpace(filter.Status))
             query = query.Where(j => j.StatusCode.Equals(filter.Status, StringComparison.OrdinalIgnoreCase));
 
-        // 5. Pagination
+        // 6. Pagination
         var filtered = query.ToList();
         var totalCount = filtered.Count;
 
@@ -94,6 +84,4 @@ public class JobOrderService : IJobOrderService
 
         return new PaginatedResult<JobOrderDto>(items, totalCount, filter.Page, filter.PageSize);
     }
-
-    private record MockViewRecord(string JobNo, string ProductCode, string ShortCode, int Quantity, DateTime OrderDate);
 }

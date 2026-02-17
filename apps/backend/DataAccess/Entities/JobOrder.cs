@@ -5,6 +5,8 @@ namespace TPCS.Api.DataAccess.Entities;
 
 public partial class JobOrder
 {
+    public Guid Id { get; set; }
+
     public string JobNo { get; set; } = null!;
 
     public string ProductCode { get; set; } = null!;

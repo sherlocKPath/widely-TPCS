@@ -1,4 +1,5 @@
 export interface JobOrderItem {
+  id: string;
   jobNo: string;
   productCode: string;
   shortCode: string;
@@ -26,4 +27,78 @@ export interface JobOrderFilterParams {
   status?: string;
   page?: number;
   pageSize?: number;
+}
+
+export interface RequisitionItem {
+  id: string | number;
+  jobOrderId: string;
+  productCode: string;
+  materialId: string;
+  lotNo: string;
+  mfgDate: string;
+  qty: number;
+  remark?: string;
+}
+
+export interface MaterialFilterParams {
+  jobNo?: string;
+  productCode?: string;
+  matId?: string;
+  lotNo?: string;
+  startDate?: string;
+  endDate?: string;
+  status?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface MaterialRequisitionItemDto {
+  id: string;
+  seq: number;
+  materialCode: string | null;
+  lotNo: string | null;
+  productionDate: string | null;
+  amount: number | null;
+  remark: string | null;
+}
+
+export interface MaterialRequisitionDetailDto {
+  jobOrderId: string;
+  jobNo: string;
+  productCode: string;
+  shortCode: string;
+  statusCode: string;
+  statusName: string;
+  orderQty: number;
+  orderDate: string;
+  items: MaterialRequisitionItemDto[];
+}
+
+export interface MaterialRequisitionSaveRequest {
+  jobOrderId: string;
+  jobNo?: string;
+  productCode?: string;
+  items: MaterialRequisitionItemRequest[];
+}
+
+export interface MaterialRequisitionItemRequest {
+  id?: string;
+  materialCode?: string;
+  materialName?: string;
+  lotNo?: string;
+  productionDate?: string;
+  amount?: number;
+  remark?: string;
+}
+
+export interface MaterialRequisitionGroupDto {
+  jobOrderId: string;
+  jobNo: string;
+  productCode: string;
+  shortCode: string;
+  statusCode: string;
+  statusName: string;
+  itemCount: number;
+  totalAmount: number;
+  items: MaterialRequisitionItemDto[];
 }
