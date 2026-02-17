@@ -24,6 +24,10 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<DemoldItem> DemoldItems { get; set; }
 
+    public virtual DbSet<GoodsReceipt> GoodsReceipts { get; set; }
+    
+    public virtual DbSet<GoodsReceiptItem> GoodsReceiptItems { get; set; }
+
     public virtual DbSet<ItemPackSize> ItemPackSizes { get; set; }
 
     public virtual DbSet<JobOrder> JobOrders { get; set; }

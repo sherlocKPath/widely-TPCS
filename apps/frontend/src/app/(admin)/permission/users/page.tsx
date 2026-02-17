@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 export default function UsersPage() {
   return (
     <div>
-      <PageBreadcrumb pageTitle="Users" />
+      {/* <PageBreadcrumb pageTitle="Users" /> */}
       <UsersContent />
     </div>
   );

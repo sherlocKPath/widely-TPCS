@@ -8,7 +8,6 @@ import {
   PencilIcon,
   TrashBinIcon,
   ChevronDownIcon,
-  ChevronUpIcon,
   ChevronLeftIcon,
   CloseIcon,
   UserIcon,
@@ -18,8 +17,12 @@ import {
   EyeCloseIcon,
 } from "@/icons";
 import { userService } from "@/services/userService";
+import { dt } from "@/styles/dataTable";
+import { btn } from "@/styles/button";
+import { form } from "@/styles/inputForm"; // 1. Import form styles
 import type { ApiResponse } from "@/types/auth";
 import type { UserListItem, CreateUserRequest, RoleOption } from "@/types/user";
+import { RotateCcw, Search } from "lucide-react";
 
 const ITEMS_PER_PAGE = 8;
 
@@ -43,12 +46,12 @@ function getRoleBadgeColor(roleCode: string) {
 
 export default function UsersContent() {
   const router = useRouter();
+  // ... (State declarations remain same)
   const [users, setUsers] = useState<UserListItem[]>([]);
   const [roles, setRoles] = useState<RoleOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Search state
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [searchUsername, setSearchUsername] = useState("");
   const [searchName, setSearchName] = useState("");
@@ -61,7 +64,6 @@ export default function UsersContent() {
     status: "",
   });
 
-  // Create modal
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newUser, setNewUser] = useState<CreateUserRequest>({
     username: "",
@@ -76,12 +78,12 @@ export default function UsersContent() {
   const [createError, setCreateError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
-  // Delete modal
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<UserListItem | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
+  // ... (Fetch logic remains same)
   const fetchUsers = useCallback(async () => {
     try {
       setLoading(true);
@@ -112,7 +114,7 @@ export default function UsersContent() {
     fetchRoles();
   }, [fetchUsers, fetchRoles]);
 
-  // Client-side filtering
+  // ... (Filter & Handlers logic remains same)
   const filteredUsers = useMemo(() => {
     let result = users;
     if (appliedFilters.username) {
@@ -139,7 +141,10 @@ export default function UsersContent() {
     return result;
   }, [users, appliedFilters]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / ITEMS_PER_PAGE));
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredUsers.length / ITEMS_PER_PAGE),
+  );
   const paginatedUsers = filteredUsers.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
     currentPage * ITEMS_PER_PAGE,
@@ -165,7 +170,12 @@ export default function UsersContent() {
   };
 
   const handleCreateUser = async () => {
-    if (!newUser.username.trim() || !newUser.password.trim() || !newUser.roleCode) return;
+    if (
+      !newUser.username.trim() ||
+      !newUser.password.trim() ||
+      !newUser.roleCode
+    )
+      return;
     try {
       setCreateLoading(true);
       setCreateError("");
@@ -186,7 +196,9 @@ export default function UsersContent() {
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: ApiResponse<object> } };
-      setCreateError(axiosErr.response?.data?.message || "เกิดข้อผิดพลาดในการสร้างผู้ใช้");
+      setCreateError(
+        axiosErr.response?.data?.message || "เกิดข้อผิดพลาดในการสร้างผู้ใช้",
+      );
     } finally {
       setCreateLoading(false);
     }
@@ -211,16 +223,18 @@ export default function UsersContent() {
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: ApiResponse<object> } };
-      setDeleteError(axiosErr.response?.data?.message || "เกิดข้อผิดพลาดในการลบ");
+      setDeleteError(
+        axiosErr.response?.data?.message || "เกิดข้อผิดพลาดในการลบ",
+      );
     } finally {
       setDeleteLoading(false);
     }
   };
 
   return (
-    <div>
+    <div className="space-y-4">
       {/* Header */}
-      <div className="mb-4 flex flex-col items-center justify-between gap-4 md:flex-row">
+      <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
         <div className="flex items-center space-x-2">
           <span className="text-slate-500">
             <UserIcon />
@@ -234,20 +248,21 @@ export default function UsersContent() {
             setCreateError("");
             setShowCreateModal(true);
           }}
-          className="flex items-center space-x-2 rounded-lg border-b-4 border-blue-900 bg-[#004a99] px-5 py-2.5 text-sm font-medium uppercase text-white shadow-md transition-all hover:bg-[#003366] active:scale-95"
+          className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
         >
           <PlusIcon />
           <span>Create User</span>
         </button>
       </div>
 
-      {/* Search Bar */}
-      <div className="mb-0 overflow-hidden rounded-t-xl border-x border-t border-slate-200 bg-[#e9ecef] shadow-sm dark:border-gray-700 dark:bg-gray-800">
+      {/* Main Content Container */}
+      <div className={dt.wrapper}>
+        {/* Search Header */}
         <div
           onClick={() => setIsSearchExpanded(!isSearchExpanded)}
-          className="flex cursor-pointer items-center justify-between px-4 py-3 transition-colors hover:bg-slate-200/50 dark:hover:bg-gray-700"
+          className={dt.searchBar}
         >
-          <div className="flex items-center space-x-2 font-bold text-slate-600 dark:text-gray-300">
+          <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
             <svg
               className="h-4 w-4 text-[#004a99]"
               fill="none"
@@ -261,44 +276,43 @@ export default function UsersContent() {
                 d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
               />
             </svg>
-            <span className="text-sm uppercase tracking-tight">Search User</span>
+            <span className="text-sm font-bold tracking-tight uppercase">
+              Search User
+            </span>
           </div>
-          {isSearchExpanded ? <ChevronUpIcon /> : <ChevronDownIcon />}
+          <ChevronDownIcon
+            className={`h-4 w-4 text-gray-500 transition-transform ${isSearchExpanded ? "rotate-180" : ""}`}
+          />
         </div>
 
+        {/* Search Form (Using form styles) */}
         {isSearchExpanded && (
-          <div className="border-t border-slate-200 bg-white px-8 pb-8 pt-6 dark:border-gray-700 dark:bg-gray-900">
+          <div className={dt.searchForm}>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-              <div className="space-y-2">
-                <label className="text-xs font-bold uppercase text-slate-600 dark:text-gray-400">
-                  Username
-                </label>
+              <div className={form.field}>
+                <label className={form.label}>Username</label>
                 <input
-                  className="w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm font-semibold outline-none transition-all focus:border-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
+                  className={form.input}
                   value={searchUsername}
                   onChange={(e) => setSearchUsername(e.target.value)}
                   placeholder="ระบุ Username"
                   onKeyDown={(e) => e.key === "Enter" && handleSearch()}
                 />
               </div>
-              <div className="space-y-2">
-                <label className="text-xs font-bold uppercase text-slate-600 dark:text-gray-400">
-                  ชื่อ-นามสกุล
-                </label>
+              <div className={form.field}>
+                <label className={form.label}>ชื่อ-นามสกุล</label>
                 <input
-                  className="w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm font-semibold outline-none transition-all focus:border-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
+                  className={form.input}
                   value={searchName}
                   onChange={(e) => setSearchName(e.target.value)}
                   placeholder="ระบุชื่อหรือนามสกุล"
                   onKeyDown={(e) => e.key === "Enter" && handleSearch()}
                 />
               </div>
-              <div className="space-y-2">
-                <label className="text-xs font-bold uppercase text-slate-600 dark:text-gray-400">
-                  Role
-                </label>
+              <div className={form.field}>
+                <label className={form.label}>Role</label>
                 <select
-                  className="w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm font-semibold outline-none transition-all focus:border-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
+                  className={form.select}
                   value={searchRole}
                   onChange={(e) => setSearchRole(e.target.value)}
                 >
@@ -310,12 +324,10 @@ export default function UsersContent() {
                   ))}
                 </select>
               </div>
-              <div className="space-y-2">
-                <label className="text-xs font-bold uppercase text-slate-600 dark:text-gray-400">
-                  สถานะ
-                </label>
+              <div className={form.field}>
+                <label className={form.label}>สถานะ</label>
                 <select
-                  className="w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm font-semibold outline-none transition-all focus:border-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
+                  className={form.select}
                   value={searchStatus}
                   onChange={(e) => setSearchStatus(e.target.value)}
                 >
@@ -329,81 +341,68 @@ export default function UsersContent() {
               <button
                 type="button"
                 onClick={handleClearSearch}
-                className="rounded-lg bg-slate-100 px-6 py-2 text-sm font-bold text-slate-600 transition hover:bg-slate-200 dark:bg-gray-700 dark:text-gray-300"
+                // ใช้ btn.secondary หรือ btn.ghost สำหรับปุ่มล้างค่า
+                className={`${btn.base} ${btn.md} ${btn.secondary}`}
               >
-                ล้างค่า
+                <RotateCcw className="h-4 w-4" />
+                <span>ล้างค่า</span>
               </button>
               <button
                 type="button"
                 onClick={handleSearch}
-                className="flex items-center space-x-2 rounded-lg bg-[#004a99] px-8 py-2 text-sm font-bold text-white shadow-md hover:bg-blue-800 active:scale-95"
+                // ใช้ btn.primary สำหรับปุ่มค้นหา (ปุ่มหลัก)
+                className={`${btn.base} ${btn.md} ${btn.primary}`}
               >
-                <svg
-                  className="h-4 w-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                  />
-                </svg>
+                <Search className="h-4 w-4" />
                 <span>ค้นหา</span>
               </button>
             </div>
           </div>
         )}
-      </div>
 
-      {/* Table */}
-      <div className="overflow-hidden rounded-b-xl border border-slate-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900">
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left">
-            <thead className="border-b border-slate-300 bg-[#f1f3f5] font-bold dark:border-gray-600 dark:bg-gray-800">
-              <tr className="divide-x divide-slate-300 text-[11px] text-slate-600 dark:divide-gray-600 dark:text-gray-400">
-                <th className="px-4 py-3">Username</th>
-                <th className="px-4 py-3">Role</th>
-                <th className="px-4 py-3">Full Name</th>
-                <th className="px-4 py-3">Email</th>
-                <th className="w-28 px-4 py-3 text-center">Status</th>
-                <th className="w-28 px-4 py-3 text-center">Login Attempt</th>
-                <th className="w-24 px-4 py-3 text-center">Tool</th>
+        {/* Table Content */}
+        <div className={dt.scrollArea}>
+          <table className={dt.table}>
+            <thead className={dt.thead}>
+              <tr>
+                <th className={dt.th}>Username</th>
+                <th className={dt.th}>Role</th>
+                <th className={dt.th}>Full Name</th>
+                <th className={dt.th}>Email</th>
+                <th className={`${dt.thCenter} w-28`}>Status</th>
+                <th className={`${dt.thCenter} w-32`}>Login Attempt</th>
+                <th className={`${dt.thCenter} w-24`}>Tool</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 text-sm dark:divide-gray-700">
+            <tbody className={dt.tbody}>
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
+                  <td colSpan={7} className={dt.empty}>
                     Loading...
                   </td>
                 </tr>
               ) : paginatedUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
+                  <td colSpan={7} className={dt.empty}>
                     No users found
                   </td>
                 </tr>
               ) : (
                 paginatedUsers.map((user) => (
-                  <tr
-                    key={user.id}
-                    className="divide-x divide-slate-100 font-semibold text-slate-700 transition-colors hover:bg-blue-50/30 dark:divide-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
-                  >
-                    <td className="px-4 py-3 font-bold">{user.username}</td>
-                    <td className="px-4 py-3">
+                  <tr key={user.id} className={dt.tr}>
+                    <td className={`${dt.td} font-bold`}>{user.username}</td>
+                    <td className={dt.td}>
                       <span
-                        className={`rounded-lg border px-3 py-1 text-[10px] font-black uppercase tracking-wider ${getRoleBadgeColor(user.roleCode)}`}
+                        className={`rounded-lg border px-3 py-1 text-[10px] font-black tracking-wider uppercase ${getRoleBadgeColor(user.roleCode)}`}
                       >
                         {user.roleDescription || user.roleCode}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-slate-500 dark:text-gray-400">
-                      {[user.fname, user.lname].filter(Boolean).join(" ") || "-"}
+                    <td className={`${dt.tdMuted}`}>
+                      {[user.fname, user.lname].filter(Boolean).join(" ") ||
+                        "-"}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className={dt.td}>
                       {user.email ? (
                         <span className="text-blue-600 underline dark:text-blue-400">
                           {user.email}
@@ -412,7 +411,7 @@ export default function UsersContent() {
                         <span className="text-slate-400">-</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-center">
+                    <td className={dt.tdCenter}>
                       {user.isActive ? (
                         <span className="rounded-full bg-emerald-100 px-3 py-1 text-[10px] font-bold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">
                           Active
@@ -423,17 +422,19 @@ export default function UsersContent() {
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-center">
+                    <td className={dt.tdCenter}>
                       <span
                         className={`text-xs font-bold ${user.loginAttemptCount > 0 ? "text-amber-600" : "text-slate-400"}`}
                       >
                         {user.loginAttemptCount}
                       </span>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className={dt.td}>
                       <div className="flex justify-center space-x-2">
                         <button
-                          onClick={() => router.push(`/permission/users/${user.id}`)}
+                          onClick={() =>
+                            router.push(`/permission/users/${user.id}`)
+                          }
                           className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-500 transition-all hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-700 dark:bg-blue-900/30"
                           title="Edit User"
                         >
@@ -456,30 +457,46 @@ export default function UsersContent() {
         </div>
 
         {/* Footer / Pagination */}
-        <div className="flex items-center justify-between border-t border-slate-200 bg-[#f8f9fa] px-6 py-4 font-bold text-slate-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400">
-          <div className="text-[11px] uppercase tracking-widest">
-            Showing {filteredUsers.length} Users
+        {filteredUsers.length > 0 && (
+          <div className={dt.footer}>
+            <div className={dt.footerText}>
+              Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}–
+              {Math.min(currentPage * ITEMS_PER_PAGE, filteredUsers.length)} of{" "}
+              {filteredUsers.length} entries
+            </div>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                disabled={currentPage <= 1}
+                className={dt.navBtn}
+              >
+                <ChevronLeftIcon />
+              </button>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                (page) => (
+                  <button
+                    key={page}
+                    onClick={() => setCurrentPage(page)}
+                    className={
+                      currentPage === page ? dt.pageBtnActive : dt.pageBtn
+                    }
+                  >
+                    {page}
+                  </button>
+                ),
+              )}
+              <button
+                onClick={() =>
+                  setCurrentPage((p) => Math.min(totalPages, p + 1))
+                }
+                disabled={currentPage >= totalPages}
+                className={`${dt.navBtn} rotate-180`}
+              >
+                <ChevronLeftIcon />
+              </button>
+            </div>
           </div>
-          <div className="flex items-center space-x-2">
-            <button
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              disabled={currentPage <= 1}
-              className="rounded-lg border border-slate-200 bg-white p-2 text-slate-500 transition-all hover:bg-slate-100 disabled:opacity-40 dark:border-gray-700 dark:bg-gray-800"
-            >
-              <ChevronLeftIcon />
-            </button>
-            <span className="px-3 text-xs">
-              {currentPage} / {totalPages}
-            </span>
-            <button
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage >= totalPages}
-              className="rotate-180 rounded-lg border border-slate-200 bg-white p-2 text-slate-500 transition-all hover:bg-slate-100 disabled:opacity-40 dark:border-gray-700 dark:bg-gray-800"
-            >
-              <ChevronLeftIcon />
-            </button>
-          </div>
-        </div>
+        )}
       </div>
 
       {/* Create User Modal */}
@@ -489,10 +506,11 @@ export default function UsersContent() {
         showCloseButton={false}
         className="max-w-lg"
       >
+        {/* Modal Header */}
         <div className="flex items-center justify-between border-b border-slate-100 bg-[#004a99] p-6 text-white">
           <div className="flex items-center space-x-3">
             <UserIcon />
-            <h3 className="text-lg font-black uppercase tracking-tight">
+            <h3 className="text-lg font-black tracking-tight uppercase">
               สร้างผู้ใช้ใหม่ (Create User)
             </h3>
           </div>
@@ -505,48 +523,48 @@ export default function UsersContent() {
         </div>
 
         <div className="space-y-6 p-8">
-          {/* Account Security */}
+          {/* Account Security Section */}
           <div>
-            <h4 className="mb-4 text-[11px] font-black uppercase tracking-widest text-slate-400">
+            <h4 className="mb-4 text-[11px] font-black tracking-widest text-slate-400 uppercase">
               Account Security
             </h4>
             <div className="space-y-4">
-              <div className="space-y-2">
-                <label className="ml-1 text-[11px] font-black uppercase tracking-widest text-slate-400">
-                  Username*
-                </label>
+              <div className={form.field}>
+                <label className={form.label}>Username*</label>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
+                  <span className="absolute top-1/2 left-4 -translate-y-1/2 text-slate-400">
                     <UserIcon />
                   </span>
                   <input
                     type="text"
                     value={newUser.username}
-                    onChange={(e) => setNewUser({ ...newUser, username: e.target.value })}
+                    onChange={(e) =>
+                      setNewUser({ ...newUser, username: e.target.value })
+                    }
                     placeholder="ระบุ Username"
-                    className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-5 text-sm font-bold text-slate-700 outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
+                    className={`${form.input} pr-5 pl-12`}
                   />
                 </div>
               </div>
-              <div className="space-y-2">
-                <label className="ml-1 text-[11px] font-black uppercase tracking-widest text-slate-400">
-                  Password*
-                </label>
+              <div className={form.field}>
+                <label className={form.label}>Password*</label>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
+                  <span className="absolute top-1/2 left-4 -translate-y-1/2 text-slate-400">
                     <LockIcon />
                   </span>
                   <input
                     type={showPassword ? "text" : "password"}
                     value={newUser.password}
-                    onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
+                    onChange={(e) =>
+                      setNewUser({ ...newUser, password: e.target.value })
+                    }
                     placeholder="ระบุรหัสผ่าน"
-                    className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-12 text-sm font-bold text-slate-700 outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
+                    className={`${form.input} pr-12 pl-12`}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    className="absolute top-1/2 right-4 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                   >
                     {showPassword ? <EyeCloseIcon /> : <EyeIcon />}
                   </button>
@@ -555,50 +573,50 @@ export default function UsersContent() {
             </div>
           </div>
 
-          {/* Profile & Permissions */}
+          {/* Profile & Permissions Section */}
           <div>
-            <h4 className="mb-4 text-[11px] font-black uppercase tracking-widest text-slate-400">
+            <h4 className="mb-4 text-[11px] font-black tracking-widest text-slate-400 uppercase">
               Profile & Permissions
             </h4>
             <div className="space-y-4">
-              <div className="space-y-2">
-                <label className="ml-1 text-[11px] font-black uppercase tracking-widest text-slate-400">
-                  Display Name
-                </label>
+              <div className={form.field}>
+                <label className={form.label}>Display Name</label>
                 <input
                   type="text"
                   value={newUser.fname}
-                  onChange={(e) => setNewUser({ ...newUser, fname: e.target.value })}
+                  onChange={(e) =>
+                    setNewUser({ ...newUser, fname: e.target.value })
+                  }
                   placeholder="ระบุชื่อ"
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-5 py-3.5 text-sm font-bold text-slate-700 outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
+                  className={form.input}
                 />
               </div>
-              <div className="space-y-2">
-                <label className="ml-1 text-[11px] font-black uppercase tracking-widest text-slate-400">
-                  Email
-                </label>
+              <div className={form.field}>
+                <label className={form.label}>Email</label>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
+                  <span className="absolute top-1/2 left-4 -translate-y-1/2 text-slate-400">
                     <EnvelopeIcon />
                   </span>
                   <input
                     type="email"
                     value={newUser.email}
-                    onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
+                    onChange={(e) =>
+                      setNewUser({ ...newUser, email: e.target.value })
+                    }
                     placeholder="ระบุอีเมล"
-                    className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-5 text-sm font-bold text-slate-700 outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
+                    className={`${form.input} pr-5 pl-12`}
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <label className="ml-1 text-[11px] font-black uppercase tracking-widest text-slate-400">
-                    Role*
-                  </label>
+              <div className="grid grid-cols-2 gap-6">
+                <div className={form.field}>
+                  <label className={form.label}>Role*</label>
                   <select
                     value={newUser.roleCode}
-                    onChange={(e) => setNewUser({ ...newUser, roleCode: e.target.value })}
-                    className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-5 py-3.5 text-sm font-bold text-slate-700 outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
+                    onChange={(e) =>
+                      setNewUser({ ...newUser, roleCode: e.target.value })
+                    }
+                    className={form.select}
                   >
                     <option value="">เลือกบทบาท</option>
                     {roles.map((r) => (
@@ -608,20 +626,35 @@ export default function UsersContent() {
                     ))}
                   </select>
                 </div>
-                <div className="space-y-2">
-                  <label className="ml-1 text-[11px] font-black uppercase tracking-widest text-slate-400">
-                    Status
-                  </label>
-                  <select
-                    value={newUser.isActive ? "active" : "inactive"}
-                    onChange={(e) =>
-                      setNewUser({ ...newUser, isActive: e.target.value === "active" })
+
+                {/* Status Toggle Switch */}
+                <div className={form.field}>
+                  <label className={form.label}>Status</label>
+                  <div
+                    onClick={() =>
+                      setNewUser({ ...newUser, isActive: !newUser.isActive })
                     }
-                    className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-5 py-3.5 text-sm font-bold text-slate-700 outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
+                    className={`flex h-[42px] w-full cursor-pointer items-center justify-between rounded-xl border px-4 transition-all ${
+                      newUser.isActive
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                        : "border-slate-200 bg-slate-50 text-slate-500"
+                    }`}
                   >
-                    <option value="active">Active</option>
-                    <option value="inactive">Inactive</option>
-                  </select>
+                    <span className="text-sm font-bold">
+                      {newUser.isActive ? "Active" : "Inactive"}
+                    </span>
+                    <div
+                      className={`relative h-6 w-11 rounded-full transition-colors ${
+                        newUser.isActive ? "bg-emerald-500" : "bg-slate-300"
+                      }`}
+                    >
+                      <span
+                        className={`absolute top-1 left-1 h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${
+                          newUser.isActive ? "translate-x-5" : "translate-x-0"
+                        }`}
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -637,7 +670,7 @@ export default function UsersContent() {
         <div className="flex space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
           <button
             onClick={() => setShowCreateModal(false)}
-            className="flex-1 py-3.5 text-xs font-black uppercase tracking-widest text-slate-400 transition-all hover:text-slate-600"
+            className="flex-1 py-3.5 text-xs font-black tracking-widest text-slate-400 uppercase transition-all hover:text-slate-600"
           >
             ยกเลิก
           </button>
@@ -649,9 +682,9 @@ export default function UsersContent() {
               !newUser.password.trim() ||
               !newUser.roleCode
             }
-            className="flex flex-1 items-center justify-center space-x-2 rounded-xl border-b-4 border-blue-900 bg-[#004a99] py-3.5 text-xs font-black text-white shadow-lg transition-all active:scale-95 disabled:opacity-50"
+            className={`${btn.base} ${btn.md} ${btn.primary} flex-1 uppercase`}
           >
-            <span>{createLoading ? "Creating..." : "Create User"}</span>
+            <span>{createLoading ? "กำลังบันทึก..." : "บันทึกข้อมูล"}</span>
           </button>
         </div>
       </Modal>
@@ -663,13 +696,16 @@ export default function UsersContent() {
         showCloseButton={false}
         className="max-w-sm"
       >
+        {/* ... (Delete modal content remains same, structure is simple enough) ... */}
         <div className="p-6">
           <h3 className="mb-2 text-lg font-bold text-slate-800 dark:text-white">
             ยืนยันการลบ
           </h3>
           <p className="text-sm text-slate-500 dark:text-gray-400">
             คุณต้องการลบผู้ใช้{" "}
-            <span className="font-bold text-red-600">{deleteTarget?.username}</span>{" "}
+            <span className="font-bold text-red-600">
+              {deleteTarget?.username}
+            </span>{" "}
             หรือไม่?
           </p>
           {deleteError && (
@@ -680,14 +716,14 @@ export default function UsersContent() {
           <div className="mt-6 flex space-x-3">
             <button
               onClick={() => setShowDeleteModal(false)}
-              className="flex-1 rounded-lg bg-slate-100 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-200 dark:bg-gray-700 dark:text-gray-300"
+              className={`${btn.base} ${btn.md} ${btn.secondary} w-full`}
             >
               ยกเลิก
             </button>
             <button
               onClick={handleDeleteConfirm}
               disabled={deleteLoading}
-              className="flex-1 rounded-lg bg-red-600 py-2.5 text-sm font-bold text-white transition hover:bg-red-700 active:scale-95 disabled:opacity-50"
+              className={`${btn.base} ${btn.md} ${btn.danger} w-full`}
             >
               {deleteLoading ? "Deleting..." : "ลบ"}
             </button>

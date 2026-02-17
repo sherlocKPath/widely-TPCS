@@ -6,12 +6,12 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
-  ChevronUp,
   Edit,
   Trash2,
   Clock,
   RotateCcw,
 } from "lucide-react";
+import { dt } from "@/styles/dataTable";
 
 // --- Interfaces ---
 interface MoldingRecord {
@@ -177,11 +177,11 @@ const ProductMolding: React.FC<ProductMoldingProps> = ({
       </div>
 
       {/* Main Content Container */}
-      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
+      <div className={dt.wrapper}>
         {/* Search Header */}
         <div
           onClick={() => setIsSearchExpanded(!isSearchExpanded)}
-          className="flex cursor-pointer items-center justify-between border-b border-gray-200 bg-gray-50 px-5 py-3 transition hover:bg-gray-100 dark:border-gray-800 dark:bg-white/2 dark:hover:bg-white/5"
+          className={dt.searchBar}
         >
           <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
             <Search className="text-brand-500 h-4 w-4" />
@@ -194,10 +194,7 @@ const ProductMolding: React.FC<ProductMoldingProps> = ({
 
         {/* Search Form */}
         {isSearchExpanded && (
-          <form
-            onSubmit={handleSearchSubmit}
-            className="border-b border-gray-200 px-6 py-5 dark:border-gray-800"
-          >
+          <form onSubmit={handleSearchSubmit} className={dt.searchForm}>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
               <SearchInput
                 label="Job No."
@@ -289,62 +286,49 @@ const ProductMolding: React.FC<ProductMoldingProps> = ({
         )}
 
         {/* Table Section */}
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left">
-            <thead className="border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-white/2">
+        <div className={dt.scrollArea}>
+          <table className={dt.table}>
+            <thead className={dt.thead}>
               <tr>
-                <th className="w-32 px-5 py-3.5 text-center text-xs font-bold tracking-wider text-gray-500 dark:text-gray-400">
-                  Job No.
-                </th>
-                <th className="px-5 py-3.5 text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-gray-400">
-                  รหัสสินค้า
-                </th>
-                <th className="px-5 py-3.5 text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-gray-400">
-                  รหัสวัตถุดิบ
-                </th>
-                <th className="px-5 py-3.5 text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-gray-400">
-                  รหัสเครื่องจักร
-                </th>
-                <th className="w-32 px-5 py-3.5 text-center text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-gray-400">
-                  วันที่ผลิต
-                </th>
-                <th className="w-44 px-5 py-3.5 text-center text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-gray-400">
-                  เวลาดำเนินการ
-                </th>
-                <th className="w-24 px-5 py-3.5 text-center text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-gray-400">
-                  กะผลิต
-                </th>
-                <th className="px-5 py-3.5 text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-gray-400">
-                  ผู้บันทึก
-                </th>
-                <th className="w-24 px-5 py-3.5 text-center text-xs font-bold tracking-wider text-gray-500 dark:text-gray-400">
-                  Tool
-                </th>
+                <th className={`${dt.thCenter} w-32`}>Job No.</th>
+                <th className={dt.th}>รหัสสินค้า</th>
+                <th className={dt.th}>รหัสวัตถุดิบ</th>
+                <th className={dt.th}>รหัสเครื่องจักร</th>
+                <th className={`${dt.thCenter} w-32`}>วันที่ผลิต</th>
+                <th className={`${dt.thCenter} w-44`}>เวลาดำเนินการ</th>
+                <th className={`${dt.thCenter} w-24`}>กะผลิต</th>
+                <th className={dt.th}>ผู้บันทึก</th>
+                <th className={`${dt.thCenter} w-24`}>Tool</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+            <tbody className={dt.tbody}>
               {currentItems.length > 0 ? (
                 currentItems.map((rec) => (
-                  <tr
-                    key={rec.id}
-                    className="transition hover:bg-blue-50/30 dark:hover:bg-white/2"
-                  >
-                    <td className="text-brand-600 dark:text-brand-400 px-5 py-4 text-center font-bold">
+                  <tr key={rec.id} className={dt.tr}>
+                    <td
+                      className={`${dt.tdCenter} text-brand-600 dark:text-brand-400 font-bold`}
+                    >
                       {rec.jobNo}
                     </td>
-                    <td className="px-5 py-4 font-medium text-gray-800 dark:text-white/90">
+                    <td
+                      className={`${dt.td} font-medium text-gray-800 dark:text-white/90`}
+                    >
                       {rec.productCode}
                     </td>
-                    <td className="px-5 py-4 text-gray-600 dark:text-gray-300">
+                    <td className={`${dt.td} text-gray-600 dark:text-gray-300`}>
                       {rec.materialId}
                     </td>
-                    <td className="px-5 py-4 font-medium text-blue-600 dark:text-blue-400">
+                    <td
+                      className={`${dt.td} font-medium text-blue-600 dark:text-blue-400`}
+                    >
                       {rec.machineCode}
                     </td>
-                    <td className="px-5 py-4 text-center font-bold text-gray-700 dark:text-gray-300">
+                    <td
+                      className={`${dt.tdCenter} font-bold text-gray-700 dark:text-gray-300`}
+                    >
                       {rec.mfgDate}
                     </td>
-                    <td className="px-5 py-4 text-center">
+                    <td className={dt.tdCenter}>
                       <div className="inline-flex items-center gap-1.5 rounded-md bg-gray-100 px-2 py-1 text-[11px] font-bold text-gray-600 dark:bg-gray-800 dark:text-gray-300">
                         <Clock className="h-3 w-3 text-blue-500" />
                         <span>
@@ -352,7 +336,7 @@ const ProductMolding: React.FC<ProductMoldingProps> = ({
                         </span>
                       </div>
                     </td>
-                    <td className="px-5 py-4 text-center">
+                    <td className={dt.tdCenter}>
                       <span
                         className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                           rec.shift === "A"
@@ -363,15 +347,15 @@ const ProductMolding: React.FC<ProductMoldingProps> = ({
                         กะ {rec.shift}
                       </span>
                     </td>
-                    <td className="px-5 py-4">
+                    <td className={dt.td}>
                       <div className="text-xs font-bold text-gray-700 dark:text-gray-300">
                         {rec.createdBy.split("@")[0]}
                       </div>
-                      <div className="text-[10px] text-gray-400 italic dark:text-gray-500">
+                      <div className="text-[10px] italic text-gray-400 dark:text-gray-500">
                         Upd : {rec.updatedBy.split("@")[0]}
                       </div>
                     </td>
-                    <td className="px-5 py-4">
+                    <td className={dt.td}>
                       <div className="flex items-center justify-center gap-2">
                         <button
                           onClick={() => onEdit(rec)}
@@ -392,10 +376,7 @@ const ProductMolding: React.FC<ProductMoldingProps> = ({
                 ))
               ) : (
                 <tr>
-                  <td
-                    colSpan={9}
-                    className="px-6 py-12 text-center text-gray-400 italic dark:text-gray-600"
-                  >
+                  <td colSpan={9} className={dt.empty}>
                     -- ไม่พบข้อมูลการบันทึกการผลิต --
                   </td>
                 </tr>
@@ -406,8 +387,8 @@ const ProductMolding: React.FC<ProductMoldingProps> = ({
 
         {/* Pagination Section */}
         {totalItems > 0 && (
-          <div className="flex items-center justify-between border-t border-gray-200 bg-gray-50 px-6 py-3 dark:border-gray-800 dark:bg-white/2">
-            <div className="text-[11px] font-bold tracking-widest text-gray-400 uppercase dark:text-gray-600">
+          <div className={dt.footer}>
+            <div className={dt.footerText}>
               Showing {(currentPageIndex - 1) * itemsPerPage + 1} -{" "}
               {Math.min(currentPageIndex * itemsPerPage, totalItems)} of{" "}
               {totalItems} entries
@@ -416,7 +397,7 @@ const ProductMolding: React.FC<ProductMoldingProps> = ({
               <button
                 onClick={() => setPageIndex((p) => Math.max(1, p - 1))}
                 disabled={currentPageIndex === 1}
-                className="rounded border border-gray-300 bg-white p-1.5 text-gray-600 shadow-sm transition hover:bg-gray-50 disabled:opacity-40 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400"
+                className={dt.navBtn}
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -424,19 +405,19 @@ const ProductMolding: React.FC<ProductMoldingProps> = ({
                 <button
                   key={index + 1}
                   onClick={() => setPageIndex(index + 1)}
-                  className={`h-8 w-8 rounded text-xs font-bold transition ${
-                    currentPageIndex === index + 1
-                      ? "bg-brand-500 text-white shadow-md"
-                      : "text-gray-600 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700"
-                  }`}
+                  className={
+                    currentPageIndex === index + 1 ? dt.pageBtnActive : dt.pageBtn
+                  }
                 >
                   {index + 1}
                 </button>
               ))}
               <button
-                onClick={() => setPageIndex((p) => Math.min(totalPages, p + 1))}
+                onClick={() =>
+                  setPageIndex((p) => Math.min(totalPages, p + 1))
+                }
                 disabled={currentPageIndex === totalPages}
-                className="rounded border border-gray-300 bg-white p-1.5 text-gray-600 shadow-sm transition hover:bg-gray-50 disabled:opacity-40 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400"
+                className={dt.navBtn}
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
