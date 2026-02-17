@@ -19,7 +19,10 @@ import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm";
 import { warehouseService } from "@/services/warehouseService";
-import type { WarehouseDailySummaryItem, WarehouseFilterParams } from "@/types/warehouse";
+import type {
+  WarehouseDailySummaryItem,
+  WarehouseFilterParams,
+} from "@/types/warehouse";
 
 const PAGE_SIZE = 10;
 
@@ -46,8 +49,10 @@ const formatDate = (dateString: string) => {
 
 export default function WarehouseContent() {
   const router = useRouter(); // 2. Initialize router
-  
-  const [summaryData, setSummaryData] = useState<WarehouseDailySummaryItem[]>([]);
+
+  const [summaryData, setSummaryData] = useState<WarehouseDailySummaryItem[]>(
+    [],
+  );
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [currentPage, setCurrentPage] = useState(1);
@@ -61,7 +66,7 @@ export default function WarehouseContent() {
     try {
       setIsLoading(true);
       setError(null);
-      
+
       const params: WarehouseFilterParams = {
         page: page,
         pageSize: PAGE_SIZE,
@@ -104,14 +109,14 @@ export default function WarehouseContent() {
       setShowCreateModal(false);
     }
   };
-  
+
   const handleViewDetail = (date: string) => {
-     // 4. ใช้ router.push นำทางไปหน้า Detail โดยใช้วันที่จากตาราง
-     // แปลงวันที่ให้เป็น Format ที่ URL รองรับง่ายๆ เช่น YYYY-MM-DD
-     // แต่ถ้า date มาจาก Backend เป็น ISO string (2025-08-16T00:00:00) ก็ใช้ได้เลย (ตัดเวลาออกก่อนถ้าจำเป็น)
-     const dateOnly = date.split('T')[0]; 
-     router.push(`/warehouse/${encodeURIComponent(dateOnly)}`);
-  }
+    // 4. ใช้ router.push นำทางไปหน้า Detail โดยใช้วันที่จากตาราง
+    // แปลงวันที่ให้เป็น Format ที่ URL รองรับง่ายๆ เช่น YYYY-MM-DD
+    // แต่ถ้า date มาจาก Backend เป็น ISO string (2025-08-16T00:00:00) ก็ใช้ได้เลย (ตัดเวลาออกก่อนถ้าจำเป็น)
+    const dateOnly = date.split("T")[0];
+    router.push(`/warehouse/${encodeURIComponent(dateOnly)}`);
+  };
 
   const indexOfFirst = (currentPage - 1) * PAGE_SIZE;
   const indexOfLast = Math.min(indexOfFirst + PAGE_SIZE, totalCount);
@@ -184,7 +189,9 @@ export default function WarehouseContent() {
                           <Calendar size={16} />
                         </div>
                         {/* Format Date Here */}
-                        <span className="font-bold">{formatDate(item.date)}</span>
+                        <span className="font-bold">
+                          {formatDate(item.date)}
+                        </span>
                       </div>
                     </td>
                     <td className={dt.tdCenter}>
@@ -215,14 +222,14 @@ export default function WarehouseContent() {
                         >
                           <Search size={14} />
                         </button>
-                        <button 
-                          className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-500 transition-all hover:bg-blue-600 hover:text-white active:scale-90" 
+                        <button
+                          className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-500 transition-all hover:bg-blue-600 hover:text-white active:scale-90"
                           title="Edit"
                         >
                           <Edit2 size={14} />
                         </button>
-                        <button 
-                          className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-500 transition-all hover:bg-red-600 hover:text-white active:scale-90" 
+                        <button
+                          className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-500 transition-all hover:bg-red-600 hover:text-white active:scale-90"
                           title="Delete"
                         >
                           <Trash2 size={14} />
@@ -250,20 +257,26 @@ export default function WarehouseContent() {
               >
                 <ChevronLeft size={16} />
               </button>
-              
+
               {/* Page Numbers */}
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                <button
-                  key={page}
-                  onClick={() => handlePageChange(page)}
-                  className={currentPage === page ? dt.pageBtnActive : dt.pageBtn}
-                >
-                  {page}
-                </button>
-              ))}
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                (page) => (
+                  <button
+                    key={page}
+                    onClick={() => handlePageChange(page)}
+                    className={
+                      currentPage === page ? dt.pageBtnActive : dt.pageBtn
+                    }
+                  >
+                    {page}
+                  </button>
+                ),
+              )}
 
               <button
-                onClick={() => handlePageChange(Math.min(currentPage + 1, totalPages))}
+                onClick={() =>
+                  handlePageChange(Math.min(currentPage + 1, totalPages))
+                }
                 disabled={currentPage >= totalPages}
                 className={dt.navBtn}
               >
@@ -281,13 +294,13 @@ export default function WarehouseContent() {
         showCloseButton={false}
         className="max-w-md"
       >
-        <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
-          <h3 className="text-xl font-black uppercase tracking-tight">
+        <div className="bg-brand-500 flex items-center justify-between border-b border-slate-100 p-6 text-white">
+          <h3 className="text-xl font-black tracking-tight uppercase">
             วันที่ส่งเข้าคลัง
           </h3>
           <button
             onClick={() => setShowCreateModal(false)}
-            className="rounded-full p-2 transition-colors hover:menu-dropdown-badge-active"
+            className="hover:menu-dropdown-badge-active rounded-full p-2 transition-colors"
           >
             <X size={24} />
           </button>
