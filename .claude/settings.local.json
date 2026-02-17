@@ -31,7 +31,9 @@
       "Bash(git clean:*)",
       "Bash(del \"\\\\?\\\\D:\\\\WidelyNext\\\\Thepvimol\\\\Code\\\\tpcs\\\\nul\")",
       "Bash(cmd.exe /c \"del \\\\?\\\\D:\\\\WidelyNext\\\\Thepvimol\\\\Code\\\\tpcs\\\\nul\")",
-      "Bash(cmd.exe /c \"dir nul\")"
+      "Bash(cmd.exe /c \"dir nul\")",
+      "Bash(npx next lint)",
+      "Bash(npm run lint:*)"
     ]
   }
 }

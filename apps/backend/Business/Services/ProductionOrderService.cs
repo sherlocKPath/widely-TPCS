@@ -1,0 +1,150 @@
+using Microsoft.EntityFrameworkCore;
+using TPCS.Api.Business.Interfaces;
+using TPCS.Api.DataAccess.Entities;
+using TPCS.Api.DataAccess.Repositories.Interfaces;
+using TPCS.Api.DTOs.Common;
+using TPCS.Api.DTOs.Production;
+
+namespace TPCS.Api.Business.Services;
+
+public class ProductionOrderService : IProductionOrderService
+{
+    private readonly IUnitOfWork _unitOfWork;
+
+    public ProductionOrderService(IUnitOfWork unitOfWork)
+    {
+        _unitOfWork = unitOfWork;
+    }
+
+    public async Task<PaginatedResult<ProductionOrderListDto>> GetListAsync(ProductionOrderFilterRequest filter)
+    {
+        var query = _unitOfWork.Repository<ProductionOrder>().Query()
+            .Include(p => p.JobOrder)
+            .Include(p => p.MachineCodeNavigation)
+            .AsQueryable();
+
+        // Apply filters
+        if (!string.IsNullOrWhiteSpace(filter.JobNo))
+            query = query.Where(p => p.JobNo != null && p.JobNo.Contains(filter.JobNo));
+
+        if (!string.IsNullOrWhiteSpace(filter.ProductCode))
+            query = query.Where(p => p.JobOrder != null && p.JobOrder.ProductCode.Contains(filter.ProductCode));
+
+        if (!string.IsNullOrWhiteSpace(filter.MachineCode))
+            query = query.Where(p => p.MachineCode.Contains(filter.MachineCode));
+
+        if (!string.IsNullOrWhiteSpace(filter.Shift))
+            query = query.Where(p => p.Shift == filter.Shift);
+
+        if (filter.StartDate.HasValue)
+            query = query.Where(p => p.ProductionDate >= DateOnly.FromDateTime(filter.StartDate.Value));
+
+        if (filter.EndDate.HasValue)
+            query = query.Where(p => p.ProductionDate <= DateOnly.FromDateTime(filter.EndDate.Value));
+
+        // Order by production date descending
+        query = query.OrderByDescending(p => p.ProductionDate)
+                     .ThenByDescending(p => p.StartTime);
+
+        var totalCount = await query.CountAsync();
+
+        var items = await query
+            .Skip((filter.Page - 1) * filter.PageSize)
+            .Take(filter.PageSize)
+            .Select(p => new ProductionOrderListDto
+            {
+                Id = p.Id,
+                JobNo = p.JobNo ?? "",
+                ProductCode = p.JobOrder != null ? p.JobOrder.ProductCode : "",
+                MachineCode = p.MachineCode,
+                MachineName = p.MachineCodeNavigation.MachineName ?? p.MachineCode,
+                ProductionDate = p.ProductionDate,
+                StartTime = p.StartTime,
+                EndTime = p.EndTime,
+                Shift = p.Shift,
+                Color = p.Color,
+                FilmCode = p.FilmCode,
+                Remark = p.Remark,
+            })
+            .ToListAsync();
+
+        return new PaginatedResult<ProductionOrderListDto>(items, totalCount, filter.Page, filter.PageSize);
+    }
+
+    public async Task<ProductionOrderDetailDto?> GetByIdAsync(Guid id)
+    {
+        var order = await _unitOfWork.Repository<ProductionOrder>().Query()
+            .Include(p => p.JobOrder)
+            .Include(p => p.MachineCodeNavigation)
+            .Include(p => p.ProductionRecords)
+            .Include(p => p.ProductionRollHeights)
+            .FirstOrDefaultAsync(p => p.Id == id);
+
+        if (order == null) return null;
+
+        return new ProductionOrderDetailDto
+        {
+            Id             = order.Id,
+            JobNo          = order.JobNo ?? "",
+            ProductCode    = order.JobOrder?.ProductCode ?? "",
+            ProductName    = order.JobOrder?.ProductName,
+            MachineCode    = order.MachineCode,
+            MachineName    = order.MachineCodeNavigation.MachineName ?? order.MachineCode,
+            ProductionDate = order.ProductionDate,
+            StartTime      = order.StartTime,
+            EndTime        = order.EndTime,
+            Shift          = order.Shift,
+            Width          = order.Width,
+            Length         = order.Length,
+            Height         = order.Height,
+            Thickness      = order.Thickness,
+            Color          = order.Color,
+            FilmCode       = order.FilmCode,
+            Remark         = order.Remark,
+            Mode           = "edit",
+            Records = order.ProductionRecords
+                .OrderBy(r => r.Seq)
+                .Select(r => new ProductionRecordDto
+                {
+                    Id                 = r.Id,
+                    Seq                = r.Seq,
+                    LotNo              = r.LotNo,
+                    ProductionDate     = r.ProductionDate,
+                    Shift              = r.Shift,
+                    Weight             = r.Weight,
+                    ThicknessBeforeVac = r.ThicknessBeforeVac,
+                    ThicknessAfterVac  = r.ThicknessAfterVac,
+                    QtyA               = r.QtyA,
+                    QtyB               = r.QtyB,
+                    QtyDefect          = r.QtyDefect,
+                    IsDemoldCompleted  = r.IsDemoldCompleted,
+                    IsBoxNoHole        = r.IsBoxNoHole,
+                    IsBoxNotFoldable   = r.IsBoxNotFoldable,
+                    IsBrittle          = r.IsBrittle,
+                    IsSoft             = r.IsSoft,
+                    IsUnevenWidth      = r.IsUnevenWidth,
+                    IsWrinkled         = r.IsWrinkled,
+                    IsFoamStuck        = r.IsFoamStuck,
+                    IsColorDefect      = r.IsColorDefect,
+                    IsFilmNotAdhered   = r.IsFilmNotAdhered,
+                    IsFilmWrinkled     = r.IsFilmWrinkled,
+                    IsFilmMisaligned   = r.IsFilmMisaligned,
+                    IsLidClosable      = r.IsLidClosable,
+                    IsForeignObject    = r.IsForeignObject,
+                    DefectRemark       = r.DefectRemark,
+                    CreatedBy          = r.CreatedBy,
+                    CreatedAt          = r.CreatedAt,
+                    UpdatedBy          = r.UpdatedBy,
+                    UpdatedAt          = r.UpdatedAt,
+                }).ToList(),
+            RollHeights = order.ProductionRollHeights
+                .OrderBy(h => h.IndexNo)
+                .Select(h => new ProductionRollHeightDto
+                {
+                    Id      = h.Id,
+                    IndexNo = h.IndexNo,
+                    Height  = h.Height,
+                }).ToList(),
+        };
+    }
+}

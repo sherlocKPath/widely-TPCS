@@ -1,0 +1,10 @@
+using TPCS.Api.DTOs.Common;
+using TPCS.Api.DTOs.Production;
+
+namespace TPCS.Api.Business.Interfaces;
+
+public interface IProductionOrderService
+{
+    Task<PaginatedResult<ProductionOrderListDto>> GetListAsync(ProductionOrderFilterRequest filter);
+    Task<ProductionOrderDetailDto?> GetByIdAsync(Guid id);
+}
