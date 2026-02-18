@@ -280,13 +280,10 @@
 }
 
 
-
 @layer utilities {
-  /* For Remove Date Icon */
+  /* ซ่อน spin button แต่คงไว้ calendar picker indicator สำหรับ input[type="date"] */
   input[type="date"]::-webkit-inner-spin-button,
-  input[type="time"]::-webkit-inner-spin-button,
-  input[type="date"]::-webkit-calendar-picker-indicator,
-  input[type="time"]::-webkit-calendar-picker-indicator {
+  input[type="time"]::-webkit-inner-spin-button {
     display: none;
     -webkit-appearance: none;
   }

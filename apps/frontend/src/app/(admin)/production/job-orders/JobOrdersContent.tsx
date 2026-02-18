@@ -8,7 +8,18 @@ import { jobOrderService } from "@/services/jobOrderService";
 import { dt } from "@/styles/dataTable";
 import type { JobStatusOption } from "@/types/master";
 import type { JobOrderItem, JobOrderFilterParams } from "@/types/production";
-import { Database, Package } from "lucide-react";
+import {
+  Search,
+  Plus,
+  Package,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  ChevronUp,
+  RotateCcw,
+  RefreshCw,
+} from "lucide-react";
+import FlatpickrDateInput from "@/components/ui/datepicker/FlatpickrDateInput";
 
 const PAGE_SIZE = 7;
 
@@ -117,6 +128,11 @@ export default function JobOrdersContent() {
     setTempSearch((prev) => ({ ...prev, [name]: value }));
   };
 
+  // สำหรับ FlatpickrDateInput ที่ส่ง (name, value) โดยตรง
+  const handleDateChange = (name: string, value: string) => {
+    setTempSearch((prev) => ({ ...prev, [name]: value }));
+  };
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setSearchParams(tempSearch);
@@ -148,32 +164,20 @@ export default function JobOrdersContent() {
     <div className="space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-3">
-          <span className="text-blue-600 dark:text-blue-400">
-            <Package size={24} />
-          </span>
-          <h2 className="text-xl font-semibold text-gray-800 dark:text-white/90">
+        <div className="flex items-center gap-2">
+          <Package className="h-6 w-6 text-gray-500 dark:text-gray-400" />
+          <h2 className="text-xl font-semibold text-gray-700 dark:text-white/90">
             รายการสั่งผลิต (Job Order)
           </h2>
         </div>
         <button
           onClick={handleRefresh}
           disabled={isLoading}
-          className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-600 shadow-sm transition hover:bg-gray-50 active:scale-95 disabled:opacity-50 dark:border-gray-700 dark:bg-white/[0.05] dark:text-gray-300 dark:hover:bg-white/[0.08]"
+          className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-5 py-2 text-sm font-bold text-gray-600 shadow-sm transition hover:bg-gray-50 active:scale-95 disabled:opacity-50 dark:border-gray-700 dark:bg-white/[0.05] dark:text-gray-300 dark:hover:bg-white/[0.08]"
         >
-          <svg
-            className={`h-4 w-4 ${isLoading ? "text-brand-500 animate-spin" : ""}`}
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-            />
-          </svg>
+          <RefreshCw
+            className={`h-4 w-4 ${isLoading ? "animate-spin text-blue-600" : ""}`}
+          />
           <span>{isLoading ? "กำลังโหลด..." : "รีเฟรชข้อมูล"}</span>
         </button>
       </div>
@@ -186,40 +190,23 @@ export default function JobOrdersContent() {
           className={dt.searchBar}
         >
           <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
-            <svg
-              className="text-brand-500 h-4 w-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
+            <Search className="text-brand-500 h-4 w-4" />
             <span className="text-sm font-bold">ค้นหา</span>
           </div>
-          <svg
-            className={`h-4 w-4 text-gray-500 transition-transform ${isSearchExpanded ? "rotate-180" : ""}`}
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M19 9l-7 7-7-7"
-            />
-          </svg>
+          {isSearchExpanded ? (
+            <ChevronUp className="h-4 w-4 text-gray-500" />
+          ) : (
+            <ChevronDown className="h-4 w-4 text-gray-500" />
+          )}
         </div>
 
         {isSearchExpanded && (
           <form onSubmit={handleSearchSubmit} className={dt.searchForm}>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-              <div className="space-y-1.5">
+            {/* ใช้ grid-cols-5: Job No.(1) | รหัสสินค้า(1) | date-from(1) | date-to(1) | สถานะ(1)
+                label "วันที่สั่งผลิต (จาก - ถึง)" ครอบ col 3–4 ด้วย absolute positioning */}
+            <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_1fr]">
+              {/* Job No. */}
+              <div className="space-y-2">
                 <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
                   Job No.
                 </label>
@@ -229,11 +216,12 @@ export default function JobOrdersContent() {
                   onChange={handleInputChange}
                   type="text"
                   placeholder="ระบุเลขที่ Job"
-                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800 transition outline-none focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
               </div>
 
-              <div className="space-y-1.5">
+              {/* รหัสสินค้า */}
+              <div className="space-y-2">
                 <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
                   รหัสสินค้า
                 </label>
@@ -243,34 +231,36 @@ export default function JobOrdersContent() {
                   onChange={handleInputChange}
                   type="text"
                   placeholder="ระบุรหัสสินค้า"
-                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800 transition outline-none focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
               </div>
 
-              <div className="space-y-1.5">
+              {/* วันที่สั่งผลิต (จาก - ถึง) — span 2 columns */}
+              <div className="space-y-2 sm:col-span-2 lg:col-span-2">
                 <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
-                  วันที่สั่งผลิต (จาก – ถึง)
+                  วันที่สั่งผลิต (จาก - ถึง)
                 </label>
                 <div className="flex items-center gap-2">
-                  <input
+                  <FlatpickrDateInput
                     name="startDate"
                     value={tempSearch.startDate}
-                    onChange={handleInputChange}
-                    type="date"
-                    className="focus:border-brand-500 w-full rounded-md border border-gray-300 bg-white px-2 py-2 text-xs outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                    onChange={handleDateChange}
+                    placeholder="วันที่เริ่มต้น"
+                    maxDate={tempSearch.endDate || undefined}
                   />
-                  <span className="text-xs text-gray-400">–</span>
-                  <input
+                  <span className="shrink-0 text-xs text-gray-400">-</span>
+                  <FlatpickrDateInput
                     name="endDate"
                     value={tempSearch.endDate}
-                    onChange={handleInputChange}
-                    type="date"
-                    className="focus:border-brand-500 w-full rounded-md border border-gray-300 bg-white px-2 py-2 text-xs outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                    onChange={handleDateChange}
+                    placeholder="วันที่สิ้นสุด"
+                    minDate={tempSearch.startDate || undefined}
                   />
                 </div>
               </div>
 
-              <div className="space-y-1.5">
+              {/* สถานะ */}
+              <div className="space-y-2">
                 <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
                   สถานะ Job Order
                 </label>
@@ -278,7 +268,7 @@ export default function JobOrdersContent() {
                   name="status"
                   value={tempSearch.status}
                   onChange={handleInputChange}
-                  className="focus:border-brand-500 w-full cursor-pointer rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800 transition outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                  className="focus:border-brand-500 w-full cursor-pointer rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 >
                   <option value="">ทั้งหมด</option>
                   {jobStatuses.map((s) => (
@@ -290,44 +280,20 @@ export default function JobOrdersContent() {
               </div>
             </div>
 
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="mt-6 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={handleClearSearch}
-                className="flex items-center gap-1.5 rounded-lg bg-gray-100 px-5 py-2 text-sm font-bold text-gray-700 transition hover:bg-gray-200 active:scale-95 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+                className="flex items-center gap-1.5 rounded bg-gray-200 px-6 py-2 text-sm font-bold text-gray-700 transition hover:bg-gray-300 active:scale-95 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
               >
-                <svg
-                  className="h-4 w-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                  />
-                </svg>
+                <RotateCcw className="h-4 w-4" />
                 ล้างค่า
               </button>
               <button
                 type="submit"
-                className="bg-brand-500 hover:bg-brand-600 flex items-center gap-1.5 rounded-lg px-7 py-2 text-sm font-bold text-white shadow-md transition active:scale-95"
+                className="flex items-center gap-2 rounded-lg bg-[#004a99] px-8 py-2 text-sm font-bold text-white shadow-md transition hover:bg-blue-800 active:scale-95"
               >
-                <svg
-                  className="h-4 w-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                  />
-                </svg>
+                <Search className="h-4 w-4" />
                 ค้นหา
               </button>
             </div>
@@ -372,14 +338,14 @@ export default function JobOrdersContent() {
                         </span>
                       </td>
                       <td className={dt.td}>
-                        <div className="font-semibold text-gray-800 dark:text-white/90">
+                        <div className="font-bold text-gray-800 dark:text-white/90">
                           {job.productCode}
                         </div>
-                        <div className="text-[11px] text-gray-400 italic dark:text-gray-500">
+                        <div className="text-[11px] italic text-gray-500 dark:text-gray-400">
                           รหัสย่อ : {job.shortCode}
                         </div>
                       </td>
-                      <td className={`${dt.td} font-medium`}>
+                      <td className={`${dt.td} font-semibold`}>
                         {job.quantity.toLocaleString()} ชิ้น
                       </td>
                       <td className={dt.tdMuted}>
@@ -391,51 +357,21 @@ export default function JobOrdersContent() {
                         </Badge>
                       </td>
                       <td className={dt.td}>
-                        <div className="flex items-center justify-center">
-                          {job.statusCode === "PENDING_MAT" && (
+                        <div className="flex items-center justify-center gap-2">
+                          {(job.statusCode === "PENDING_MAT" ||
+                            job.statusCode === "MAT_ISSUED") && (
                             <button
-                              title="สร้างใบเบิกวัตถุดิบ"
+                              title={
+                                job.statusCode === "PENDING_MAT"
+                                  ? "สร้างใบเบิกวัตถุดิบ"
+                                  : "แก้ไขใบเบิกวัตถุดิบ"
+                              }
                               onClick={() =>
                                 router.push(`/production/materials/${job.id}`)
                               }
                               className="border-success-200 bg-success-50 text-success-600 hover:border-success-600 hover:bg-success-600 dark:border-success-800 dark:bg-success-900/30 dark:text-success-400 flex items-center justify-center rounded-lg border p-2 shadow-sm transition hover:text-white active:scale-90"
                             >
-                              <svg
-                                className="h-4 w-4"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                                strokeWidth={2.5}
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  d="M12 4v16m8-8H4"
-                                />
-                              </svg>
-                            </button>
-                          )}
-                          {job.statusCode === "MAT_ISSUED" && (
-                            <button
-                              title="แก้ไขใบเบิกวัตถุดิบ"
-                              onClick={() =>
-                                router.push(`/production/materials/${job.id}`)
-                              }
-                              className="flex items-center justify-center rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-600 shadow-sm transition hover:border-blue-600 hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
-                            >
-                              <svg
-                                className="h-4 w-4"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                                strokeWidth={2.5}
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"
-                                />
-                              </svg>
+                              <Plus className="h-4 w-4" />
                             </button>
                           )}
                         </div>
@@ -466,19 +402,7 @@ export default function JobOrdersContent() {
                 disabled={currentPage === 1}
                 className={dt.navBtn}
               >
-                <svg
-                  className="h-4 w-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M15 19l-7-7 7-7"
-                  />
-                </svg>
+                <ChevronLeft className="h-4 w-4 text-gray-600 dark:text-gray-400" />
               </button>
               {Array.from({ length: totalPages }, (_, i) => i + 1).map(
                 (page) => (
@@ -500,19 +424,7 @@ export default function JobOrdersContent() {
                 disabled={currentPage === totalPages}
                 className={dt.navBtn}
               >
-                <svg
-                  className="h-4 w-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M9 5l7 7-7 7"
-                  />
-                </svg>
+                <ChevronRight className="h-4 w-4 text-gray-600 dark:text-gray-400" />
               </button>
             </div>
           </div>
