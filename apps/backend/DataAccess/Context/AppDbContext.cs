@@ -30,6 +30,8 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<GoodsReceiptItem> GoodsReceiptItems { get; set; }
 
+    public virtual DbSet<GoodsReceiptSlot> GoodsReceiptSlots { get; set; }
+
     public virtual DbSet<ItemPackSize> ItemPackSizes { get; set; }
 
     public virtual DbSet<JobOrder> JobOrders { get; set; }

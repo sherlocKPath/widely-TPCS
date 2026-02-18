@@ -2,49 +2,37 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import {
-  ChevronLeft,
-  Database,
-  Plus,
-  Edit2,
-  Trash2,
-  Save,
-  X,
-} from "lucide-react";
-import { Modal } from "@/components/ui/modal";
+import { ChevronLeft, Database, Plus, Edit2, Trash2 } from "lucide-react";
+// import { Modal } from "@/components/ui/modal"; // ลบ Modal เก่าออก
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
-import { form } from "@/styles/inputForm";
+// import { form } from "@/styles/inputForm"; // ไม่ได้ใช้ form แล้วเพราะย้ายไป Modal
+import { warehouseService } from "@/services/warehouseService";
+import type {
+  WarehouseInboundDetailItem,
+  WarehouseInboundSaveRequest,
+} from "@/types/warehouse";
+import AddInboundItemModal, {
+  InboundItemFormData,
+} from "./components/AddInboundItemModal"; // Import Component ใหม่
 
-// สมมติ Interface ข้อมูล (ปรับตาม API จริงภายหลัง)
-interface InboundDetailItem {
-  id: string | number;
-  productCode: string;
-  jobNo: string;
-  location: string;
-  slots: (number | null)[]; // Array of 17 slots
-  qtyPerBox: number;
-}
-
-// Props
 interface WarehouseDetailsContentProps {
-  inboundId: string; // อาจจะเป็น Date String หรือ ID ของ GoodsReceipt
+  inboundId: string; // ID ของ GoodsReceipt (GUID)
 }
 
-// Helper to format date if ID is a date string
-const formatDateTitle = (id: string) => {
-  const decodedId = decodeURIComponent(id);
-  // ลองเช็คว่าเป็นวันที่หรือไม่ (YYYY-MM-DD)
-  const date = new Date(decodedId);
-  if (!isNaN(date.getTime()) && decodedId.includes("-")) {
+// Helper to format date
+const formatDate = (dateString: string) => {
+  if (!dateString) return "-";
+  try {
+    const date = new Date(dateString);
     return date.toLocaleDateString("en-GB", {
       day: "2-digit",
       month: "2-digit",
       year: "numeric",
     });
+  } catch (e) {
+    return dateString;
   }
-  // ถ้าไม่ใช่ Date string อาจจะเป็น ID หรืออื่นๆ ให้แสดงไปก่อน หรือรอข้อมูลจริง
-  return decodedId; 
 };
 
 export default function WarehouseDetailsContent({
@@ -52,39 +40,28 @@ export default function WarehouseDetailsContent({
 }: WarehouseDetailsContentProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
-  const [details, setDetails] = useState<InboundDetailItem[]>([]);
+  const [details, setDetails] = useState<WarehouseInboundDetailItem[]>([]);
+  const [headerDate, setHeaderDate] = useState<string>("");
 
   // Modal State
   const [showModal, setShowModal] = useState(false);
-  const [newDetail, setNewDetail] = useState<Partial<InboundDetailItem>>({
-    productCode: "",
-    jobNo: "",
-    location: "",
-    qtyPerBox: 0,
-    slots: Array(17).fill(null),
-  });
+  const [editingItem, setEditingItem] = useState<
+    WarehouseInboundDetailItem | undefined
+  >(undefined);
 
-  // Mock Fetch Data (แทนที่ด้วย API Call จริง)
+  // Fetch Data from API (คง Logic เดิมไว้ตามที่ขอ)
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      // Simulate API delay
-      await new Promise((resolve) => setTimeout(resolve, 800));
+      // เรียก API โดยใช้ inboundId (GUID)
+      const res = await warehouseService.getInboundDetail(inboundId);
 
-      // Mock Data
-      setDetails([
-        {
-          id: 1,
-          productCode: "TB-0000PL17-00 ถาด",
-          jobNo: "104/0868",
-          location: "A",
-          slots: [
-            20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 252,
-          ],
-          qtyPerBox: 140,
-        },
-        // เพิ่มข้อมูลตัวอย่างได้
-      ]);
+      if (res.data.success && res.data.data) {
+        setDetails(res.data.data.items);
+        setHeaderDate(res.data.data.date);
+      } else {
+        console.error("API Error:", res.data.message);
+      }
     } catch (error) {
       console.error("Error fetching details:", error);
     } finally {
@@ -95,75 +72,106 @@ export default function WarehouseDetailsContent({
   useEffect(() => {
     fetchData();
   }, [fetchData]);
-
-    // Calculate Grand Totals
+  // Calculate Grand Totals
   const grandTotals = useMemo(() => {
     let totalQty = 0;
     let totalPcs = 0;
 
     details.forEach((row) => {
-        // ใช้ logic เดียวกับใน map ด้านล่าง เพื่อความชัวร์และง่ายต่อการอ่าน
-        const slots = Array.isArray(row.slots) ? row.slots : [];
-        let rowSum = 0;
-        
-        for (const slotVal of slots) {
-            rowSum += Number(slotVal || 0); // แปลงเป็น Number เสมอกันเหนียว
-        }
+      const slots = Array.isArray(row.slots) ? row.slots : [];
+      let rowSum = 0;
 
-        totalQty += rowSum;
-        totalPcs += rowSum * Number(row.qtyPerBox || 0);
+      for (const slotVal of slots) {
+        rowSum += Number(slotVal ?? 0);
+      }
+
+      totalQty += rowSum;
+      totalPcs += rowSum * Number(row.qtyPerBox || 0);
     });
 
     return { qty: totalQty, pcs: totalPcs };
   }, [details]);
 
-  // Handle Save New Item (Mock)
-  const handleSave = () => {
-    // Add logic to save to API here
-    console.log("Saving:", newDetail);
-    setShowModal(false);
-    // fetchData(); // Refresh data
+  // Handle Open Add Modal
+  const handleAddClick = () => {
+    setEditingItem(undefined);
+    setShowModal(true);
   };
 
-  // Handle Input Change for Modal
-  const handleSlotChange = (index: number, value: string) => {
-    const updatedSlots = [...(newDetail.slots || [])];
-    updatedSlots[index] = value ? Number(value) : null;
-    setNewDetail({ ...newDetail, slots: updatedSlots });
+  // Handle Open Edit Modal
+  const handleEditClick = (item: WarehouseInboundDetailItem) => {
+    setEditingItem(item);
+    setShowModal(true);
+  };
+
+  // Handle Save (Received from Modal)
+  const handleSave = async (data: InboundItemFormData) => {
+    try {
+      setLoading(true);
+      // Construct Payload
+      const payload: WarehouseInboundSaveRequest = {
+        id: inboundId.includes("-") ? inboundId : undefined, // ถ้า ID เป็น GUID ให้ส่งไป ถ้าเป็น Date (สร้างใหม่) ไม่ต้องส่ง หรือจัดการตาม Logic ที่คุยกัน
+        receiptDate: headerDate, // ใช้วันที่จาก Header
+        items: [
+          {
+            // Map data from modal form to DTO item
+            id: editingItem?.id, // ถ้าแก้ไข ส่ง ID ไปด้วย
+            productCode: data.productCode,
+            jobNo: data.jobNo,
+            location: data.location,
+            qtyPerBox: Number(data.qtyPerBox),
+            slots: data.slots,
+          },
+        ],
+        // หมายเหตุ: API SaveInboundAsync ของเราออกแบบมาให้รับ List ของ Items
+        // แต่ Modal นี้เรา Add ทีละ Item เราอาจจะต้องดึง Items เดิมมาผสมด้วย หรือ
+        // ถ้า Backend รองรับการ Add/Update ทีละ Item ก็จะง่ายกว่า (แต่ตามโค้ด Backend คือรับทั้งใบ)
+      };
+
+      // Call API
+      await warehouseService.saveInbound(payload);
+
+      // Refresh Data
+      await fetchData();
+      setShowModal(false);
+    } catch (err) {
+      console.error(err);
+      alert("บันทึกไม่สำเร็จ");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="space-y-6">
       {/* --- 1. HEADER --- */}
       <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
-        {/* Left Side: Title */}
         <div className="flex items-center space-x-3">
-            <span className="text-indigo-600 dark:text-indigo-400">
+          <span className="text-indigo-600 dark:text-indigo-400">
             <Database size={24} />
-            </span>
-            <h1 className="text-2xl font-black tracking-tight text-slate-800 uppercase dark:text-white">
+          </span>
+          <h1 className="text-2xl font-black tracking-tight text-slate-800 uppercase dark:text-white">
             สินค้าส่งเข้าคลังประจำวันที่ :{" "}
             <span className="text-indigo-600 dark:text-indigo-400">
-                {formatDateTitle(inboundId)}
+              {loading ? "Loading..." : formatDate(headerDate)}
             </span>
-            </h1>
+          </h1>
         </div>
 
-        {/* Right Side: Buttons */}
         <div className="flex items-center gap-3">
-             <button
-                onClick={() => router.push("/warehouse")}
-                className={`${btn.base} ${btn.md} ${btn.secondary} uppercase`}
-                >
-                <ChevronLeft size={16} /> <span>Back to list</span>
-            </button>
-            <button
-                onClick={() => setShowModal(true)}
-                className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
-            >
-                <Plus size={18} />
-                <span>เพิ่มรายการสินค้า</span>
-            </button>
+          <button
+            onClick={() => router.push("/warehouse")}
+            className={`${btn.base} ${btn.md} ${btn.secondary} uppercase`}
+          >
+            <ChevronLeft size={16} /> <span>Back to list</span>
+          </button>
+          <button
+            onClick={handleAddClick}
+            className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
+          >
+            <Plus size={18} />
+            <span>เพิ่มรายการสินค้า</span>
+          </button>
         </div>
       </div>
 
@@ -180,7 +188,7 @@ export default function WarehouseDetailsContent({
                 {Array.from({ length: 17 }, (_, i) => (
                   <th
                     key={i}
-                    className="w-10 border-l border-dashed border-gray-200 px-1 py-3 text-center text-[10px] font-bold text-gray-400 dark:border-gray-800"
+                    className="text-[10px w-10 border-l border-dashed border-gray-200 px-1 py-3 text-center font-bold text-gray-400 dark:border-gray-800"
                   >
                     {i + 1}
                   </th>
@@ -213,10 +221,12 @@ export default function WarehouseDetailsContent({
                 </tr>
               ) : (
                 details.map((row, idx) => {
-                  // แก้ไขตรงนี้: ใช้ Array.from(length: 17) แทน row.slots.map เพื่อความปลอดภัย
                   const slots = row.slots || [];
-                  const rowSum: number = slots.reduce((a, b) => (a ?? 0) + (Number(b) || 0), 0) as number;
-                  const rowTotalPcs = rowSum * (row.qtyPerBox || 0);
+                  const rowSum: number = slots.reduce(
+                    (a, b) => (a ?? 0) + (Number(b) || 0),
+                    0,
+                  ) as number;
+                  const rowTotalPcs = (rowSum || 0) * (row.qtyPerBox || 0);
                   return (
                     <tr key={row.id} className={dt.tr}>
                       <td className={`${dt.tdCenter} text-gray-400`}>
@@ -231,9 +241,8 @@ export default function WarehouseDetailsContent({
                         {row.jobNo}
                       </td>
                       <td className={`${dt.tdCenter} text-slate-500`}>
-                        {row.location}
+                        {row.location || "-"}
                       </td>
-                      {/* แก้ไขตรงนี้: ใช้ Array.from(length: 17) แทน row.slots.map เพื่อความปลอดภัย */}
                       {Array.from({ length: 17 }).map((_, i) => {
                         const val = row.slots?.[i];
                         return (
@@ -266,12 +275,13 @@ export default function WarehouseDetailsContent({
                       <td className={dt.tdCenter}>
                         <div className="flex justify-center space-x-1">
                           <button
-                            className={`${btn.icon} text-slate-400 hover:text-blue-600`}
+                            onClick={() => handleEditClick(row)}
+                            className={`${btn.icon} text-blue-400 hover:text-blue-600`}
                           >
                             <Edit2 size={14} />
                           </button>
                           <button
-                            className={`${btn.icon} text-slate-400 hover:text-red-600`}
+                            className={`${btn.icon} text-red-400 hover:text-red-600`}
                           >
                             <Trash2 size={14} />
                           </button>
@@ -308,126 +318,28 @@ export default function WarehouseDetailsContent({
         </div>
       </div>
 
-      {/* --- 3. MODAL (ADD NEW ITEM) --- */}
-      <Modal
-        isOpen={showModal}
-        onClose={() => setShowModal(false)}
-        showCloseButton={false}
-        className="max-w-5xl" // Modal ขนาดใหญ่
-      >
-        {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 bg-[#004a99] p-6 text-white">
-          <div className="flex items-center space-x-3">
-            <Plus />
-            <h3 className="text-lg font-black tracking-tight uppercase">
-              เพิ่มรายการสินค้าส่งเข้าคลัง
-            </h3>
-          </div>
-          <button
-            onClick={() => setShowModal(false)}
-            className="rounded-full p-2 transition-colors hover:bg-white/20"
-          >
-            <X size={24} />
-          </button>
-        </div>
-
-        {/* Modal Body */}
-        <div className="grid max-h-[80vh] grid-cols-1 gap-8 overflow-y-auto p-8 lg:grid-cols-12">
-          {/* Left Column: Info */}
-          <div className="space-y-5 border-r border-gray-100 pr-0 lg:col-span-4 lg:pr-8">
-            <div className={form.field}>
-              <label className={form.label}>รหัสสินค้า</label>
-              <input
-                className={form.input}
-                placeholder="ระบุรหัสสินค้า"
-                value={newDetail.productCode}
-                onChange={(e) =>
-                  setNewDetail({ ...newDetail, productCode: e.target.value })
+      {/* --- ADD / EDIT MODAL COMPONENT --- */}
+      {/* ใช้ conditional rendering แบบนี้ หรือใส่ key prop ก็ได้ */}
+      {showModal && (
+        <AddInboundItemModal
+          key={editingItem ? editingItem.id : "new"} // Key สำคัญมาก! เปลี่ยน key = reset state
+          isOpen={showModal}
+          onClose={() => setShowModal(false)}
+          onSave={handleSave}
+          initialData={
+            editingItem
+              ? {
+                  productCode: editingItem.productCode,
+                  jobNo: editingItem.jobNo,
+                  location: editingItem.location,
+                  qtyPerBox: editingItem.qtyPerBox,
+                  slots: editingItem.slots,
                 }
-              />
-            </div>
-            <div className={form.field}>
-              <label className={form.label}>Job No.</label>
-              <input
-                className={form.input}
-                placeholder="104/0868"
-                value={newDetail.jobNo}
-                onChange={(e) =>
-                  setNewDetail({ ...newDetail, jobNo: e.target.value })
-                }
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className={form.field}>
-                <label className={form.label}>Location</label>
-                <input
-                  className={`${form.input} text-center`}
-                  placeholder="A"
-                  value={newDetail.location}
-                  onChange={(e) =>
-                    setNewDetail({ ...newDetail, location: e.target.value })
-                  }
-                />
-              </div>
-              <div className={form.field}>
-                <label className={form.label}>Qty/Box</label>
-                <input
-                  type="number"
-                  className={`${form.input} text-center`}
-                  placeholder="140"
-                  value={newDetail.qtyPerBox || ""}
-                  onChange={(e) =>
-                    setNewDetail({
-                      ...newDetail,
-                      qtyPerBox: Number(e.target.value),
-                    })
-                  }
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Right Column: Slots 1-17 */}
-          <div className="lg:col-span-8">
-            <h4 className="mb-4 border-b pb-2 text-xs font-black tracking-widest text-slate-400 uppercase">
-              ข้อมูลรายช่อง (Slots 1-17)
-            </h4>
-            <div className="grid grid-cols-4 gap-3 sm:grid-cols-6">
-              {Array.from({ length: 17 }, (_, i) => (
-                <div key={i} className="space-y-1">
-                  <label className="block text-center text-[10px] font-bold text-slate-400 uppercase">
-                    Slot {i + 1}
-                  </label>
-                  <input
-                    type="number"
-                    className={`${form.input} px-1 py-2 text-center text-sm`}
-                    placeholder="-"
-                    value={newDetail.slots?.[i] ?? ""}
-                    onChange={(e) => handleSlotChange(i, e.target.value)}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Modal Footer */}
-        <div className="flex justify-end space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
-          <button
-            onClick={() => setShowModal(false)}
-            className={`${btn.base} ${btn.md} ${btn.secondary} tracking-widest uppercase`}
-          >
-            ยกเลิก
-          </button>
-          <button
-            onClick={handleSave}
-            className={`${btn.base} ${btn.md} ${btn.primary} px-8 uppercase`}
-          >
-            <Save size={18} />
-            <span>บันทึกข้อมูล</span>
-          </button>
-        </div>
-      </Modal>
+              : undefined
+          }
+          isEditing={!!editingItem}
+        />
+      )}
     </div>
   );
 }

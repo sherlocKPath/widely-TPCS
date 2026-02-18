@@ -32,7 +32,16 @@ public class GoodsReceiptItem
     [Column("piece_qty")]
     public int? PieceQty { get; set; }
 
+    [Column("created_at")]
+    public DateTime? CreatedAt { get; set; }
+
+    [Column("updated_at")]
+    public DateTime? UpdatedAt { get; set; }
+
     // Navigation property
     [ForeignKey("GoodsReceiptId")]
-    public virtual required GoodsReceipt GoodsReceipt { get; set; }
+    public virtual GoodsReceipt? GoodsReceipt { get; set; }
+
+    // Navigation property for Slots
+    public virtual ICollection<GoodsReceiptSlot> Slots { get; set; } = new List<GoodsReceiptSlot>();
 }

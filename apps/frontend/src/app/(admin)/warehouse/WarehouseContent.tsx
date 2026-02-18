@@ -21,18 +21,18 @@ import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm";
 import { warehouseService } from "@/services/warehouseService";
-// Update interface locally if not updated in types file yet
-interface WarehouseDailySummaryItem {
-  id: string; // Add ID field
-  date: string;
-  productCount: number;
-  jobCount: number;
-  totalBoxes: number;
-  totalPcs: number;
-}
-import type { WarehouseFilterParams } from "@/types/warehouse";
+import type {
+  WarehouseDailySummaryItem,
+  WarehouseFilterParams,
+} from "@/types/warehouse";
 
 const PAGE_SIZE = 10;
+const EMPTY_SEARCH = {
+  jobNo: "",
+  productCode: "",
+  startDate: "",
+  endDate: "",
+};
 
 // Helper function to format date
 const formatDate = (dateString: string) => {
@@ -49,15 +49,16 @@ const formatDate = (dateString: string) => {
   }
 };
 
-const EMPTY_SEARCH = {
-  startDate: "",
-  endDate: "",
-};
+interface WarehouseInboundListProps {
+  onNavigateToDetail: (id: string) => void;
+}
 
 export default function WarehouseContent() {
   const router = useRouter();
 
-  const [summaryData, setSummaryData] = useState<WarehouseDailySummaryItem[]>([]);
+  const [summaryData, setSummaryData] = useState<WarehouseDailySummaryItem[]>(
+    [],
+  );
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [currentPage, setCurrentPage] = useState(1);
@@ -73,44 +74,49 @@ export default function WarehouseContent() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedDate, setSelectedDate] = useState("");
 
-  const fetchSummary = useCallback(async (filters: typeof EMPTY_SEARCH, page: number) => {
-    try {
-      setIsLoading(true);
-      setError(null);
-      
-      const params: WarehouseFilterParams = {
-        page: page,
-        pageSize: PAGE_SIZE,
-        startDate: filters.startDate || undefined,
-        endDate: filters.endDate || undefined,
-      };
+  const fetchSummary = useCallback(
+    async (filters: typeof EMPTY_SEARCH, page: number) => {
+      try {
+        setIsLoading(true);
+        setError(null);
 
-      const res = await warehouseService.getDailyInboundSummary(params);
+        const params: WarehouseFilterParams = {
+          page: page,
+          pageSize: PAGE_SIZE,
+          // Map filters to params
+          ...(filters.startDate && { startDate: filters.startDate }),
+          ...(filters.endDate && { endDate: filters.endDate }),
+        };
 
-      if (res.data.success && res.data.data) {
-        // Casting to ensure type compatibility if backend response structure differs slightly
-        setSummaryData(res.data.data.items as unknown as WarehouseDailySummaryItem[]);
-        setTotalCount(res.data.data.totalCount);
-        setTotalPages(res.data.data.totalPages);
-      } else {
+        const res = await warehouseService.getDailyInboundSummary(params);
+
+        if (res.data.success && res.data.data) {
+          setSummaryData(res.data.data.items);
+          setTotalCount(res.data.data.totalCount);
+          setTotalPages(res.data.data.totalPages);
+        } else {
+          setSummaryData([]);
+          setTotalCount(0);
+          setTotalPages(1);
+        }
+      } catch (err) {
+        console.error("Failed to fetch warehouse summary:", err);
+        setError("เกิดข้อผิดพลาดในการโหลดข้อมูล");
         setSummaryData([]);
-        setTotalCount(0);
-        setTotalPages(1);
+      } finally {
+        setIsLoading(false);
       }
-    } catch (err) {
-      console.error("Failed to fetch warehouse summary:", err);
-      setError("เกิดข้อผิดพลาดในการโหลดข้อมูล");
-      setSummaryData([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
     fetchSummary(searchParams, currentPage);
   }, [fetchSummary, currentPage, searchParams]);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleInputChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
+  ) => {
     const { name, value } = e.target;
     setTempSearch((prev) => ({ ...prev, [name]: value }));
   };
@@ -134,21 +140,19 @@ export default function WarehouseContent() {
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
-    // For creating new, we might navigate to a 'new' route or handle it differently
-    // Since we select date here, maybe pass date as query param to a create page?
-    // For now, let's assume we go to a detail page with the date (or handle differently)
     if (selectedDate) {
-        // Example: Go to detail page with date (Backend should handle creating ID if needed or frontend generates temp ID)
-        // Or if you want to create ID first, call API here.
-        // Assuming we navigate to a "create new for date" page:
-        router.push(`/warehouse/create?date=${encodeURIComponent(selectedDate)}`);
-        setShowCreateModal(false);
+      router.push(`/warehouse/${encodeURIComponent(selectedDate)}`);
+      setShowCreateModal(false);
     }
   };
 
-  // Navigate using ID
-  const handleEditClick = (id: string) => {
-    router.push(`/warehouse/${id}`);
+  const handleEditClick = (item: WarehouseDailySummaryItem) => {
+    // ใช้ ID ที่ส่งมาจาก Backend (ซึ่งควรเป็น ID ของ GoodsReceipt ตัวแทน)
+    // ถ้ายังไม่มี field id ใน Interface ให้ไปเติมใน types/warehouse.ts
+    // สมมติว่า Backend ส่ง field id มาให้แล้ว
+    const idToUse = (item as any).id || item.date; 
+    const finalId = idToUse.includes('T') ? idToUse.split('T')[0] : idToUse;
+    router.push(`/warehouse/${encodeURIComponent(finalId)}`);
   };
 
   const indexOfFirst = (currentPage - 1) * PAGE_SIZE;
@@ -252,7 +256,9 @@ export default function WarehouseContent() {
                 <th className={`${dt.thCenter} text-indigo-600`}>
                   รวมยอด (กล่อง)
                 </th>
-                <th className={`${dt.thCenter} text-blue-600`}>รวมจำนวนชิ้น</th>
+                <th className={`${dt.thCenter} text-blue-600`}>
+                  รวมจำนวนชิ้น
+                </th>
                 <th className={`${dt.thCenter} w-32`}>Tool</th>
               </tr>
             </thead>
@@ -296,11 +302,13 @@ export default function WarehouseContent() {
                     <td className={`${dt.tdCenter} font-bold text-blue-600`}>
                       {item.jobCount} Jobs
                     </td>
+                    {/* ยอดรวมกล่อง จาก item.totalBoxes */}
                     <td
                       className={`${dt.tdCenter} text-lg font-black text-indigo-700`}
                     >
                       {item.totalBoxes.toLocaleString()}
                     </td>
+                    {/* ยอดรวมชิ้น จาก item.totalPcs */}
                     <td
                       className={`${dt.tdCenter} text-lg font-black text-blue-700`}
                     >
@@ -308,11 +316,11 @@ export default function WarehouseContent() {
                     </td>
                     <td className={dt.td}>
                       <div className="flex items-center justify-center space-x-2">
-                        {/* Use ID for navigation */}
+                        {/* ปุ่ม Edit - ทำหน้าที่เป็น View Detail */}
                         <button
-                          onClick={() => handleEditClick(item.id)}
+                          onClick={() => handleEditClick(item)}
                           className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-500 transition-all hover:bg-blue-600 hover:text-white active:scale-90"
-                          title="Edit / View Details"
+                          title="View Details"
                         >
                           <Edit2 size={14} />
                         </button>
@@ -345,7 +353,7 @@ export default function WarehouseContent() {
               >
                 <ChevronLeft size={16} />
               </button>
-              
+
               {Array.from({ length: totalPages }, (_, i) => i + 1).map(
                 (page) => (
                   <button
@@ -361,7 +369,9 @@ export default function WarehouseContent() {
               )}
 
               <button
-                onClick={() => handlePageChange(Math.min(currentPage + 1, totalPages))}
+                onClick={() =>
+                  handlePageChange(Math.min(currentPage + 1, totalPages))
+                }
                 disabled={currentPage >= totalPages}
                 className={dt.navBtn}
               >

@@ -1,0 +1,19 @@
+namespace TPCS.Api.DTOs.Warehouse;
+
+public class WarehouseInboundDetailDto
+{
+    public Guid Id { get; set; }
+    public DateTime Date { get; set; }
+    public List<WarehouseInboundDetailItemDto> Items { get; set; } = new();
+}
+
+public class WarehouseInboundDetailItemDto
+{
+    public Guid Id { get; set; }
+    public required string ProductCode { get; set; }
+    public required string JobNo { get; set; }
+    public required string Location { get; set; }
+    public int QtyPerBox { get; set; }
+    public string Remark { get; set; }
+    public List<int?> Slots { get; set; } = new(); // เก็บยอดของ Slot 1-17
+}

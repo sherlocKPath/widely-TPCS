@@ -24,4 +24,20 @@ public class WarehouseInboundController : ControllerBase
         var result = await _warehouseService.GetDailyInboundSummaryAsync(filter);
         return Ok(ApiResponse<PaginatedResult<WarehouseDailySummaryDto>>.Ok(result));
     }
+
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetDetail(Guid id)
+    {
+        var result = await _warehouseService.GetInboundDetailAsync(id);
+        if (!result.Success) return NotFound(result);
+        return Ok(result);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> SaveInbound([FromBody] WarehouseInboundSaveRequest request)
+    {
+        var result = await _warehouseService.SaveInboundAsync(request);
+        if (!result.Success) return BadRequest(result);
+        return Ok(result);
+    }
 }

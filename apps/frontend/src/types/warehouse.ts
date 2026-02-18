@@ -14,3 +14,34 @@ export interface WarehouseFilterParams {
   page?: number;
   pageSize?: number;
 }
+
+export interface WarehouseInboundDetail {
+  id: string;
+  date: string; // ISO DateTime
+  items: WarehouseInboundDetailItem[];
+}
+
+export interface WarehouseInboundDetailItem {
+  id: string;
+  productCode: string;
+  jobNo: string;
+  location: string;
+  qtyPerBox: number;
+  remark?: string;
+  slots: (number | null)[]; // Array of 17 slots (backend sends list of nullable ints)
+}
+
+export interface WarehouseInboundSaveRequest {
+  id?: string; // Optional ID for update
+  receiptDate: string; // ISO DateTime
+  items: WarehouseInboundSaveRequestItem[];
+}
+
+export interface WarehouseInboundSaveRequestItem {
+  id?: string; // Optional ID for update
+  productCode: string;
+  jobNo: string;
+  location: string;
+  qtyPerBox: number;
+  slots: (number | null)[]; // Array of 17 slots (frontend sends list of nullable ints)
+}
