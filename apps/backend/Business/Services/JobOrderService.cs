@@ -71,7 +71,16 @@ public class JobOrderService : IJobOrderService
             query = query.Where(j => j.OrderDate <= filter.EndDate.Value);
 
         if (!string.IsNullOrWhiteSpace(filter.Status))
-            query = query.Where(j => j.StatusCode.Equals(filter.Status, StringComparison.OrdinalIgnoreCase));
+        {
+            var statuses = filter.Status
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .ToList();
+
+            if (statuses.Count == 1)
+                query = query.Where(j => j.StatusCode.Equals(statuses[0], StringComparison.OrdinalIgnoreCase));
+            else
+                query = query.Where(j => statuses.Any(s => s.Equals(j.StatusCode, StringComparison.OrdinalIgnoreCase)));
+        }
 
         // 6. Pagination
         var filtered = query.ToList();

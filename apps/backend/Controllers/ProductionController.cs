@@ -1,0 +1,45 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using TPCS.Api.Business.Interfaces;
+using TPCS.Api.DTOs.Common;
+using TPCS.Api.DTOs.Production;
+
+namespace TPCS.Api.Controllers;
+
+[ApiController]
+[Route("api/production/orders")]
+[Authorize]
+public class ProductionController : ControllerBase
+{
+    private readonly IProductionOrderService _productionOrderService;
+
+    public ProductionController(IProductionOrderService productionOrderService)
+    {
+        _productionOrderService = productionOrderService;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetList([FromQuery] ProductionOrderFilterRequest filter)
+    {
+        var result = await _productionOrderService.GetListAsync(filter);
+        return Ok(ApiResponse<PaginatedResult<ProductionOrderListDto>>.Ok(result));
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<IActionResult> GetById(Guid id)
+    {
+        var result = await _productionOrderService.GetByIdAsync(id);
+        if (result == null)
+            return NotFound(ApiResponse<object>.Fail("ไม่พบข้อมูล Production Order"));
+        return Ok(ApiResponse<ProductionOrderDetailDto>.Ok(result));
+    }
+
+    [HttpGet("by-job-order/{jobOrderId:guid}")]
+    public async Task<IActionResult> GetByJobOrderId(Guid jobOrderId)
+    {
+        var result = await _productionOrderService.GetByJobOrderIdAsync(jobOrderId);
+        if (result == null)
+            return NotFound(ApiResponse<object>.Fail("ไม่พบข้อมูล Job Order"));
+        return Ok(ApiResponse<ProductionOrderDetailDto>.Ok(result));
+    }
+}
