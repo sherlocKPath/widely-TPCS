@@ -6,7 +6,7 @@ import { useSidebar } from "@/context/SidebarContext";
 import Image from "next/image";
 import Link from "next/link";
 import React, { useState, useEffect, useRef } from "react";
-import { Home } from "lucide-react"; // Import Home Icon
+import { Home, Factory } from "lucide-react"; // Import Home Icon
 
 const AppHeader: React.FC = () => {
   const [isApplicationMenuOpen, setApplicationMenuOpen] = useState(false);
@@ -125,22 +125,22 @@ const AppHeader: React.FC = () => {
 
           {/* Desktop Left Section (Home + Factory Badge + Search) */}
           <div className="hidden items-center gap-4 lg:flex">
-            {/* 1. Home Button */}
-            <Link
-              href="/"
-              className="hover:text-brand-600 flex h-11 w-11 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-500 shadow-sm transition-all hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
-              title="Dashboard"
-            >
-              <Home size={20} />
-            </Link>
-
-            {/* 2. Factory Badge */}
-            <div className="hidden items-center rounded-lg border border-gray-100 bg-gray-50 px-3 py-1.5 xl:flex dark:border-gray-800 dark:bg-white/3">
-              <span className="mr-2 flex h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.4)]"></span>
-              <span className="text-xs font-bold text-gray-600 dark:text-gray-300">
-                โรงงาน :{" "}
-                <span className="text-gray-900 dark:text-white">กรุงเทพ</span>
-              </span>
+            {/* 1. Home + Factory Badge (combined) */}
+            <div className="flex items-center rounded-xl border border-blue-100 bg-blue-50 p-1 shadow-sm">
+              <Link
+                href="/"
+                className="cursor-pointer rounded-lg p-2 text-blue-600 shadow-sm transition-all hover:bg-white hover:shadow-md active:scale-90"
+                title="กลับหน้าหลัก"
+              >
+                <Home size={18} />
+              </Link>
+              <div className="mx-1 h-4 w-px bg-blue-200"></div>
+              <div className="flex items-center space-x-2 px-3 py-1.5">
+                <Factory className="h-4 w-4 text-blue-600" />
+                <span className="text-[11px] font-black tracking-tighter text-blue-900 uppercase">
+                  โรงงาน : กรุงเทพ
+                </span>
+              </div>
             </div>
 
             {/* 3. Search Bar */}

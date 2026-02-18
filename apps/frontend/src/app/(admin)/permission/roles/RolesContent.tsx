@@ -122,7 +122,7 @@ export default function RolesContent() {
   };
 
   return (
-    <div>
+    <div className="p-4 md:p-6 ">
       {/* Header */}
       <div className="mb-4 flex flex-col items-center justify-between gap-4 md:flex-row">
         <div className="flex items-center space-x-2">
