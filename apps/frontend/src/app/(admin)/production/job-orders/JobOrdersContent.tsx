@@ -245,7 +245,6 @@ export default function JobOrdersContent() {
                     name="startDate"
                     value={tempSearch.startDate}
                     onChange={handleDateChange}
-                    placeholder="วันที่เริ่มต้น"
                     maxDate={tempSearch.endDate || undefined}
                   />
                   <span className="shrink-0 text-xs text-gray-400">-</span>
@@ -253,7 +252,6 @@ export default function JobOrdersContent() {
                     name="endDate"
                     value={tempSearch.endDate}
                     onChange={handleDateChange}
-                    placeholder="วันที่สิ้นสุด"
                     minDate={tempSearch.startDate || undefined}
                   />
                 </div>
