@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function MaterialsPage() {
   return (
     <div>
-      <PageBreadcrumb pageTitle="Materials" />
+      {/* <PageBreadcrumb pageTitle="Materials" /> */}
       <MaterialsContent />
     </div>
   );

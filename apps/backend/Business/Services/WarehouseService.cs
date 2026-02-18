@@ -36,10 +36,11 @@ public class WarehouseService : IWarehouseService
         var rawData = await query
             .SelectMany(h => h.Items.DefaultIfEmpty(), (h, i) => new
             {
+                Id = h.Id, // ดึง ID ของ Header มาด้วย
                 Date = h.ReceiptDate,
                 ProductCode = i != null ? i.ProductCode : null,
                 JobNo = i != null ? i.JobNo : null,
-                TotalQty = i != null ? i.TotalQty : 0, // ยอดรวมชิ้น (หรือใช้ PieceQty ตามความหมายธุรกิจ)
+                TotalQty = i != null ? i.TotalQty : 0,
                 QtyPerBox = i != null ? i.QtyPerBox : 1
             })
             .ToListAsync();
@@ -49,11 +50,12 @@ public class WarehouseService : IWarehouseService
             .GroupBy(x => x.Date.Date)
             .Select(g => new WarehouseDailySummaryDto
             {
+                // สมมติว่า 1 วันมี 1 ใบ หรือใช้ใบแรกเป็นตัวแทนเพื่อเอา ID ไปเปิดดู
+                Id = g.First().Id, // ใช้ ID ของใบแรกในกลุ่ม (ถ้ามีหลายใบในวันเดียวกัน อาจต้องปรับ logic นี้)
                 Date = g.Key,
                 ProductCount = g.Where(x => !string.IsNullOrEmpty(x.ProductCode)).Select(x => x.ProductCode).Distinct().Count(),
                 JobCount = g.Where(x => !string.IsNullOrEmpty(x.JobNo)).Select(x => x.JobNo).Distinct().Count(),
                 TotalPcs = g.Sum(x => x.TotalQty ?? 0),
-                // คำนวณกล่อง: TotalQty / QtyPerBox (ปัดเศษขึ้น)
                 TotalBoxes = g.Sum(x =>
                 {
                     var qty = x.TotalQty ?? 0;
@@ -73,6 +75,20 @@ public class WarehouseService : IWarehouseService
             .Take(filter.PageSize)
             .ToList();
 
+        // **หมายเหตุ:** ต้องแน่ใจว่า Constructor ของ PaginatedResult รองรับ parameters นี้
+        // ถ้าไม่รองรับ ให้ใช้ Object Initializer แบบเดิม:
+        /*
+        return new PaginatedResult<WarehouseDailySummaryDto>
+        {
+            Items = items,
+            TotalCount = totalCount,
+            Page = filter.Page,
+            PageSize = filter.PageSize,
+            TotalPages = (int)Math.Ceiling(totalCount / (double)filter.PageSize)
+        };
+        */
+
+        // แบบ Constructor (ถ้ามี):
         return new PaginatedResult<WarehouseDailySummaryDto>(
             items,
             totalCount,

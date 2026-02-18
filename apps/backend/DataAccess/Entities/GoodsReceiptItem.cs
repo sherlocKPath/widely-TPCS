@@ -9,10 +9,10 @@ public class GoodsReceiptItem
 {
     [Key]
     [Column("id")]
-    public required string Id { get; set; }
+    public required Guid Id { get; set; }
 
     [Column("goods_receipt_id")]
-    public required string GoodsReceiptId { get; set; }
+    public required Guid GoodsReceiptId { get; set; }
 
     [Column("product_code")]
     public required string ProductCode { get; set; }

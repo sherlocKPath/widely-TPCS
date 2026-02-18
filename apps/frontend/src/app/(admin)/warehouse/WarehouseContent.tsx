@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation"; // 1. Import useRouter
+import { useRouter } from "next/navigation";
 import {
   Plus,
   Search,
@@ -13,16 +13,24 @@ import {
   X,
   Database,
   ArrowRight,
+  ChevronDown,
+  RotateCcw,
 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm";
 import { warehouseService } from "@/services/warehouseService";
-import type {
-  WarehouseDailySummaryItem,
-  WarehouseFilterParams,
-} from "@/types/warehouse";
+// Update interface locally if not updated in types file yet
+interface WarehouseDailySummaryItem {
+  id: string; // Add ID field
+  date: string;
+  productCount: number;
+  jobCount: number;
+  totalBoxes: number;
+  totalPcs: number;
+}
+import type { WarehouseFilterParams } from "@/types/warehouse";
 
 const PAGE_SIZE = 10;
 
@@ -31,7 +39,6 @@ const formatDate = (dateString: string) => {
   if (!dateString) return "-";
   try {
     const date = new Date(dateString);
-    // Format: DD/MM/YYYY
     return date.toLocaleDateString("en-GB", {
       day: "2-digit",
       month: "2-digit",
@@ -42,40 +49,47 @@ const formatDate = (dateString: string) => {
   }
 };
 
-// ลบ Props Interface เดิมออก เพราะเราไม่ได้รับ callback แล้ว
-// interface WarehouseInboundListProps {
-//   onNavigateToDetail: (date: string) => void;
-// }
+const EMPTY_SEARCH = {
+  startDate: "",
+  endDate: "",
+};
 
 export default function WarehouseContent() {
-  const router = useRouter(); // 2. Initialize router
+  const router = useRouter();
 
-  const [summaryData, setSummaryData] = useState<WarehouseDailySummaryItem[]>(
-    [],
-  );
+  const [summaryData, setSummaryData] = useState<WarehouseDailySummaryItem[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [currentPage, setCurrentPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Search State
+  const [isSearchExpanded, setIsSearchExpanded] = useState(false);
+  const [tempSearch, setTempSearch] = useState(EMPTY_SEARCH);
+  const [searchParams, setSearchParams] = useState(EMPTY_SEARCH);
+
+  // Modal State
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedDate, setSelectedDate] = useState("");
 
-  const fetchSummary = useCallback(async (page: number) => {
+  const fetchSummary = useCallback(async (filters: typeof EMPTY_SEARCH, page: number) => {
     try {
       setIsLoading(true);
       setError(null);
-
+      
       const params: WarehouseFilterParams = {
         page: page,
         pageSize: PAGE_SIZE,
+        startDate: filters.startDate || undefined,
+        endDate: filters.endDate || undefined,
       };
 
       const res = await warehouseService.getDailyInboundSummary(params);
 
       if (res.data.success && res.data.data) {
-        setSummaryData(res.data.data.items);
+        // Casting to ensure type compatibility if backend response structure differs slightly
+        setSummaryData(res.data.data.items as unknown as WarehouseDailySummaryItem[]);
         setTotalCount(res.data.data.totalCount);
         setTotalPages(res.data.data.totalPages);
       } else {
@@ -93,8 +107,26 @@ export default function WarehouseContent() {
   }, []);
 
   useEffect(() => {
-    fetchSummary(currentPage);
-  }, [fetchSummary, currentPage]);
+    fetchSummary(searchParams, currentPage);
+  }, [fetchSummary, currentPage, searchParams]);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setTempSearch((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setSearchParams(tempSearch);
+    setCurrentPage(1);
+    setIsSearchExpanded(false);
+  };
+
+  const handleClearSearch = () => {
+    setTempSearch(EMPTY_SEARCH);
+    setSearchParams(EMPTY_SEARCH);
+    setCurrentPage(1);
+  };
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
@@ -102,20 +134,21 @@ export default function WarehouseContent() {
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
+    // For creating new, we might navigate to a 'new' route or handle it differently
+    // Since we select date here, maybe pass date as query param to a create page?
+    // For now, let's assume we go to a detail page with the date (or handle differently)
     if (selectedDate) {
-      // 3. ใช้ router.push นำทางไปหน้า Detail โดยใช้วันที่ที่เลือก
-      // ต้อง encodeURIComponent เผื่อ format วันที่มีปัญหาใน URL
-      router.push(`/warehouse/${encodeURIComponent(selectedDate)}`);
-      setShowCreateModal(false);
+        // Example: Go to detail page with date (Backend should handle creating ID if needed or frontend generates temp ID)
+        // Or if you want to create ID first, call API here.
+        // Assuming we navigate to a "create new for date" page:
+        router.push(`/warehouse/create?date=${encodeURIComponent(selectedDate)}`);
+        setShowCreateModal(false);
     }
   };
 
-  const handleViewDetail = (date: string) => {
-    // 4. ใช้ router.push นำทางไปหน้า Detail โดยใช้วันที่จากตาราง
-    // แปลงวันที่ให้เป็น Format ที่ URL รองรับง่ายๆ เช่น YYYY-MM-DD
-    // แต่ถ้า date มาจาก Backend เป็น ISO string (2025-08-16T00:00:00) ก็ใช้ได้เลย (ตัดเวลาออกก่อนถ้าจำเป็น)
-    const dateOnly = date.split("T")[0];
-    router.push(`/warehouse/${encodeURIComponent(dateOnly)}`);
+  // Navigate using ID
+  const handleEditClick = (id: string) => {
+    router.push(`/warehouse/${id}`);
   };
 
   const indexOfFirst = (currentPage - 1) * PAGE_SIZE;
@@ -126,7 +159,7 @@ export default function WarehouseContent() {
       {/* 1. Header Section */}
       <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
         <div className="flex items-center space-x-3">
-          <span className="text-indigo-600">
+          <span className="text-indigo-600 dark:text-indigo-400">
             <Database size={24} />
           </span>
           <div>
@@ -145,8 +178,70 @@ export default function WarehouseContent() {
         </button>
       </div>
 
-      {/* 2. Summary Table Section */}
+      {/* 2. Search + Table Section */}
       <div className={dt.wrapper}>
+        
+        {/* Expandable Search Bar */}
+        <div
+          onClick={() => setIsSearchExpanded((v) => !v)}
+          className={dt.searchBar}
+        >
+          <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
+            <Search size={16} className="text-brand-500" />
+            <span className="text-sm font-bold">ค้นหา</span>
+          </div>
+          <ChevronDown
+            className={`h-4 w-4 text-gray-500 transition-transform ${isSearchExpanded ? "rotate-180" : ""}`}
+          />
+        </div>
+
+        {isSearchExpanded && (
+          <form onSubmit={handleSearchSubmit} className={dt.searchForm}>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className={form.field}>
+                <label className={form.label}>
+                  วันที่ส่งเข้าคลัง (จาก – ถึง)
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    name="startDate"
+                    value={tempSearch.startDate}
+                    onChange={handleInputChange}
+                    type="date"
+                    className={form.input}
+                  />
+                  <span className="text-xs text-gray-400">–</span>
+                  <input
+                    name="endDate"
+                    value={tempSearch.endDate}
+                    onChange={handleInputChange}
+                    type="date"
+                    className={form.input}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={handleClearSearch}
+                className={`${btn.base} ${btn.md} ${btn.secondary}`}
+              >
+                <RotateCcw size={16} />
+                ล้างค่า
+              </button>
+              <button
+                type="submit"
+                className={`${btn.base} ${btn.md} ${btn.primary}`}
+              >
+                <Search size={16} />
+                ค้นหา
+              </button>
+            </div>
+          </form>
+        )}
+
         <div className={dt.scrollArea}>
           <table className={dt.table}>
             <thead className={dt.thead}>
@@ -188,7 +283,6 @@ export default function WarehouseContent() {
                         <div className="rounded-lg bg-slate-100 p-2 text-slate-400 transition-colors group-hover:text-blue-600">
                           <Calendar size={16} />
                         </div>
-                        {/* Format Date Here */}
                         <span className="font-bold">
                           {formatDate(item.date)}
                         </span>
@@ -214,17 +308,11 @@ export default function WarehouseContent() {
                     </td>
                     <td className={dt.td}>
                       <div className="flex items-center justify-center space-x-2">
-                        {/* ปุ่มแว่นขยาย - เรียก handleViewDetail */}
+                        {/* Use ID for navigation */}
                         <button
-                          onClick={() => handleViewDetail(item.date)}
-                          className="rounded-lg border border-slate-200 bg-slate-50 p-2 text-slate-500 transition-all hover:bg-slate-600 hover:text-white active:scale-90"
-                          title="View Detail"
-                        >
-                          <Search size={14} />
-                        </button>
-                        <button
+                          onClick={() => handleEditClick(item.id)}
                           className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-500 transition-all hover:bg-blue-600 hover:text-white active:scale-90"
-                          title="Edit"
+                          title="Edit / View Details"
                         >
                           <Edit2 size={14} />
                         </button>
@@ -243,7 +331,7 @@ export default function WarehouseContent() {
           </table>
         </div>
 
-        {/* 3. Pagination (Updated Style) */}
+        {/* 3. Pagination */}
         {totalCount > 0 && (
           <div className={dt.footer}>
             <div className={dt.footerText}>
@@ -257,8 +345,7 @@ export default function WarehouseContent() {
               >
                 <ChevronLeft size={16} />
               </button>
-
-              {/* Page Numbers */}
+              
               {Array.from({ length: totalPages }, (_, i) => i + 1).map(
                 (page) => (
                   <button
@@ -274,9 +361,7 @@ export default function WarehouseContent() {
               )}
 
               <button
-                onClick={() =>
-                  handlePageChange(Math.min(currentPage + 1, totalPages))
-                }
+                onClick={() => handlePageChange(Math.min(currentPage + 1, totalPages))}
                 disabled={currentPage >= totalPages}
                 className={dt.navBtn}
               >
@@ -294,13 +379,13 @@ export default function WarehouseContent() {
         showCloseButton={false}
         className="max-w-md"
       >
-        <div className="bg-brand-500 flex items-center justify-between border-b border-slate-100 p-6 text-white">
-          <h3 className="text-xl font-black tracking-tight uppercase">
+        <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
+          <h3 className="text-xl font-black uppercase tracking-tight">
             วันที่ส่งเข้าคลัง
           </h3>
           <button
             onClick={() => setShowCreateModal(false)}
-            className="hover:menu-dropdown-badge-active rounded-full p-2 transition-colors"
+            className="rounded-full p-2 transition-colors hover:menu-dropdown-badge-active"
           >
             <X size={24} />
           </button>

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function JobOrdersPage() {
   return (
     <div>
-      <PageBreadcrumb pageTitle="Job Orders" />
+      {/* <PageBreadcrumb pageTitle="Job Orders" /> */}
       <JobOrdersContent />
     </div>
   );

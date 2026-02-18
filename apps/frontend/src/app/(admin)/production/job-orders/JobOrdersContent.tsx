@@ -8,10 +8,14 @@ import { jobOrderService } from "@/services/jobOrderService";
 import { dt } from "@/styles/dataTable";
 import type { JobStatusOption } from "@/types/master";
 import type { JobOrderItem, JobOrderFilterParams } from "@/types/production";
+import { Database, Package } from "lucide-react";
 
 const PAGE_SIZE = 7;
 
-const STATUS_BADGE: Record<string, { color: "warning" | "success" | "info" | "error" }> = {
+const STATUS_BADGE: Record<
+  string,
+  { color: "warning" | "success" | "info" | "error" }
+> = {
   PENDING_MAT: { color: "warning" },
   MAT_ISSUED: { color: "info" },
   IN_PRODUCTION: { color: "success" },
@@ -49,52 +53,61 @@ export default function JobOrdersContent() {
   const [searchParams, setSearchParams] = useState(EMPTY_SEARCH);
   const [currentPage, setCurrentPage] = useState(1);
 
-  const fetchJobOrders = useCallback(async (filters: typeof EMPTY_SEARCH, page: number) => {
-    try {
-      setIsLoading(true);
-      setError(null);
+  const fetchJobOrders = useCallback(
+    async (filters: typeof EMPTY_SEARCH, page: number) => {
+      try {
+        setIsLoading(true);
+        setError(null);
 
-      const params: JobOrderFilterParams = { page, pageSize: PAGE_SIZE };
-      if (filters.jobNo.trim()) params.jobNo = filters.jobNo.trim();
-      if (filters.productCode.trim()) params.productCode = filters.productCode.trim();
-      if (filters.startDate) params.startDate = filters.startDate;
-      if (filters.endDate) params.endDate = filters.endDate;
-      if (filters.status) params.status = filters.status;
+        const params: JobOrderFilterParams = { page, pageSize: PAGE_SIZE };
+        if (filters.jobNo.trim()) params.jobNo = filters.jobNo.trim();
+        if (filters.productCode.trim())
+          params.productCode = filters.productCode.trim();
+        if (filters.startDate) params.startDate = filters.startDate;
+        if (filters.endDate) params.endDate = filters.endDate;
+        if (filters.status) params.status = filters.status;
 
-      const res = await jobOrderService.getJobOrders(params);
-      console.log("jobs res", res);
+        const res = await jobOrderService.getJobOrders(params);
+        console.log("jobs res", res);
 
-      if (res.data.success && res.data.data) {
-        const paginated = res.data.data;
-        setJobs(paginated.items);
-        setTotalCount(paginated.totalCount);
-        setTotalPages(paginated.totalPages);
-      } else {
+        if (res.data.success && res.data.data) {
+          const paginated = res.data.data;
+          setJobs(paginated.items);
+          setTotalCount(paginated.totalCount);
+          setTotalPages(paginated.totalPages);
+        } else {
+          setJobs([]);
+          setTotalCount(0);
+          setTotalPages(1);
+        }
+      } catch {
+        setError("เกิดข้อผิดพลาดในการโหลดข้อมูล");
         setJobs([]);
         setTotalCount(0);
         setTotalPages(1);
+      } finally {
+        setIsLoading(false);
       }
-    } catch {
-      setError("เกิดข้อผิดพลาดในการโหลดข้อมูล");
-      setJobs([]);
-      setTotalCount(0);
-      setTotalPages(1);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
     let ignore = false;
-    masterService.getJobStatuses().then((res) => {
-      if (!ignore && res.data.success && res.data.data) {
-        setJobStatuses(res.data.data);
-      }
-    }).catch(() => {});
+    masterService
+      .getJobStatuses()
+      .then((res) => {
+        if (!ignore && res.data.success && res.data.data) {
+          setJobStatuses(res.data.data);
+        }
+      })
+      .catch(() => {});
 
     fetchJobOrders(EMPTY_SEARCH, 1);
 
-    return () => { ignore = true; };
+    return () => {
+      ignore = true;
+    };
   }, [fetchJobOrders]);
 
   const handleInputChange = (
@@ -135,16 +148,21 @@ export default function JobOrdersContent() {
     <div className="space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-          รายการสั่งผลิต (Job Order)
-        </h2>
+        <div className="flex items-center space-x-3">
+          <span className="text-blue-600 dark:text-blue-400">
+            <Package size={24} />
+          </span>
+          <h2 className="text-xl font-semibold text-gray-800 dark:text-white/90">
+            รายการสั่งผลิต (Job Order)
+          </h2>
+        </div>
         <button
           onClick={handleRefresh}
           disabled={isLoading}
           className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-600 shadow-sm transition hover:bg-gray-50 active:scale-95 disabled:opacity-50 dark:border-gray-700 dark:bg-white/[0.05] dark:text-gray-300 dark:hover:bg-white/[0.08]"
         >
           <svg
-            className={`h-4 w-4 ${isLoading ? "animate-spin text-brand-500" : ""}`}
+            className={`h-4 w-4 ${isLoading ? "text-brand-500 animate-spin" : ""}`}
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -162,7 +180,6 @@ export default function JobOrdersContent() {
 
       {/* Search + Table container */}
       <div className={dt.wrapper}>
-
         {/* Expandable Search Bar */}
         <div
           onClick={() => setIsSearchExpanded((v) => !v)}
@@ -265,7 +282,9 @@ export default function JobOrdersContent() {
                 >
                   <option value="">ทั้งหมด</option>
                   {jobStatuses.map((s) => (
-                    <option key={s.statusCode} value={s.statusCode}>{s.statusName}</option>
+                    <option key={s.statusCode} value={s.statusCode}>
+                      {s.statusName}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -343,20 +362,29 @@ export default function JobOrdersContent() {
                 </tr>
               ) : jobs.length > 0 ? (
                 jobs.map((job) => {
-                  const badge = STATUS_BADGE[job.statusCode] ?? DEFAULT_STATUS_BADGE;
+                  const badge =
+                    STATUS_BADGE[job.statusCode] ?? DEFAULT_STATUS_BADGE;
                   return (
                     <tr key={job.jobNo} className={dt.tr}>
                       <td className={dt.tdCenter}>
-                        <span className="font-bold text-brand-600 dark:text-brand-400">{job.jobNo}</span>
+                        <span className="text-brand-600 dark:text-brand-400 font-bold">
+                          {job.jobNo}
+                        </span>
                       </td>
                       <td className={dt.td}>
-                        <div className="font-semibold text-gray-800 dark:text-white/90">{job.productCode}</div>
-                        <div className="text-[11px] italic text-gray-400 dark:text-gray-500">รหัสย่อ : {job.shortCode}</div>
+                        <div className="font-semibold text-gray-800 dark:text-white/90">
+                          {job.productCode}
+                        </div>
+                        <div className="text-[11px] text-gray-400 italic dark:text-gray-500">
+                          รหัสย่อ : {job.shortCode}
+                        </div>
                       </td>
                       <td className={`${dt.td} font-medium`}>
                         {job.quantity.toLocaleString()} ชิ้น
                       </td>
-                      <td className={dt.tdMuted}>{formatDate(job.orderDate)}</td>
+                      <td className={dt.tdMuted}>
+                        {formatDate(job.orderDate)}
+                      </td>
                       <td className={dt.tdCenter}>
                         <Badge variant="light" color={badge.color} size="sm">
                           {job.statusName}
@@ -367,22 +395,46 @@ export default function JobOrdersContent() {
                           {job.statusCode === "PENDING_MAT" && (
                             <button
                               title="สร้างใบเบิกวัตถุดิบ"
-                              onClick={() => router.push(`/production/materials/${job.id}`)}
+                              onClick={() =>
+                                router.push(`/production/materials/${job.id}`)
+                              }
                               className="border-success-200 bg-success-50 text-success-600 hover:border-success-600 hover:bg-success-600 dark:border-success-800 dark:bg-success-900/30 dark:text-success-400 flex items-center justify-center rounded-lg border p-2 shadow-sm transition hover:text-white active:scale-90"
                             >
-                              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                              <svg
+                                className="h-4 w-4"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                                strokeWidth={2.5}
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  d="M12 4v16m8-8H4"
+                                />
                               </svg>
                             </button>
                           )}
                           {job.statusCode === "MAT_ISSUED" && (
                             <button
                               title="แก้ไขใบเบิกวัตถุดิบ"
-                              onClick={() => router.push(`/production/materials/${job.id}`)}
+                              onClick={() =>
+                                router.push(`/production/materials/${job.id}`)
+                              }
                               className="flex items-center justify-center rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-600 shadow-sm transition hover:border-blue-600 hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
                             >
-                              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
+                              <svg
+                                className="h-4 w-4"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                                strokeWidth={2.5}
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"
+                                />
                               </svg>
                             </button>
                           )}
@@ -428,17 +480,23 @@ export default function JobOrdersContent() {
                   />
                 </svg>
               </button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                <button
-                  key={page}
-                  onClick={() => handlePageChange(page)}
-                  className={currentPage === page ? dt.pageBtnActive : dt.pageBtn}
-                >
-                  {page}
-                </button>
-              ))}
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                (page) => (
+                  <button
+                    key={page}
+                    onClick={() => handlePageChange(page)}
+                    className={
+                      currentPage === page ? dt.pageBtnActive : dt.pageBtn
+                    }
+                  >
+                    {page}
+                  </button>
+                ),
+              )}
               <button
-                onClick={() => handlePageChange(Math.min(currentPage + 1, totalPages))}
+                onClick={() =>
+                  handlePageChange(Math.min(currentPage + 1, totalPages))
+                }
                 disabled={currentPage === totalPages}
                 className={dt.navBtn}
               >

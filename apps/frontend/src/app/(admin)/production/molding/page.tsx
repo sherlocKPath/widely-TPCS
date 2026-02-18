@@ -43,7 +43,7 @@ export default function MoldingPage() {
 
   return (
     <div>
-      <PageBreadcrumb pageTitle={getPageTitle()} />
+      {/* <PageBreadcrumb pageTitle={getPageTitle()} /> */}
 
       {/* ลบกรอบสีขาวที่เคยคลุมอยู่ออก ให้ Component ลูกจัดการเอง */}
       {view === "list" && (

@@ -10,7 +10,7 @@ public class GoodsReceipt
 {
     [Key]
     [Column("id")]
-    public required string Id { get; set; }
+    public required Guid Id { get; set; }
 
     [Column("receipt_date")]
     public DateTime ReceiptDate { get; set; }

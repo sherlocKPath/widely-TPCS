@@ -12,6 +12,8 @@ import {
 } from "@/icons";
 import { userService } from "@/services/userService";
 import type { UserDetail, UpdateUserRequest, RoleOption } from "@/types/user";
+import { btn } from "@/styles/button"; // Import button styles
+import { form } from "@/styles/inputForm"; // Import form styles
 
 const ROLE_BADGE_COLORS: Record<string, string> = {
   SUPERADMIN:
@@ -90,20 +92,24 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
     loadData();
   }, [loadData]);
 
+  // const handleDiscardChanges = () => {
+  //   if (!user) return;
+  //   if (activeTab === "profile") {
+  //     setFormEmail(user.email || "");
+  //     setFormRoleCode(user.roleCode);
+  //     setFormFname(user.fname || "");
+  //     setFormLname(user.lname || "");
+  //     setFormPhone(user.phone || "");
+  //     setFormIsActive(user.isActive);
+  //   } else {
+  //     setNewPassword("");
+  //     setConfirmPassword("");
+  //   }
+  //   setSaveMessage(null);
+  // };
+
   const handleDiscardChanges = () => {
-    if (!user) return;
-    if (activeTab === "profile") {
-      setFormEmail(user.email || "");
-      setFormRoleCode(user.roleCode);
-      setFormFname(user.fname || "");
-      setFormLname(user.lname || "");
-      setFormPhone(user.phone || "");
-      setFormIsActive(user.isActive);
-    } else {
-      setNewPassword("");
-      setConfirmPassword("");
-    }
-    setSaveMessage(null);
+    router.push("/permission/users");
   };
 
   const handleSave = async () => {
@@ -121,10 +127,14 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
           isActive: formIsActive,
         };
         const res = await userService.update(userId, payload);
+
         if (res.data.success) {
           setSaveMessage({ type: "success", text: "บันทึกข้อมูลสำเร็จ" });
-          loadData();
-          setTimeout(() => setSaveMessage(null), 3000);
+          // loadData(); // ไม่ต้องโหลดข้อมูลใหม่ เพราะเราจะเปลี่ยนหน้า
+          setTimeout(() => {
+            setSaveMessage(null);
+            router.push("/permission/users");
+          }, 1000); // รอ 1 วินาทีให้ user เห็นข้อความ success ก่อนเปลี่ยนหน้า
         }
       } catch {
         setSaveMessage({ type: "error", text: "เกิดข้อผิดพลาดในการบันทึก" });
@@ -144,14 +154,21 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
       try {
         setSaving(true);
         const res = await userService.changePassword(userId, newPassword);
+
         if (res.data.success) {
           setSaveMessage({ type: "success", text: "เปลี่ยนรหัสผ่านสำเร็จ" });
           setNewPassword("");
           setConfirmPassword("");
-          setTimeout(() => setSaveMessage(null), 3000);
+          setTimeout(() => {
+            setSaveMessage(null);
+            router.push("/permission/users");
+          }, 1000);
         }
       } catch {
-        setSaveMessage({ type: "error", text: "เกิดข้อผิดพลาดในการเปลี่ยนรหัสผ่าน" });
+        setSaveMessage({
+          type: "error",
+          text: "เกิดข้อผิดพลาดในการเปลี่ยนรหัสผ่าน",
+        });
       } finally {
         setSaving(false);
       }
@@ -174,43 +191,41 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
     );
   }
 
-  const avatarInitial = (user.fname || user.username || "U").charAt(0).toUpperCase();
-  const fullName = [user.fname, user.lname].filter(Boolean).join(" ") || user.username || "-";
+  const avatarInitial = (user.fname || user.username || "U")
+    .charAt(0)
+    .toUpperCase();
+  const fullName =
+    [user.fname, user.lname].filter(Boolean).join(" ") || user.username || "-";
 
   return (
     <div>
       {/* Header */}
       <div className="mb-6 flex flex-col items-center justify-between gap-4 px-0 pt-2 md:flex-row">
         <div className="flex items-center space-x-4">
-          <button
-            onClick={() => router.push("/permission/users")}
-            className="rounded-2xl border border-slate-200 bg-white p-3 text-slate-600 shadow-sm transition-all hover:bg-slate-100 active:scale-90 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
-          >
-            <ChevronLeftIcon />
-          </button>
+          {/* ลบปุ่ม < กลมๆ ออกตามที่ขอ */}
           <div>
             <div className="flex items-center space-x-2">
               <span className="text-blue-600">
                 {activeTab === "profile" ? <UserCircleIcon /> : <LockIcon />}
               </span>
-              <h1 className="text-2xl font-black uppercase tracking-tight text-slate-800 dark:text-white">
-                {activeTab === "profile" ? "Profile" : "Security"}
+              <h1 className="text-2xl font-black tracking-tight text-slate-800 uppercase dark:text-white">
+                {activeTab === "profile" ? "Profile" : "Change Password"}
               </h1>
             </div>
-            <p className="text-sm font-bold text-slate-500 dark:text-gray-400">
+            {/* <p className="text-sm font-bold text-slate-500 dark:text-gray-400">
               {activeTab === "profile"
                 ? "แก้ไขข้อมูลส่วนตัวและบทบาทของผู้ใช้"
                 : "เปลี่ยนรหัสผ่านผู้ใช้"}
-            </p>
+            </p> */}
           </div>
         </div>
-        <button
+        {/* <button
           onClick={() => router.push("/permission/users")}
-          className="flex items-center space-x-2 rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-600 shadow-sm transition-all hover:bg-slate-100 active:scale-95 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+          className={`${btn.base} ${btn.md} ${btn.secondary} uppercase`}
         >
           <ChevronLeftIcon />
           <span>BACK TO LIST</span>
-        </button>
+        </button> */}
       </div>
 
       {/* Main Layout: 2-column */}
@@ -219,13 +234,13 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
         <div className="w-full lg:w-72">
           <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900">
             {/* Profile identity */}
-            <div className="flex flex-col items-center bg-gradient-to-b from-[#001d3d] to-[#003566] px-6 pb-6 pt-8 text-white">
-              <div className="mb-3 flex h-20 w-20 items-center justify-center rounded-full bg-white/20 text-3xl font-black">
+            <div className="from-brand-900 flex flex-col items-center bg-linear-to-b to-[#003566] px-6 pt-8 pb-6 text-white">
+              <div className="menu-dropdown-badge-active mb-3 flex h-20 w-20 items-center justify-center rounded-full text-3xl font-black">
                 {avatarInitial}
               </div>
               <h3 className="text-lg font-bold">{fullName}</h3>
               <span
-                className={`mt-2 rounded-lg border px-3 py-1 text-[10px] font-black uppercase tracking-wider ${getRoleBadgeColor(user.roleCode)}`}
+                className={`mt-2 rounded-lg border px-3 py-1 text-[10px] font-black tracking-wider uppercase ${getRoleBadgeColor(user.roleCode)}`}
               >
                 {user.roleDescription || user.roleCode}
               </span>
@@ -240,7 +255,7 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
                 }}
                 className={`mb-2 flex w-full items-center space-x-3 rounded-xl px-4 py-3 text-sm font-bold transition-all ${
                   activeTab === "profile"
-                    ? "bg-blue-50 text-[#004a99] dark:bg-blue-900/30 dark:text-blue-400"
+                    ? "text-brand-500 bg-blue-50 dark:bg-blue-900/30 dark:text-blue-400"
                     : "text-slate-500 hover:bg-slate-50 dark:text-gray-400 dark:hover:bg-gray-800"
                 }`}
               >
@@ -254,7 +269,7 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
                 }}
                 className={`flex w-full items-center space-x-3 rounded-xl px-4 py-3 text-sm font-bold transition-all ${
                   activeTab === "password"
-                    ? "bg-blue-50 text-[#004a99] dark:bg-blue-900/30 dark:text-blue-400"
+                    ? "text-brand-500 bg-blue-50 dark:bg-blue-900/30 dark:text-blue-400"
                     : "text-slate-500 hover:bg-slate-50 dark:text-gray-400 dark:hover:bg-gray-800"
                 }`}
               >
@@ -272,12 +287,10 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
               <div className="p-8">
                 {/* Email + Role */}
                 <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-                  <div className="space-y-2">
-                    <label className="text-[11px] font-black uppercase tracking-widest text-slate-400">
-                      Email
-                    </label>
+                  <div className={form.field}>
+                    <label className={form.label}>Email</label>
                     <div className="relative">
-                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
+                      <span className="absolute top-1/2 left-4 -translate-y-1/2 text-slate-400">
                         <EnvelopeIcon />
                       </span>
                       <input
@@ -285,22 +298,20 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
                         value={formEmail}
                         onChange={(e) => setFormEmail(e.target.value)}
                         placeholder="ระบุอีเมล"
-                        className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-5 text-sm font-bold text-slate-700 outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
+                        className={`${form.input} pr-5 pl-12`} // ใช้ input style + padding
                       />
                     </div>
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[11px] font-black uppercase tracking-widest text-slate-400">
-                      System Role
-                    </label>
+                  <div className={form.field}>
+                    <label className={form.label}>System Role</label>
                     <div className="relative">
-                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
+                      <span className="absolute top-1/2 left-4 z-10 -translate-y-1/2 text-slate-400">
                         <LockIcon />
                       </span>
                       <select
                         value={formRoleCode}
                         onChange={(e) => setFormRoleCode(e.target.value)}
-                        className="w-full appearance-none rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-5 text-sm font-bold text-slate-700 outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
+                        className={`${form.select} pl-12`} // ใช้ select style + padding
                       >
                         {roles.map((r) => (
                           <option key={r.code} value={r.code}>
@@ -314,57 +325,60 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
 
                 {/* Personal Information */}
                 <div className="mb-8">
-                  <h4 className="mb-4 text-[11px] font-black uppercase tracking-widest text-slate-400">
+                  <h4 className="mb-4 text-[11px] font-black tracking-widest text-slate-400 uppercase">
                     Personal Information
                   </h4>
                   <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                    <div className="space-y-2">
-                      <label className="text-[11px] font-black uppercase tracking-widest text-slate-400">
-                        First Name
-                      </label>
+                    <div className={form.field}>
+                      <label className={form.label}>First Name</label>
                       <input
                         type="text"
                         value={formFname}
                         onChange={(e) => setFormFname(e.target.value)}
                         placeholder="ระบุชื่อ"
-                        className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-5 py-3.5 text-sm font-bold text-slate-700 outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
+                        className={form.input}
                       />
                     </div>
-                    <div className="space-y-2">
-                      <label className="text-[11px] font-black uppercase tracking-widest text-slate-400">
-                        Last Name
-                      </label>
+                    <div className={form.field}>
+                      <label className={form.label}>Last Name</label>
                       <input
                         type="text"
                         value={formLname}
                         onChange={(e) => setFormLname(e.target.value)}
                         placeholder="ระบุนามสกุล"
-                        className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-5 py-3.5 text-sm font-bold text-slate-700 outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
+                        className={form.input}
                       />
                     </div>
-                    <div className="space-y-2">
-                      <label className="text-[11px] font-black uppercase tracking-widest text-slate-400">
-                        Phone
-                      </label>
+                    <div className={form.field}>
+                      <label className={form.label}>Phone</label>
                       <input
                         type="text"
                         value={formPhone}
                         onChange={(e) => setFormPhone(e.target.value)}
                         placeholder="ระบุเบอร์โทร"
-                        className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-5 py-3.5 text-sm font-bold text-slate-700 outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
+                        className={form.input}
                       />
                     </div>
                   </div>
                 </div>
 
-                {/* Account Visibility */}
+                {/* Account Visibility (New Toggle Style) */}
                 <div>
-                  <h4 className="mb-4 text-[11px] font-black uppercase tracking-widest text-slate-400">
+                  <h4 className="mb-4 text-[11px] font-black tracking-widest text-slate-400 uppercase">
                     Account Visibility
                   </h4>
-                  <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-6 py-4 dark:border-gray-700 dark:bg-gray-800">
+                  <div
+                    onClick={() => setFormIsActive(!formIsActive)}
+                    className={`flex cursor-pointer items-center justify-between rounded-2xl border px-6 py-4 transition-all ${
+                      formIsActive
+                        ? "border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-900/20"
+                        : "border-slate-200 bg-slate-50 dark:border-gray-700 dark:bg-gray-800"
+                    }`}
+                  >
                     <div>
-                      <p className="text-sm font-bold text-slate-700 dark:text-gray-200">
+                      <p
+                        className={`text-sm font-bold ${formIsActive ? "text-emerald-700" : "text-slate-700 dark:text-gray-200"}`}
+                      >
                         {formIsActive ? "Active" : "Inactive"}
                       </p>
                       <p className="text-xs text-slate-400">
@@ -373,19 +387,19 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
                           : "ผู้ใช้ถูกปิดการใช้งาน"}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setFormIsActive(!formIsActive)}
+                    <div
                       className={`relative h-7 w-12 rounded-full transition-colors ${
-                        formIsActive ? "bg-emerald-500" : "bg-slate-300 dark:bg-gray-600"
+                        formIsActive
+                          ? "bg-emerald-500"
+                          : "bg-slate-300 dark:bg-gray-600"
                       }`}
                     >
                       <span
-                        className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow-md transition-transform ${
-                          formIsActive ? "translate-x-5" : "translate-x-0.5"
+                        className={`absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow-md transition-transform ${
+                          formIsActive ? "translate-x-5" : "translate-x-0"
                         }`}
                       />
-                    </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -393,12 +407,10 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
               /* Password Tab */
               <div className="p-8">
                 <div className="max-w-md space-y-6">
-                  <div className="space-y-2">
-                    <label className="text-[11px] font-black uppercase tracking-widest text-slate-400">
-                      New Password
-                    </label>
+                  <div className={form.field}>
+                    <label className={form.label}>New Password</label>
                     <div className="relative">
-                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
+                      <span className="absolute top-1/2 left-4 -translate-y-1/2 text-slate-400">
                         <LockIcon />
                       </span>
                       <input
@@ -406,23 +418,21 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
                         placeholder="ระบุรหัสผ่านใหม่"
-                        className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-12 text-sm font-bold text-slate-700 outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
+                        className={`${form.input} pr-12 pl-12`}
                       />
                       <button
                         type="button"
                         onClick={() => setShowNewPassword(!showNewPassword)}
-                        className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                        className="absolute top-1/2 right-4 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                       >
                         {showNewPassword ? <EyeCloseIcon /> : <EyeIcon />}
                       </button>
                     </div>
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[11px] font-black uppercase tracking-widest text-slate-400">
-                      Confirm New Password
-                    </label>
+                  <div className={form.field}>
+                    <label className={form.label}>Confirm New Password</label>
                     <div className="relative">
-                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
+                      <span className="absolute top-1/2 left-4 -translate-y-1/2 text-slate-400">
                         <LockIcon />
                       </span>
                       <input
@@ -430,22 +440,26 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder="ยืนยันรหัสผ่านใหม่"
-                        className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-12 text-sm font-bold text-slate-700 outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
+                        className={`${form.input} pr-12 pl-12`}
                       />
                       <button
                         type="button"
-                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                        onClick={() =>
+                          setShowConfirmPassword(!showConfirmPassword)
+                        }
+                        className="absolute top-1/2 right-4 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                       >
                         {showConfirmPassword ? <EyeCloseIcon /> : <EyeIcon />}
                       </button>
                     </div>
                   </div>
-                  {newPassword && confirmPassword && newPassword !== confirmPassword && (
-                    <p className="text-sm font-bold text-red-500">
-                      รหัสผ่านไม่ตรงกัน
-                    </p>
-                  )}
+                  {newPassword &&
+                    confirmPassword &&
+                    newPassword !== confirmPassword && (
+                      <p className="text-sm font-bold text-red-500">
+                        รหัสผ่านไม่ตรงกัน
+                      </p>
+                    )}
                 </div>
               </div>
             )}
@@ -468,16 +482,16 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
               <div className="flex space-x-3">
                 <button
                   onClick={handleDiscardChanges}
-                  className="rounded-xl px-6 py-3 text-sm font-bold text-slate-500 transition-all hover:bg-slate-200 dark:text-gray-400 dark:hover:bg-gray-700"
+                  className={`${btn.base} ${btn.md} ${btn.secondary}`} // ใช้ btn styles
                 >
-                  Discard Changes
+                  Cancel
                 </button>
                 <button
                   onClick={handleSave}
                   disabled={saving}
-                  className="rounded-xl border-b-4 border-[#001d3d] bg-[#003566] px-8 py-3 text-sm font-bold text-white shadow-lg transition-all hover:bg-[#002a52] active:scale-95 disabled:opacity-50"
+                  className={`${btn.base} ${btn.md} ${btn.primary}`} // ใช้ btn styles
                 >
-                  {saving ? "Saving..." : "Save All Changes"}
+                  {saving ? "Saving..." : "Save & Exit"}
                 </button>
               </div>
             </div>

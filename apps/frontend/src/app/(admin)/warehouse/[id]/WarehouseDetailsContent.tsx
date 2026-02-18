@@ -33,16 +33,18 @@ interface WarehouseDetailsContentProps {
 
 // Helper to format date if ID is a date string
 const formatDateTitle = (id: string) => {
-  // ลองเช็คว่าเป็นวันที่หรือไม่
-  const date = new Date(id);
-  if (!isNaN(date.getTime()) && id.includes("-")) {
+  const decodedId = decodeURIComponent(id);
+  // ลองเช็คว่าเป็นวันที่หรือไม่ (YYYY-MM-DD)
+  const date = new Date(decodedId);
+  if (!isNaN(date.getTime()) && decodedId.includes("-")) {
     return date.toLocaleDateString("en-GB", {
       day: "2-digit",
       month: "2-digit",
       year: "numeric",
     });
   }
-  return id; // ถ้าไม่ใช่วันที่ ให้แสดง ID เดิม
+  // ถ้าไม่ใช่ Date string อาจจะเป็น ID หรืออื่นๆ ให้แสดงไปก่อน หรือรอข้อมูลจริง
+  return decodedId; 
 };
 
 export default function WarehouseDetailsContent({
@@ -133,39 +135,36 @@ export default function WarehouseDetailsContent({
   return (
     <div className="space-y-6">
       {/* --- 1. HEADER --- */}
-      <div className="flex flex-col items-start justify-between gap-4 border-b border-gray-200 pb-6 md:flex-row md:items-center dark:border-gray-800">
-        <div className="flex items-center space-x-4">
-          <button
-            onClick={() => router.push("/warehouse")}
-            className="rounded-xl border border-gray-200 bg-white p-3 text-gray-600 shadow-sm transition-all hover:bg-gray-50 active:scale-95 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
-          >
-            <ChevronLeft size={20} />
-          </button>
-          <div>
-            <div className="flex items-center space-x-3">
-              <span className="text-indigo-600 dark:text-indigo-400">
-                <Database size={24} />
-              </span>
-              <h1 className="text-2xl font-black tracking-tight text-slate-800 uppercase dark:text-white">
-                สินค้าส่งเข้าคลังประจำวันที่ :{" "}
-                <span className="text-indigo-600 dark:text-indigo-400">
-                  {formatDateTitle(inboundId)}
-                </span>
-              </h1>
-            </div>
-            {/* <p className="mt-1 text-sm font-bold uppercase tracking-widest text-slate-400">
-                    Daily Warehouse Inbound Transaction Record
-                </p> */}
-          </div>
+      <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
+        {/* Left Side: Title */}
+        <div className="flex items-center space-x-3">
+            <span className="text-indigo-600 dark:text-indigo-400">
+            <Database size={24} />
+            </span>
+            <h1 className="text-2xl font-black tracking-tight text-slate-800 uppercase dark:text-white">
+            สินค้าส่งเข้าคลังประจำวันที่ :{" "}
+            <span className="text-indigo-600 dark:text-indigo-400">
+                {formatDateTitle(inboundId)}
+            </span>
+            </h1>
         </div>
 
-        <button
-          onClick={() => setShowModal(true)}
-          className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
-        >
-          <Plus size={18} />
-          <span>เพิ่มรายการสินค้า</span>
-        </button>
+        {/* Right Side: Buttons */}
+        <div className="flex items-center gap-3">
+             <button
+                onClick={() => router.push("/warehouse")}
+                className={`${btn.base} ${btn.md} ${btn.secondary} uppercase`}
+                >
+                <ChevronLeft size={16} /> <span>Back to list</span>
+            </button>
+            <button
+                onClick={() => setShowModal(true)}
+                className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
+            >
+                <Plus size={18} />
+                <span>เพิ่มรายการสินค้า</span>
+            </button>
+        </div>
       </div>
 
       {/* --- 2. TABLE CONTENT --- */}
@@ -317,7 +316,7 @@ export default function WarehouseDetailsContent({
         className="max-w-5xl" // Modal ขนาดใหญ่
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
+        <div className="flex items-center justify-between border-b border-slate-100 bg-[#004a99] p-6 text-white">
           <div className="flex items-center space-x-3">
             <Plus />
             <h3 className="text-lg font-black tracking-tight uppercase">
@@ -326,7 +325,7 @@ export default function WarehouseDetailsContent({
           </div>
           <button
             onClick={() => setShowModal(false)}
-            className="rounded-full p-2 transition-colors hover:menu-dropdown-badge-active"
+            className="rounded-full p-2 transition-colors hover:bg-white/20"
           >
             <X size={24} />
           </button>
