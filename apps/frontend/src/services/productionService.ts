@@ -13,4 +13,7 @@ export const productionService = {
 
   getOrderById: (id: string) =>
     api.get<ApiResponse<ProductionOrderDetail>>(`/production/orders/${id}`),
+
+  getOrderByJobOrderId: (jobOrderId: string) =>
+    api.get<ApiResponse<ProductionOrderDetail>>(`/production/orders/by-job-order/${jobOrderId}`),
 };

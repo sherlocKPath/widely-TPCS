@@ -33,4 +33,13 @@ public class ProductionController : ControllerBase
             return NotFound(ApiResponse<object>.Fail("ไม่พบข้อมูล Production Order"));
         return Ok(ApiResponse<ProductionOrderDetailDto>.Ok(result));
     }
+
+    [HttpGet("by-job-order/{jobOrderId:guid}")]
+    public async Task<IActionResult> GetByJobOrderId(Guid jobOrderId)
+    {
+        var result = await _productionOrderService.GetByJobOrderIdAsync(jobOrderId);
+        if (result == null)
+            return NotFound(ApiResponse<object>.Fail("ไม่พบข้อมูล Job Order"));
+        return Ok(ApiResponse<ProductionOrderDetailDto>.Ok(result));
+    }
 }

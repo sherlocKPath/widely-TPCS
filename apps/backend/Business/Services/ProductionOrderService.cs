@@ -85,6 +85,7 @@ public class ProductionOrderService : IProductionOrderService
         return new ProductionOrderDetailDto
         {
             Id             = order.Id,
+            JobOrderId     = order.JobOrderId,
             JobNo          = order.JobNo ?? "",
             ProductCode    = order.JobOrder?.ProductCode ?? "",
             ProductName    = order.JobOrder?.ProductName,
@@ -101,6 +102,7 @@ public class ProductionOrderService : IProductionOrderService
             Color          = order.Color,
             FilmCode       = order.FilmCode,
             Remark         = order.Remark,
+            OrderQty       = (int)(order.JobOrder?.OrderQty ?? 0),
             Mode           = "edit",
             Records = order.ProductionRecords
                 .OrderBy(r => r.Seq)
@@ -145,6 +147,120 @@ public class ProductionOrderService : IProductionOrderService
                     IndexNo = h.IndexNo,
                     Height  = h.Height,
                 }).ToList(),
+        };
+    }
+
+    public async Task<ProductionOrderDetailDto?> GetByJobOrderIdAsync(Guid jobOrderId)
+    {
+        // 1. ค้นหา production_order ที่ผูกกับ job_order นี้
+        var existingOrder = await _unitOfWork.Repository<ProductionOrder>().Query()
+            .Include(p => p.JobOrder)
+            .Include(p => p.MachineCodeNavigation)
+            .Include(p => p.ProductionRecords)
+            .Include(p => p.ProductionRollHeights)
+            .FirstOrDefaultAsync(p => p.JobOrderId == jobOrderId);
+
+        // 2. ถ้ามี production_order → mode = "edit"
+        if (existingOrder != null)
+        {
+            return new ProductionOrderDetailDto
+            {
+                Id             = existingOrder.Id,
+                JobOrderId     = existingOrder.JobOrderId,
+                JobNo          = existingOrder.JobNo ?? "",
+                ProductCode    = existingOrder.JobOrder?.ProductCode ?? "",
+                ProductName    = existingOrder.JobOrder?.ProductName,
+                MachineCode    = existingOrder.MachineCode,
+                MachineName    = existingOrder.MachineCodeNavigation.MachineName ?? existingOrder.MachineCode,
+                ProductionDate = existingOrder.ProductionDate,
+                StartTime      = existingOrder.StartTime,
+                EndTime        = existingOrder.EndTime,
+                Shift          = existingOrder.Shift,
+                Width          = existingOrder.Width,
+                Length         = existingOrder.Length,
+                Height         = existingOrder.Height,
+                Thickness      = existingOrder.Thickness,
+                Color          = existingOrder.Color,
+                FilmCode       = existingOrder.FilmCode,
+                Remark         = existingOrder.Remark,
+                OrderQty       = (int)(existingOrder.JobOrder?.OrderQty ?? 0),
+                Mode           = "edit",
+                Records = existingOrder.ProductionRecords
+                    .OrderBy(r => r.Seq)
+                    .Select(r => new ProductionRecordDto
+                    {
+                        Id                 = r.Id,
+                        Seq                = r.Seq,
+                        LotNo              = r.LotNo,
+                        ProductionDate     = r.ProductionDate,
+                        Shift              = r.Shift,
+                        Weight             = r.Weight,
+                        ThicknessBeforeVac = r.ThicknessBeforeVac,
+                        ThicknessAfterVac  = r.ThicknessAfterVac,
+                        QtyA               = r.QtyA,
+                        QtyB               = r.QtyB,
+                        QtyDefect          = r.QtyDefect,
+                        IsDemoldCompleted  = r.IsDemoldCompleted,
+                        IsBoxNoHole        = r.IsBoxNoHole,
+                        IsBoxNotFoldable   = r.IsBoxNotFoldable,
+                        IsBrittle          = r.IsBrittle,
+                        IsSoft             = r.IsSoft,
+                        IsUnevenWidth      = r.IsUnevenWidth,
+                        IsWrinkled         = r.IsWrinkled,
+                        IsFoamStuck        = r.IsFoamStuck,
+                        IsColorDefect      = r.IsColorDefect,
+                        IsFilmNotAdhered   = r.IsFilmNotAdhered,
+                        IsFilmWrinkled     = r.IsFilmWrinkled,
+                        IsFilmMisaligned   = r.IsFilmMisaligned,
+                        IsLidClosable      = r.IsLidClosable,
+                        IsForeignObject    = r.IsForeignObject,
+                        DefectRemark       = r.DefectRemark,
+                        CreatedBy          = r.CreatedBy,
+                        CreatedAt          = r.CreatedAt,
+                        UpdatedBy          = r.UpdatedBy,
+                        UpdatedAt          = r.UpdatedAt,
+                    }).ToList(),
+                RollHeights = existingOrder.ProductionRollHeights
+                    .OrderBy(h => h.IndexNo)
+                    .Select(h => new ProductionRollHeightDto
+                    {
+                        Id      = h.Id,
+                        IndexNo = h.IndexNo,
+                        Height  = h.Height,
+                    }).ToList(),
+            };
+        }
+
+        // 3. ถ้ายังไม่มี production_order → mode = "create" ดึงข้อมูลจาก job_order
+        var jobOrder = await _unitOfWork.Repository<JobOrder>().Query()
+            .FirstOrDefaultAsync(j => j.Id == jobOrderId);
+
+        if (jobOrder == null) return null;
+
+        return new ProductionOrderDetailDto
+        {
+            Id             = Guid.Empty,
+            JobOrderId     = jobOrder.Id,
+            JobNo          = jobOrder.JobNo,
+            ProductCode    = jobOrder.ProductCode,
+            ProductName    = jobOrder.ProductName,
+            MachineCode    = "",
+            MachineName    = "",
+            ProductionDate = DateOnly.FromDateTime(DateTime.Today),
+            StartTime      = new TimeOnly(7, 0),
+            EndTime        = new TimeOnly(19, 0),
+            Shift          = null,
+            Width          = null,
+            Length         = null,
+            Height         = null,
+            Thickness      = null,
+            Color          = null,
+            FilmCode       = null,
+            Remark         = null,
+            OrderQty       = (int)jobOrder.OrderQty,
+            Mode           = "create",
+            Records        = [],
+            RollHeights    = [],
         };
     }
 }

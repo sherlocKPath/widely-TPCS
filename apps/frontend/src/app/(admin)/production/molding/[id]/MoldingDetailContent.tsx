@@ -6,7 +6,6 @@ import {
   ChevronLeft,
   Edit2,
   Plus,
-  Save,
   Settings,
   Clock,
   ClipboardList,
@@ -16,15 +15,17 @@ import {
   ChevronUp,
   Maximize2,
   Edit3,
-  X,
   Package,
 } from "lucide-react";
 import { productionService } from "@/services/productionService";
+import Badge from "@/components/ui/badge/Badge";
 import type {
   ProductionOrderDetail,
   ProductionRecordItem,
   ProductionRollHeightItem,
 } from "@/types/molding";
+import EditCardModal from "./components/EditCardModal";
+import AddRollModal from "./components/AddRollModal";
 
 interface MoldingDetailContentProps {
   id: string;
@@ -55,16 +56,21 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
 
   const [expandedRoll, setExpandedRoll] = useState<string | null>(null);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
+  const [activeModal, setActiveModal] = useState<string | null>(null);
+  const [showAddModal, setShowAddModal] = useState(false);
+
+  const isCreateMode = detail?.mode === "create";
 
   const loadDetail = useCallback(async () => {
     try {
       setIsLoading(true);
       setError(null);
-      const res = await productionService.getOrderById(id);
+      // เรียก API ผ่าน jobOrderId → backend จะตัดสินใจ mode (create/edit) ให้
+      const res = await productionService.getOrderByJobOrderId(id);
       if (res.data.success && res.data.data) {
         setDetail(res.data.data);
       } else {
-        setError("ไม่พบข้อมูล Production Order");
+        setError("ไม่พบข้อมูล Job Order");
       }
     } catch {
       setError("เกิดข้อผิดพลาดในการโหลดข้อมูล");
@@ -160,16 +166,29 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
       {/* --- 1. TOP HEADER BAR --- */}
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white px-8 py-5 shadow-sm">
         <div className="flex items-center space-x-4">
-          <div className="rounded-xl bg-indigo-600 p-2 text-white shadow-lg shadow-indigo-200">
-            <Activity size={20} />
+          <div className={`rounded-xl p-2 text-white shadow-lg ${isCreateMode ? "bg-emerald-600 shadow-emerald-200" : "bg-indigo-600 shadow-indigo-200"}`}>
+            {isCreateMode ? <Plus size={20} /> : <Activity size={20} />}
           </div>
           <div>
-            <h1 className="text-xl font-black uppercase leading-none tracking-tight text-slate-800">
-              Job No :{" "}
-              <span className="text-indigo-700">{detail?.jobNo ?? ""}</span>
-            </h1>
+            <div className="flex items-center space-x-3">
+              <h1 className="text-xl font-black uppercase leading-none tracking-tight text-slate-800">
+                Job No :{" "}
+                <span className={isCreateMode ? "text-emerald-700" : "text-indigo-700"}>
+                  {detail?.jobNo ?? ""}
+                </span>
+              </h1>
+              <Badge
+                variant="light"
+                color={isCreateMode ? "success" : "warning"}
+                size="sm"
+              >
+                {isCreateMode ? "สร้างใหม่" : "แก้ไข"}
+              </Badge>
+            </div>
             <p className="mt-1 text-[10px] font-bold uppercase italic tracking-widest text-slate-400">
-              Forming Production Detailed Record
+              {isCreateMode
+                ? "Create New Production Record"
+                : "Forming Production Detailed Record"}
             </p>
           </div>
         </div>
@@ -189,73 +208,100 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
           <InfoCard
             title="Production Details"
             icon={<ClipboardList size={18} className="text-blue-600" />}
+            onEdit={() => setActiveModal("production details")}
           >
             <DetailRow label="วันที่ผลิต" value={detail?.productionDate ?? "-"} />
             <DetailRow label="รหัสสินค้า" value={detail?.productCode ?? "-"} isStrong />
+            <DetailRow label="ชื่อสินค้า" value={detail?.productName ?? "-"} />
             <DetailRow label="Job No." value={detail?.jobNo ?? "-"} isStrong />
-            <DetailRow
-              label="รหัสเครื่องจักร"
-              value={`${detail?.machineCode ?? "-"} (${detail?.machineName ?? ""})`}
-              color="text-indigo-600"
-              isStrong
-            />
-            <DetailRow label="กะผลิต" value={detail?.shift ? `กะ ${detail.shift}` : "-"} />
-            <DetailRow label="เวลา" value={`${detail?.startTime ?? ""} - ${detail?.endTime ?? ""} น.`} />
+            <DetailRow label="จำนวนสั่งผลิต" value={detail?.orderQty ? `${detail.orderQty.toLocaleString()} ชิ้น` : "-"} isStrong />
+            {!isCreateMode && (
+              <>
+                <DetailRow
+                  label="รหัสเครื่องจักร"
+                  value={`${detail?.machineCode ?? "-"} (${detail?.machineName ?? ""})`}
+                  color="text-indigo-600"
+                  isStrong
+                />
+                <DetailRow label="กะผลิต" value={detail?.shift ? `กะ ${detail.shift}` : "-"} />
+                <DetailRow label="เวลา" value={`${detail?.startTime ?? ""} - ${detail?.endTime ?? ""} น.`} />
+              </>
+            )}
           </InfoCard>
 
           <InfoCard
             title="Quality Standards"
             icon={<Settings size={18} className="text-emerald-600" />}
+            onEdit={() => setActiveModal("quality standards")}
           >
-            <DetailRow label="ขนาด (กxยxส)" value={sizeDisplay} />
-            <DetailRow
-              label="ความหนา"
-              value={detail?.thickness != null ? `${detail.thickness} micron` : "-"}
-              isStrong
-            />
-            <DetailRow label="สีสินค้า" value={detail?.color ?? "-"} />
-            <DetailRow label="รหัสฟิล์ม" value={detail?.filmCode ?? "-"} />
+            {isCreateMode ? (
+              <div className="flex min-h-[120px] items-center justify-center">
+                <p className="text-xs italic text-slate-400">
+                  ยังไม่มีข้อมูล — รอบันทึกการผลิต
+                </p>
+              </div>
+            ) : (
+              <>
+                <DetailRow label="ขนาด (กxยxส)" value={sizeDisplay} />
+                <DetailRow
+                  label="ความหนา"
+                  value={detail?.thickness != null ? `${detail.thickness} micron` : "-"}
+                  isStrong
+                />
+                <DetailRow label="สีสินค้า" value={detail?.color ?? "-"} />
+                <DetailRow label="รหัสฟิล์ม" value={detail?.filmCode ?? "-"} />
+              </>
+            )}
           </InfoCard>
 
           <InfoCard
             title="Production Statistics"
             icon={<Clock size={18} className="text-blue-600" />}
+            onEdit={() => setActiveModal("production statistics")}
           >
-            <div className="space-y-4 pt-1">
-              <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 p-3">
-                <span className="text-[11px] font-bold uppercase tracking-tight text-slate-500">
-                  จำนวนม้วนทั้งหมด
-                </span>
-                <span className="text-sm font-black text-slate-700">
-                  {detail?.records.length ?? 0}{" "}
-                  <span className="text-[10px] font-normal text-slate-400">ม้วน</span>
-                </span>
+            {isCreateMode ? (
+              <div className="flex min-h-[120px] items-center justify-center">
+                <p className="text-xs italic text-slate-400">
+                  ยังไม่มีข้อมูลการผลิต
+                </p>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
-                  <p className="mb-1 text-[9px] font-bold uppercase text-slate-400">ผลผลิต A</p>
-                  <p className="text-sm font-black text-emerald-600">{totals.qtyA.toLocaleString()}</p>
-                </div>
-                <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
-                  <p className="mb-1 text-[9px] font-bold uppercase text-slate-400">ผลผลิต B</p>
-                  <p className="text-sm font-black text-orange-600">{totals.qtyB.toLocaleString()}</p>
-                </div>
-              </div>
-              <div className="flex items-center justify-between rounded-2xl bg-blue-600 p-4 shadow-lg shadow-blue-100">
-                <div>
-                  <p className="text-[10px] font-black uppercase leading-none tracking-widest text-blue-100">
-                    ผลผลิตรวม (A+B+เสีย)
-                  </p>
-                  <p className="mt-1 text-[9px] italic text-blue-200">Total Production Output</p>
-                </div>
-                <div className="text-right">
-                  <span className="text-2xl font-black leading-none text-white">
-                    {totals.total.toLocaleString()}
+            ) : (
+              <div className="space-y-4 pt-1">
+                <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 p-3">
+                  <span className="text-[11px] font-bold uppercase tracking-tight text-slate-500">
+                    จำนวนม้วนทั้งหมด
                   </span>
-                  <p className="mt-1 text-center text-[10px] font-bold uppercase text-blue-100">Pcs</p>
+                  <span className="text-sm font-black text-slate-700">
+                    {detail?.records.length ?? 0}{" "}
+                    <span className="text-[10px] font-normal text-slate-400">ม้วน</span>
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                    <p className="mb-1 text-[9px] font-bold uppercase text-slate-400">ผลผลิต A</p>
+                    <p className="text-sm font-black text-emerald-600">{totals.qtyA.toLocaleString()}</p>
+                  </div>
+                  <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                    <p className="mb-1 text-[9px] font-bold uppercase text-slate-400">ผลผลิต B</p>
+                    <p className="text-sm font-black text-orange-600">{totals.qtyB.toLocaleString()}</p>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between rounded-2xl bg-blue-600 p-4 shadow-lg shadow-blue-100">
+                  <div>
+                    <p className="text-[10px] font-black uppercase leading-none tracking-widest text-blue-100">
+                      ผลผลิตรวม (A+B+เสีย)
+                    </p>
+                    <p className="mt-1 text-[9px] italic text-blue-200">Total Production Output</p>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-2xl font-black leading-none text-white">
+                      {totals.total.toLocaleString()}
+                    </span>
+                    <p className="mt-1 text-center text-[10px] font-bold uppercase text-blue-100">Pcs</p>
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
           </InfoCard>
         </div>
 
@@ -271,6 +317,12 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                 แยกแสดงผลตามล็อตการผลิต (Lot Grouping)
               </p>
             </div>
+            <button
+              onClick={() => setShowAddModal(true)}
+              className="flex items-center space-x-2 rounded-2xl border-b-4 border-blue-900 bg-[#004a99] px-6 py-3 text-xs font-black text-white shadow-xl hover:bg-blue-800"
+            >
+              <Plus size={18} /> <span>เพิ่มข้อมูลม้วนใหม่</span>
+            </button>
           </div>
 
           <div className="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-2xl">
@@ -293,7 +345,9 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                 {groupedRecords.length === 0 ? (
                   <tr>
                     <td colSpan={10} className="px-6 py-12 text-center italic text-slate-400">
-                      ยังไม่มีข้อมูลการผลิต
+                      {isCreateMode
+                        ? "ยังไม่มีข้อมูลการผลิต — กรุณาเพิ่มรายการม้วน"
+                        : "ยังไม่มีข้อมูลการผลิต"}
                     </td>
                   </tr>
                 ) : (
@@ -540,6 +594,22 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
           </div>
         )}
       </main>
+
+      {/* --- Modals (อยู่นอก main เพื่อไม่ให้ถูก sticky header ทับ) --- */}
+      {activeModal && (
+        <EditCardModal
+          activeModal={activeModal}
+          detail={detail}
+          sizeDisplay={sizeDisplay}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+      {showAddModal && (
+        <AddRollModal
+          rollNumber={(detail?.records.length ?? 0) + 1}
+          onClose={() => setShowAddModal(false)}
+        />
+      )}
     </div>
   );
 }

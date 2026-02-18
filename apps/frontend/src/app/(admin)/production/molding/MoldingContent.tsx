@@ -2,21 +2,27 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { productionService } from "@/services/productionService";
+import { jobOrderService } from "@/services/jobOrderService";
 import Badge from "@/components/ui/badge/Badge";
 import { dt } from "@/styles/dataTable";
 import type {
-  ProductionOrderListItem,
-  ProductionOrderFilterParams,
-} from "@/types/molding";
+  JobOrderItem,
+  JobOrderFilterParams,
+} from "@/types/production";
 
 const PAGE_SIZE = 10;
+
+/** สถานะที่แสดงในหน้า Molding */
+const MOLDING_STATUSES = "MAT_ISSUED,IN_PRODUCTION";
+
+const STATUS_COLOR: Record<string, "success" | "warning" | "info" | "error"> = {
+  MAT_ISSUED: "success",
+  IN_PRODUCTION: "warning",
+};
 
 const EMPTY_SEARCH = {
   jobNo: "",
   productCode: "",
-  machineCode: "",
-  shift: "",
   startDate: "",
   endDate: "",
 };
@@ -25,7 +31,7 @@ export default function MoldingContent() {
   const router = useRouter();
 
   // List state
-  const [orders, setOrders] = useState<ProductionOrderListItem[]>([]);
+  const [orders, setOrders] = useState<JobOrderItem[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
@@ -41,15 +47,17 @@ export default function MoldingContent() {
       setIsLoading(true);
       setError(null);
 
-      const params: ProductionOrderFilterParams = { page, pageSize: PAGE_SIZE };
+      const params: JobOrderFilterParams = {
+        page,
+        pageSize: PAGE_SIZE,
+        status: MOLDING_STATUSES,
+      };
       if (filters.jobNo.trim())       params.jobNo = filters.jobNo.trim();
       if (filters.productCode.trim()) params.productCode = filters.productCode.trim();
-      if (filters.machineCode.trim()) params.machineCode = filters.machineCode.trim();
-      if (filters.shift)              params.shift = filters.shift;
       if (filters.startDate)          params.startDate = filters.startDate;
       if (filters.endDate)            params.endDate = filters.endDate;
 
-      const res = await productionService.getOrders(params);
+      const res = await jobOrderService.getJobOrders(params);
       if (res.data.success && res.data.data) {
         const paginated = res.data.data;
         setOrders(paginated.items);
@@ -101,7 +109,7 @@ export default function MoldingContent() {
     fetchList(activeSearch, page);
   };
 
-  const handleEdit = (order: ProductionOrderListItem) => {
+  const handleEdit = (order: JobOrderItem) => {
     router.push(`/production/molding/${order.id}`);
   };
 
@@ -151,9 +159,8 @@ export default function MoldingContent() {
           <form onSubmit={handleSearchSubmit} className={dt.searchForm}>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
               {[
-                { name: "jobNo",       label: "Job No.",        placeholder: "ระบุเลขที่ Job" },
-                { name: "productCode", label: "รหัสสินค้า",     placeholder: "ระบุรหัสสินค้า" },
-                { name: "machineCode", label: "รหัสเครื่องจักร", placeholder: "ระบุเครื่องจักร" },
+                { name: "jobNo",       label: "Job No.",    placeholder: "ระบุเลขที่ Job" },
+                { name: "productCode", label: "รหัสสินค้า", placeholder: "ระบุรหัสสินค้า" },
               ].map((f) => (
                 <div key={f.name} className="space-y-1.5">
                   <label className="text-xs font-bold text-gray-600 dark:text-gray-400">{f.label}</label>
@@ -167,21 +174,12 @@ export default function MoldingContent() {
                   />
                 </div>
               ))}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">กะผลิต</label>
-                <select name="shift" value={tempSearch.shift} onChange={handleInputChange}
-                  className="focus:border-brand-500 w-full cursor-pointer rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800 transition outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white">
-                  <option value="">ทั้งหมด</option>
-                  <option value="A">กะ A</option>
-                  <option value="B">กะ B</option>
-                </select>
-              </div>
               <div className="space-y-1.5 md:col-span-2">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">วันที่ผลิต (จาก – ถึง)</label>
+                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">วันที่สั่งผลิต (จาก - ถึง)</label>
                 <div className="flex items-center gap-2">
                   <input name="startDate" value={tempSearch.startDate} onChange={handleInputChange} type="date"
                     className="focus:border-brand-500 w-full rounded-md border border-gray-300 bg-white px-2 py-2 text-xs outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
-                  <span className="text-xs text-gray-400">–</span>
+                  <span className="text-xs text-gray-400">-</span>
                   <input name="endDate" value={tempSearch.endDate} onChange={handleInputChange} type="date"
                     className="focus:border-brand-500 w-full rounded-md border border-gray-300 bg-white px-2 py-2 text-xs outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
                 </div>
@@ -213,10 +211,10 @@ export default function MoldingContent() {
               <tr>
                 <th className={`${dt.th} w-36`}>Job No.</th>
                 <th className={dt.th}>รหัสสินค้า</th>
-                <th className={dt.th}>เครื่องจักร</th>
-                <th className={`${dt.thCenter} w-32`}>วันที่ผลิต</th>
-                <th className={`${dt.thCenter} w-44`}>เวลาดำเนินการ</th>
-                <th className={`${dt.thCenter} w-24`}>กะผลิต</th>
+                <th className={dt.th}>ชื่อย่อสินค้า</th>
+                <th className={`${dt.thCenter} w-28`}>จำนวน</th>
+                <th className={`${dt.thCenter} w-32`}>วันที่สั่งผลิต</th>
+                <th className={`${dt.thCenter} w-32`}>สถานะ</th>
                 <th className={`${dt.thCenter} w-20`}>Tool</th>
               </tr>
             </thead>
@@ -227,7 +225,7 @@ export default function MoldingContent() {
                 <tr><td colSpan={7} className={dt.empty}><span className="text-error-500">{error}</span></td></tr>
               ) : orders.length > 0 ? (
                 orders.map((order) => (
-                  <tr key={order.id} className={dt.tr}>
+                  <tr key={order.id || order.jobNo} className={dt.tr}>
                     <td className={dt.td}>
                       <span className="font-bold text-brand-600 dark:text-brand-400">{order.jobNo}</span>
                     </td>
@@ -235,35 +233,31 @@ export default function MoldingContent() {
                       <span className="font-semibold text-gray-800 dark:text-white/90">{order.productCode}</span>
                     </td>
                     <td className={dt.td}>
-                      <div className="font-medium text-blue-600 dark:text-blue-400">{order.machineCode}</div>
-                      <div className="text-[11px] italic text-gray-400 dark:text-gray-500">{order.machineName}</div>
+                      <span className="text-sm text-gray-600 dark:text-gray-400">{order.shortCode}</span>
                     </td>
                     <td className={dt.tdCenter}>
-                      <span className="font-bold text-gray-700 dark:text-gray-300">{order.productionDate}</span>
+                      <span className="font-bold text-gray-700 dark:text-gray-300">
+                        {order.quantity.toLocaleString()}
+                      </span>
                     </td>
                     <td className={dt.tdCenter}>
-                      <div className="inline-flex items-center gap-1.5 rounded-md bg-gray-100 px-2 py-1 text-[11px] font-bold text-gray-600 dark:bg-gray-800 dark:text-gray-300">
-                        <svg className="h-3 w-3 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <span>{order.startTime} - {order.endTime} น.</span>
-                      </div>
+                      <span className="font-bold text-gray-700 dark:text-gray-300">
+                        {new Date(order.orderDate).toLocaleDateString("th-TH")}
+                      </span>
                     </td>
                     <td className={dt.tdCenter}>
-                      {order.shift && (
-                        <Badge
-                          variant="light"
-                          color={order.shift === "A" ? "warning" : "info"}
-                          size="sm"
-                        >
-                          กะ {order.shift}
-                        </Badge>
-                      )}
+                      <Badge
+                        variant="light"
+                        color={STATUS_COLOR[order.statusCode] ?? "info"}
+                        size="sm"
+                      >
+                        {order.statusName}
+                      </Badge>
                     </td>
                     <td className={dt.td}>
                       <div className="flex items-center justify-center">
                         <button
-                          title="แก้ไข/ดูรายละเอียดการขึ้นรูป"
+                          title="บันทึกขึ้นรูป"
                           onClick={() => handleEdit(order)}
                           className="flex items-center justify-center rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-600 shadow-sm transition hover:border-blue-600 hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
                         >
@@ -286,7 +280,7 @@ export default function MoldingContent() {
         {totalCount > 0 && (
           <div className={dt.footer}>
             <span className={dt.footerText}>
-              Showing {indexOfFirst + 1}–{indexOfLast} of {totalCount} entries
+              Showing {indexOfFirst + 1}-{indexOfLast} of {totalCount} entries
             </span>
             <div className="flex items-center gap-1">
               <button onClick={() => handlePageChange(Math.max(currentPage - 1, 1))} disabled={currentPage === 1} className={dt.navBtn}>

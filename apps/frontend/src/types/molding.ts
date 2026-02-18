@@ -28,6 +28,7 @@ export interface ProductionOrderFilterParams {
 
 export interface ProductionOrderDetail {
   id: string;
+  jobOrderId: string | null;
   jobNo: string;
   productCode: string;
   productName: string | null;
@@ -44,6 +45,7 @@ export interface ProductionOrderDetail {
   color: string | null;
   filmCode: string | null;
   remark: string | null;
+  orderQty: number;
   mode: string;
   records: ProductionRecordItem[];
   rollHeights: ProductionRollHeightItem[];

@@ -3,6 +3,7 @@ namespace TPCS.Api.DTOs.Production;
 public class ProductionOrderDetailDto
 {
     public Guid Id { get; set; }
+    public Guid? JobOrderId { get; set; }
     public string JobNo { get; set; } = "";
     public string ProductCode { get; set; } = "";
     public string? ProductName { get; set; }
@@ -19,6 +20,7 @@ public class ProductionOrderDetailDto
     public string? Color { get; set; }
     public string? FilmCode { get; set; }
     public string? Remark { get; set; }
+    public int OrderQty { get; set; }
     public string Mode { get; set; } = "edit";
     public List<ProductionRecordDto> Records { get; set; } = [];
     public List<ProductionRollHeightDto> RollHeights { get; set; } = [];
