@@ -265,7 +265,7 @@ const AppSidebar: React.FC = () => {
 
   return (
     <aside
-      className={`fixed mt-16 flex flex-col lg:mt-0 top-0 px-5 left-0 bg-brand-900 text-white h-screen transition-all duration-300 ease-in-out z-50 border-r border-white/10
+      className={`fixed mt-16 flex flex-col lg:mt-0 top-0 left-0 bg-brand-900 text-white h-screen transition-all duration-300 ease-in-out z-50 border-r border-white/10
         ${
           isExpanded || isMobileOpen
             ? "w-[290px]"
@@ -278,24 +278,33 @@ const AppSidebar: React.FC = () => {
       onMouseEnter={() => !isExpanded && setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
+      {/* Logo Section */}
       <div
-        className={`py-8 flex  ${
-          !isExpanded && !isHovered ? "lg:justify-center" : "justify-start"
+        className={`flex flex-col items-center border-b border-white/5 pt-8 pb-6 ${
+          !isExpanded && !isHovered && !isMobileOpen ? "px-4" : "px-6"
         }`}
       >
         <Link href="/">
           {isExpanded || isHovered || isMobileOpen ? (
-            <span className="text-xl font-bold text-white">
-              TPCS
-            </span>
+            <div className="flex w-full cursor-pointer items-center justify-center overflow-hidden rounded-[2rem] border border-white/10 bg-white p-3 shadow-xl transition-transform hover:scale-105 aspect-[2/1]">
+              <img
+                src="https://www.thepvimol.co.th/wp-content/uploads/2025/07/thepvimol-logo.png"
+                alt="Thepvimol Logo"
+                className="h-full w-full object-contain"
+              />
+            </div>
           ) : (
-            <span className="text-xl font-bold text-white">
-              T
-            </span>
+            <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-lg">
+              <img
+                src="/images/logo/logo-icon.svg"
+                alt="Thepvimol"
+                className="h-full w-full object-contain"
+              />
+            </div>
           )}
         </Link>
       </div>
-      <div className="flex flex-col overflow-y-auto duration-300 ease-linear no-scrollbar flex-1">
+      <div className="flex flex-col p-6 overflow-y-auto duration-300 ease-linear no-scrollbar flex-1">
         <nav className="mb-6">
           <div className="flex flex-col gap-4">
             {navItems.length > 0 && (
@@ -338,19 +347,11 @@ const AppSidebar: React.FC = () => {
           </div>
         </nav>
       </div>
-      {appVersion && (
-        <div
-          className={`py-4 border-t border-white/10 text-xs text-slate-400 ${
-            !isExpanded && !isHovered && !isMobileOpen
-              ? "text-center"
-              : "text-start"
-          }`}
-        >
-          {isExpanded || isHovered || isMobileOpen
-            ? `v${appVersion}`
-            : `v${appVersion.split(".")[0]}`}
-        </div>
-      )}
+      <div className="border-t border-white/5 bg-[#00152b] p-6 text-center text-[8px] font-black uppercase tracking-[0.3em] text-slate-500">
+        {isExpanded || isHovered || isMobileOpen
+          ? `Thepvimol Production v${appVersion ?? "1.0"}`
+          : `v${appVersion ?? "1.0"}`}
+      </div>
     </aside>
   );
 };

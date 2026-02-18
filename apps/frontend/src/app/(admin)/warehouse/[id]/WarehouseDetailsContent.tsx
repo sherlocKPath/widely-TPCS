@@ -4,15 +4,14 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import {
   ChevronLeft,
+  ChevronRight,
   Database,
   Plus,
   Edit2,
-  Trash2,
   Save,
   X,
 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
-import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm";
 
@@ -44,7 +43,7 @@ const formatDateTitle = (id: string) => {
     });
   }
   // ถ้าไม่ใช่ Date string อาจจะเป็น ID หรืออื่นๆ ให้แสดงไปก่อน หรือรอข้อมูลจริง
-  return decodedId; 
+  return decodedId;
 };
 
 export default function WarehouseDetailsContent({
@@ -96,22 +95,21 @@ export default function WarehouseDetailsContent({
     fetchData();
   }, [fetchData]);
 
-    // Calculate Grand Totals
+  // Calculate Grand Totals
   const grandTotals = useMemo(() => {
     let totalQty = 0;
     let totalPcs = 0;
 
     details.forEach((row) => {
-        // ใช้ logic เดียวกับใน map ด้านล่าง เพื่อความชัวร์และง่ายต่อการอ่าน
-        const slots = Array.isArray(row.slots) ? row.slots : [];
-        let rowSum = 0;
-        
-        for (const slotVal of slots) {
-            rowSum += Number(slotVal || 0); // แปลงเป็น Number เสมอกันเหนียว
-        }
+      const slots = Array.isArray(row.slots) ? row.slots : [];
+      let rowSum = 0;
 
-        totalQty += rowSum;
-        totalPcs += rowSum * Number(row.qtyPerBox || 0);
+      for (const slotVal of slots) {
+        rowSum += Number(slotVal || 0);
+      }
+
+      totalQty += rowSum;
+      totalPcs += rowSum * Number(row.qtyPerBox || 0);
     });
 
     return { qty: totalQty, pcs: totalPcs };
@@ -119,10 +117,8 @@ export default function WarehouseDetailsContent({
 
   // Handle Save New Item (Mock)
   const handleSave = () => {
-    // Add logic to save to API here
     console.log("Saving:", newDetail);
     setShowModal(false);
-    // fetchData(); // Refresh data
   };
 
   // Handle Input Change for Modal
@@ -135,147 +131,151 @@ export default function WarehouseDetailsContent({
   return (
     <div className="space-y-6">
       {/* --- 1. HEADER --- */}
-      <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
-        {/* Left Side: Title */}
-        <div className="flex items-center space-x-3">
-            <span className="text-indigo-600 dark:text-indigo-400">
-            <Database size={24} />
-            </span>
-            <h1 className="text-2xl font-black tracking-tight text-slate-800 uppercase dark:text-white">
-            สินค้าส่งเข้าคลังประจำวันที่ :{" "}
-            <span className="text-indigo-600 dark:text-indigo-400">
-                {formatDateTitle(inboundId)}
-            </span>
-            </h1>
-        </div>
+      <div className="sticky top-0 z-30 border-b border-slate-200 bg-white px-8 py-5 shadow-sm dark:bg-slate-900">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-4">
+            <div className="rounded-xl bg-indigo-600 p-2 text-white shadow-lg shadow-indigo-200">
+              <Database size={20} />
+            </div>
+            <div>
+              <h1 className="text-xl font-black leading-none tracking-tight text-slate-800 uppercase dark:text-white">
+                สินค้าส่งเข้าคลังประจำวันที่ :{" "}
+                <span className="text-indigo-700">
+                  {formatDateTitle(inboundId)}
+                </span>
+              </h1>
+              <p className="mt-1 text-[10px] font-bold italic tracking-widest text-slate-400">
+                Daily Warehouse Inbound Transaction Record
+              </p>
+            </div>
+          </div>
 
-        {/* Right Side: Buttons */}
-        <div className="flex items-center gap-3">
-             <button
-                onClick={() => router.push("/warehouse")}
-                className={`${btn.base} ${btn.md} ${btn.secondary} uppercase`}
-                >
-                <ChevronLeft size={16} /> <span>Back to list</span>
-            </button>
-            <button
-                onClick={() => setShowModal(true)}
-                className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
-            >
-                <Plus size={18} />
-                <span>เพิ่มรายการสินค้า</span>
-            </button>
+          <button
+            onClick={() => router.push("/warehouse")}
+            className="flex items-center space-x-2 rounded-xl border border-slate-200 bg-white px-6 py-2 text-[11px] font-bold tracking-widest text-slate-600 shadow-sm uppercase hover:bg-slate-50 active:scale-95"
+          >
+            <ChevronLeft size={16} />
+            <span>Back To List</span>
+          </button>
         </div>
       </div>
 
+      {/* Right Side: Buttons */}
+      <div className="flex justify-end">
+        <button
+          onClick={() => setShowModal(true)}
+          className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
+        >
+          <Plus size={18} />
+          <span>เพิ่มรายการสินค้า</span>
+        </button>
+      </div>
+
       {/* --- 2. TABLE CONTENT --- */}
-      <div className={dt.wrapper}>
-        <div className={dt.scrollArea}>
-          <table className={dt.table}>
-            <thead className={dt.thead}>
-              <tr>
-                <th className={`${dt.thCenter} w-16`}>ลำดับ</th>
-                <th className={`${dt.th} w-48`}>รหัสสินค้า</th>
-                <th className={`${dt.thCenter} w-28`}>Job No.</th>
-                <th className={`${dt.thCenter} w-20`}>Location</th>
+      <div className="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-2xl">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-300 border-collapse text-left">
+            <thead className="border-b border-slate-300 bg-[#f1f3f5] font-bold">
+              <tr className="divide-x divide-slate-200 text-slate-600">
+                <th className="w-16 px-3 py-4 text-center text-[10px] uppercase">
+                  ลำดับที่
+                </th>
+                <th className="w-48 px-4 py-4 text-[10px] uppercase">
+                  รหัสสินค้า
+                </th>
+                <th className="w-28 px-4 py-4 text-center text-[10px]">
+                  Job No.
+                </th>
+                <th className="w-20 px-4 py-4 text-center text-[10px] uppercase">
+                  ที่จัดเก็บ
+                </th>
                 {Array.from({ length: 17 }, (_, i) => (
                   <th
                     key={i}
-                    className="w-10 border-l border-dashed border-gray-200 px-1 py-3 text-center text-[10px] font-bold text-gray-400 dark:border-gray-800"
+                    className="w-10 p-1 text-center text-[9px] uppercase"
                   >
                     {i + 1}
                   </th>
                 ))}
-                <th className={`${dt.thCenter} w-24 text-indigo-600`}>
-                  รวม (กล่อง)
+                <th className="w-24 px-4 py-4 text-center text-[10px] uppercase">
+                  รวมยอด
                 </th>
-                <th className={`${dt.thCenter} w-16`}>เศษ</th>
-                <th className={`${dt.thCenter} w-24`}>ชิ้น/กล่อง</th>
-                <th
-                  className={`${dt.thCenter} w-32 bg-blue-50/50 text-blue-700 dark:bg-blue-900/10 dark:text-blue-400`}
-                >
-                  รวม (ชิ้น)
+                <th className="w-16 px-4 py-4 text-center text-[10px] uppercase">
+                  เศษ
                 </th>
-                <th className={`${dt.thCenter} w-20`}>Tool</th>
+                <th className="w-24 px-4 py-4 text-center text-[10px] uppercase">
+                  ชิ้น/กล่อง
+                </th>
+                <th className="w-32 border-l-2 border-blue-200 bg-blue-50/30 px-4 py-4 text-center text-[10px] font-black text-blue-800 uppercase">
+                  จำนวนชิ้น
+                </th>
+                <th className="w-20 px-4 py-4 text-center text-[10px]">
+                  Tool
+                </th>
               </tr>
             </thead>
-            <tbody className={dt.tbody}>
+            <tbody className="divide-y divide-slate-200 text-sm font-bold">
               {loading ? (
                 <tr>
-                  <td colSpan={26} className={dt.empty}>
+                  <td colSpan={26} className="py-12 text-center text-slate-400">
                     Loading...
                   </td>
                 </tr>
               ) : details.length === 0 ? (
                 <tr>
-                  <td colSpan={26} className={dt.empty}>
+                  <td colSpan={26} className="py-12 text-center text-slate-400">
                     No records found.
                   </td>
                 </tr>
               ) : (
                 details.map((row, idx) => {
-                  // แก้ไขตรงนี้: ใช้ Array.from(length: 17) แทน row.slots.map เพื่อความปลอดภัย
                   const slots = row.slots || [];
                   const rowSum: number = slots.reduce((a, b) => (a ?? 0) + (Number(b) || 0), 0) as number;
                   const rowTotalPcs = rowSum * (row.qtyPerBox || 0);
                   return (
-                    <tr key={row.id} className={dt.tr}>
-                      <td className={`${dt.tdCenter} text-gray-400`}>
+                    <tr
+                      key={row.id}
+                      className="divide-x divide-slate-100 transition-colors hover:bg-blue-50/20"
+                    >
+                      <td className="px-3 py-4 text-center font-medium text-slate-400">
                         #{idx + 1}
                       </td>
-                      <td className={`${dt.td} font-bold text-slate-700`}>
+                      <td className="px-4 py-4 text-slate-700">
                         {row.productCode}
                       </td>
-                      <td
-                        className={`${dt.tdCenter} font-medium text-blue-600`}
-                      >
+                      <td className="px-4 py-4 text-center text-blue-700">
                         {row.jobNo}
                       </td>
-                      <td className={`${dt.tdCenter} text-slate-500`}>
+                      <td className="px-4 py-4 text-center text-slate-500">
                         {row.location}
                       </td>
-                      {/* แก้ไขตรงนี้: ใช้ Array.from(length: 17) แทน row.slots.map เพื่อความปลอดภัย */}
                       {Array.from({ length: 17 }).map((_, i) => {
                         const val = row.slots?.[i];
                         return (
                           <td
                             key={i}
-                            className="border-l border-dashed border-gray-100 px-1 py-4 text-center text-xs font-bold text-slate-700 dark:border-gray-800 dark:text-gray-300"
+                            className={`p-1 text-center text-xs ${val ? "text-slate-800" : "text-slate-300"}`}
                           >
-                            {val || (
-                              <span className="text-gray-200 dark:text-gray-800">
-                                -
-                              </span>
-                            )}
+                            {val || "-"}
                           </td>
                         );
                       })}
-                      <td
-                        className={`${dt.tdCenter} bg-indigo-50/30 font-black text-indigo-600 dark:bg-indigo-900/10`}
-                      >
+                      <td className="bg-indigo-50/30 px-4 py-4 text-center font-black text-indigo-700">
                         {rowSum}
                       </td>
-                      <td className={`${dt.tdCenter} text-gray-400`}>-</td>
-                      <td className={`${dt.tdCenter} text-slate-600`}>
+                      <td className="px-4 py-4 text-center text-slate-400">
+                        -
+                      </td>
+                      <td className="px-4 py-4 text-center text-slate-600">
                         {row.qtyPerBox}
                       </td>
-                      <td
-                        className={`${dt.tdCenter} bg-blue-50/50 font-black text-blue-700 dark:bg-blue-900/20`}
-                      >
+                      <td className="border-l-2 border-blue-100 bg-blue-50/50 px-4 py-4 text-center font-black text-blue-800">
                         {rowTotalPcs.toLocaleString()}
                       </td>
-                      <td className={dt.tdCenter}>
-                        <div className="flex justify-center space-x-1">
-                          <button
-                            className={`${btn.icon} text-slate-400 hover:text-blue-600`}
-                          >
-                            <Edit2 size={14} />
-                          </button>
-                          <button
-                            className={`${btn.icon} text-slate-400 hover:text-red-600`}
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
+                      <td className="px-4 py-4 text-center">
+                        <button className="p-2 text-slate-400 transition-colors active:scale-90 hover:text-blue-600">
+                          <Edit2 size={14} />
+                        </button>
                       </td>
                     </tr>
                   );
@@ -284,23 +284,24 @@ export default function WarehouseDetailsContent({
             </tbody>
             {/* Table Footer (Grand Total) */}
             {!loading && details.length > 0 && (
-              <tfoot className="border-t-2 border-gray-200 bg-gray-50 font-bold dark:border-gray-700 dark:bg-gray-800">
-                <tr>
+              <tfoot className="border-t-2 border-slate-300 bg-slate-50 font-black dark:border-gray-700 dark:bg-gray-800">
+                <tr className="divide-x divide-slate-200">
                   <td
                     colSpan={4}
-                    className="px-6 py-4 text-right text-xs tracking-widest text-slate-500 uppercase dark:text-slate-400"
+                    className="px-8 py-5 text-right text-[11px] tracking-widest text-slate-500 uppercase dark:text-slate-400"
                   >
-                    รวมทั้งหมด (Grand Total)
+                    รวมทั้งหมดประจำวัน
                   </td>
-                  <td colSpan={17}></td>
-                  <td className="px-2 py-4 text-center text-base font-black text-indigo-700 dark:text-indigo-400">
+                  <td colSpan={17} className="bg-slate-100/50"></td>
+                  <td className="px-4 py-5 text-center text-base text-indigo-700">
                     {grandTotals.qty.toLocaleString()}
                   </td>
-                  <td colSpan={2}></td>
-                  <td className="bg-blue-100/50 px-2 py-4 text-center text-lg font-black text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
+                  <td className="bg-slate-50"></td>
+                  <td className="bg-slate-50"></td>
+                  <td className="bg-blue-100/50 px-4 py-5 text-center text-lg text-blue-900 dark:bg-blue-900/30 dark:text-blue-300">
                     {grandTotals.pcs.toLocaleString()}
                   </td>
-                  <td></td>
+                  <td className="bg-slate-50"></td>
                 </tr>
               </tfoot>
             )}
@@ -308,18 +309,36 @@ export default function WarehouseDetailsContent({
         </div>
       </div>
 
-      {/* --- 3. MODAL (ADD NEW ITEM) --- */}
+      {/* --- 3. PAGINATION --- */}
+      <div className="mt-6 flex items-center justify-between px-4 font-bold">
+        <p className="text-[10px] font-black tracking-widest text-slate-400 uppercase">
+          Total {details.length} Products Entry
+        </p>
+        <div className="flex space-x-1">
+          <button className="rounded-lg border border-slate-200 bg-white p-2 disabled:opacity-30">
+            <ChevronLeft size={16} />
+          </button>
+          <button className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#004a99] text-xs font-black text-white shadow-lg">
+            1
+          </button>
+          <button className="rounded-lg border border-slate-200 bg-white p-2 disabled:opacity-30">
+            <ChevronRight size={16} />
+          </button>
+        </div>
+      </div>
+
+      {/* --- 4. MODAL (ADD NEW ITEM) --- */}
       <Modal
         isOpen={showModal}
         onClose={() => setShowModal(false)}
         showCloseButton={false}
-        className="max-w-5xl" // Modal ขนาดใหญ่
+        className="max-w-4xl"
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 bg-[#004a99] p-6 text-white">
+        <div className="flex items-center justify-between bg-[#004a99] p-6 text-white">
           <div className="flex items-center space-x-3">
-            <Plus />
-            <h3 className="text-lg font-black tracking-tight uppercase">
+            <Plus className="rounded-lg bg-white/20 p-1.5" />
+            <h3 className="font-black tracking-tight uppercase">
               เพิ่มรายการสินค้าส่งเข้าคลัง
             </h3>
           </div>
@@ -332,9 +351,9 @@ export default function WarehouseDetailsContent({
         </div>
 
         {/* Modal Body */}
-        <div className="grid max-h-[80vh] grid-cols-1 gap-8 overflow-y-auto p-8 lg:grid-cols-12">
+        <div className="grid max-h-[70vh] grid-cols-1 gap-8 overflow-y-auto p-10 md:grid-cols-2">
           {/* Left Column: Info */}
-          <div className="space-y-5 border-r border-gray-100 pr-0 lg:col-span-4 lg:pr-8">
+          <div className="space-y-5">
             <div className={form.field}>
               <label className={form.label}>รหัสสินค้า</label>
               <input
@@ -346,20 +365,20 @@ export default function WarehouseDetailsContent({
                 }
               />
             </div>
-            <div className={form.field}>
-              <label className={form.label}>Job No.</label>
-              <input
-                className={form.input}
-                placeholder="104/0868"
-                value={newDetail.jobNo}
-                onChange={(e) =>
-                  setNewDetail({ ...newDetail, jobNo: e.target.value })
-                }
-              />
-            </div>
             <div className="grid grid-cols-2 gap-4">
               <div className={form.field}>
-                <label className={form.label}>Location</label>
+                <label className={form.label}>Job No.</label>
+                <input
+                  className={form.input}
+                  placeholder="104/0868"
+                  value={newDetail.jobNo}
+                  onChange={(e) =>
+                    setNewDetail({ ...newDetail, jobNo: e.target.value })
+                  }
+                />
+              </div>
+              <div className={form.field}>
+                <label className={form.label}>ที่จัดเก็บ</label>
                 <input
                   className={`${form.input} text-center`}
                   placeholder="A"
@@ -369,38 +388,38 @@ export default function WarehouseDetailsContent({
                   }
                 />
               </div>
-              <div className={form.field}>
-                <label className={form.label}>Qty/Box</label>
-                <input
-                  type="number"
-                  className={`${form.input} text-center`}
-                  placeholder="140"
-                  value={newDetail.qtyPerBox || ""}
-                  onChange={(e) =>
-                    setNewDetail({
-                      ...newDetail,
-                      qtyPerBox: Number(e.target.value),
-                    })
-                  }
-                />
-              </div>
+            </div>
+            <div className={form.field}>
+              <label className={form.label}>จำนวนชิ้นต่อกล่อง</label>
+              <input
+                type="number"
+                className={form.input}
+                placeholder="140"
+                value={newDetail.qtyPerBox || ""}
+                onChange={(e) =>
+                  setNewDetail({
+                    ...newDetail,
+                    qtyPerBox: Number(e.target.value),
+                  })
+                }
+              />
             </div>
           </div>
 
           {/* Right Column: Slots 1-17 */}
-          <div className="lg:col-span-8">
-            <h4 className="mb-4 border-b pb-2 text-xs font-black tracking-widest text-slate-400 uppercase">
-              ข้อมูลรายช่อง (Slots 1-17)
+          <div className="space-y-4">
+            <h4 className="border-b pb-2 text-[10px] font-black tracking-widest text-slate-400 uppercase">
+              ข้อมูลรายช่อง (1-17)
             </h4>
-            <div className="grid grid-cols-4 gap-3 sm:grid-cols-6">
+            <div className="grid grid-cols-4 gap-3 lg:grid-cols-6">
               {Array.from({ length: 17 }, (_, i) => (
                 <div key={i} className="space-y-1">
-                  <label className="block text-center text-[10px] font-bold text-slate-400 uppercase">
-                    Slot {i + 1}
+                  <label className="ml-1 block text-[9px] font-black text-slate-300 uppercase">
+                    ช่อง {i + 1}
                   </label>
                   <input
                     type="number"
-                    className={`${form.input} px-1 py-2 text-center text-sm`}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2 text-center text-xs font-bold outline-none focus:ring-2 focus:ring-blue-500"
                     placeholder="-"
                     value={newDetail.slots?.[i] ?? ""}
                     onChange={(e) => handleSlotChange(i, e.target.value)}
@@ -412,19 +431,19 @@ export default function WarehouseDetailsContent({
         </div>
 
         {/* Modal Footer */}
-        <div className="flex justify-end space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
+        <div className="flex justify-end space-x-4 border-t bg-slate-50 p-8 dark:bg-gray-800">
           <button
             onClick={() => setShowModal(false)}
-            className={`${btn.base} ${btn.md} ${btn.secondary} tracking-widest uppercase`}
+            className="px-8 py-3 font-black tracking-widest text-slate-400 uppercase transition-colors hover:text-slate-600"
           >
             ยกเลิก
           </button>
           <button
             onClick={handleSave}
-            className={`${btn.base} ${btn.md} ${btn.primary} px-8 uppercase`}
+            className="flex items-center space-x-2 rounded-2xl border-b-4 border-blue-900 bg-[#004a99] px-10 py-3 font-black text-white shadow-xl active:scale-95"
           >
             <Save size={18} />
-            <span>บันทึกข้อมูล</span>
+            <span>ยืนยันบันทึกข้อมูล</span>
           </button>
         </div>
       </Modal>
