@@ -118,6 +118,9 @@ const AppSidebar: React.FC = () => {
                   : "lg:justify-start"
               }`}
             >
+              {openSubmenu?.type === menuType && openSubmenu?.index === index && (
+                <span className="absolute left-0 h-6 w-1.5 rounded-r-full bg-yellow-400 shadow-[0_0_10px_#facc15]" />
+              )}
               <span
                 className={` ${
                   openSubmenu?.type === menuType && openSubmenu?.index === index
@@ -149,6 +152,9 @@ const AppSidebar: React.FC = () => {
                   isActive(nav.path) ? "menu-item-active" : "menu-item-inactive"
                 }`}
               >
+                {isActive(nav.path) && (
+                  <span className="absolute left-0 h-6 w-1.5 rounded-r-full bg-yellow-400 shadow-[0_0_10px_#facc15]" />
+                )}
                 <span
                   className={`${
                     isActive(nav.path)
@@ -188,6 +194,9 @@ const AppSidebar: React.FC = () => {
                           : "menu-dropdown-item-inactive"
                       }`}
                     >
+                      {isActive(subItem.path) && (
+                        <span className="absolute left-0 ml-1 h-4 w-1 rounded-full bg-yellow-400" />
+                      )}
                       {subItem.name}
                     </Link>
                   </li>

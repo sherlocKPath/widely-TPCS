@@ -197,7 +197,7 @@
 }
 
 @utility menu-item-active {
-  @apply bg-gradient-to-r from-brand-500 to-brand-700 text-white shadow-lg;
+  @apply bg-gradient-to-r from-[#004a99] to-[#003366] text-white shadow-lg;
 }
 
 @utility menu-item-inactive {

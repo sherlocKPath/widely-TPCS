@@ -155,7 +155,7 @@ export default function WarehouseContent() {
   const indexOfLast = Math.min(indexOfFirst + PAGE_SIZE, totalCount);
 
   return (
-    <div className="space-y-4 p-4 md:p-6 ">
+    <div className="space-y-4 p-6 md:p-6 ">
       {/* 1. Header Section */}
       <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
         <div className="flex items-center space-x-3">
