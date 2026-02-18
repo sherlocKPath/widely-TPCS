@@ -45,8 +45,8 @@ const formatDateTitle = (id: string) => {
       });
     }
   }
-  // ถ้าไม่ใช่ Date string อาจจะเป็น ID หรืออื่นๆ ให้แสดงไปก่อน หรือรอข้อมูลจริง
-  return decodedId;
+  // ถ้าไม่ใช่ format YYYY-MM-DD ให้แสดง Invalid Date
+  return "INVALID DATE";
 };
 
 export default function WarehouseDetailsContent({
@@ -134,8 +134,8 @@ export default function WarehouseDetailsContent({
   return (
     <div className="space-y-6">
       {/* --- 1. HEADER --- */}
-      <div className="sticky top-0 z-30 border-b border-slate-200 bg-white px-8 py-5 shadow-sm dark:bg-slate-900 -mx-4 md:-mx-6">
-        <div className="flex items-center justify-between">
+      <div className="p-4 md:p-6 sticky top-0 z-30 border-b border-slate-200 bg-white py-5 shadow-sm dark:bg-slate-900 -mx-4 md:-mx-6">
+        <div className="flex items-center justify-between px-10">
           <div className="flex items-center space-x-4">
             <div className="rounded-xl bg-indigo-600 p-2 text-white shadow-lg shadow-indigo-200">
               <Database size={20} />
