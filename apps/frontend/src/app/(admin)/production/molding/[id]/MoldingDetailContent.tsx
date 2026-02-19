@@ -162,9 +162,9 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
   }
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] pb-20 font-sans text-slate-800">
-      {/* --- 1. TOP HEADER BAR --- */}
-      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white px-8 py-5 shadow-sm">
+    <div className="flex h-[calc(100vh-65px)] flex-col overflow-hidden bg-[#f8fafc] font-sans text-slate-800">
+      {/* --- 1. TOP HEADER BAR (sticky within this container) --- */}
+      <div className="sticky top-0 z-30 flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-8 py-5 shadow-sm">
         <div className="flex items-center space-x-4">
           <div className={`rounded-xl p-2 text-white shadow-lg ${isCreateMode ? "bg-emerald-600 shadow-emerald-200" : "bg-indigo-600 shadow-indigo-200"}`}>
             {isCreateMode ? <Plus size={20} /> : <Activity size={20} />}
@@ -202,7 +202,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
         </div>
       </div>
 
-      <main className="mx-auto max-w-7xl p-6 lg:p-8">
+      <main className="mx-auto max-w-7xl flex-1 overflow-y-auto no-scrollbar p-6 pb-20 lg:p-8 lg:pb-20">
         {/* --- 2. SUMMARY CARDS --- */}
         <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-3">
           <InfoCard

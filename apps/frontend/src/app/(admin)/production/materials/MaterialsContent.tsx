@@ -2,21 +2,25 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { jobOrderService } from "@/services/jobOrderService";
+import { materialService } from "@/services/materialService";
 import { masterService } from "@/services/masterService";
+import { jobOrderService } from "@/services/jobOrderService";
 import Badge from "@/components/ui/badge/Badge";
 import { dt } from "@/styles/dataTable";
 import type { JobStatusOption } from "@/types/master";
-import type { JobOrderItem, JobOrderFilterParams } from "@/types/production";
-import { ClipboardList } from "lucide-react";
+import type {
+  MaterialRequisitionGroupDto,
+  MaterialFilterParams,
+} from "@/types/production";
+import { ChevronDown, ChevronUp, ClipboardList } from "lucide-react";
 
 const PAGE_SIZE = 10;
-
-const DEFAULT_STATUS = "PENDING_MAT,MAT_ISSUED";
 
 const EMPTY_SEARCH = {
   jobNo: "",
   productCode: "",
+  matId: "",
+  lotNo: "",
   startDate: "",
   endDate: "",
   status: "",
@@ -28,13 +32,13 @@ const STATUS_BADGE: Record<
 > = {
   PENDING_MAT: { color: "warning" },
   MAT_ISSUED: { color: "info" },
-  IN_PRODUCTION: { color: "success" },
-  COMPLETED: { color: "error" },
 };
 const DEFAULT_STATUS_BADGE = { color: "light" as const };
 
-function formatDate(isoDate: string): string {
-  const date = new Date(isoDate);
+function formatDate(value: string | null | undefined): string {
+  if (!value) return "-";
+  const date = new Date(value);
+  if (isNaN(date.getTime())) return "-";
   const dd = String(date.getDate()).padStart(2, "0");
   const mm = String(date.getMonth() + 1).padStart(2, "0");
   const yyyy = date.getFullYear();
@@ -45,11 +49,14 @@ export default function MaterialsContent() {
   const router = useRouter();
 
   // List state
-  const [jobs, setJobs] = useState<JobOrderItem[]>([]);
+  const [groups, setGroups] = useState<MaterialRequisitionGroupDto[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Expand/Collapse
+  const [expandedJobs, setExpandedJobs] = useState<Record<string, boolean>>({});
 
   const [jobStatuses, setJobStatuses] = useState<JobStatusOption[]>([]);
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
@@ -57,35 +64,43 @@ export default function MaterialsContent() {
   const [activeSearch, setActiveSearch] = useState(EMPTY_SEARCH);
   const [currentPage, setCurrentPage] = useState(1);
 
+  const toggleExpand = (jobOrderId: string) => {
+    setExpandedJobs((prev) => ({
+      ...prev,
+      [jobOrderId]: !prev[jobOrderId],
+    }));
+  };
+
   const fetchList = useCallback(
     async (filters: typeof EMPTY_SEARCH, page: number) => {
       try {
         setIsLoading(true);
         setError(null);
 
-        const params: JobOrderFilterParams = { page, pageSize: PAGE_SIZE };
+        const params: MaterialFilterParams = { page, pageSize: PAGE_SIZE };
         if (filters.jobNo.trim()) params.jobNo = filters.jobNo.trim();
         if (filters.productCode.trim())
           params.productCode = filters.productCode.trim();
+        if (filters.matId.trim()) params.matId = filters.matId.trim();
+        if (filters.lotNo.trim()) params.lotNo = filters.lotNo.trim();
         if (filters.startDate) params.startDate = filters.startDate;
         if (filters.endDate) params.endDate = filters.endDate;
-        // ถ้าเลือกสถานะเฉพาะ ใช้ค่านั้น ไม่งั้นใช้ default PENDING_MAT,MAT_ISSUED
-        params.status = filters.status || DEFAULT_STATUS;
+        if (filters.status) params.status = filters.status;
 
-        const res = await jobOrderService.getJobOrders(params);
+        const res = await materialService.getList(params);
         if (res.data.success && res.data.data) {
           const paginated = res.data.data;
-          setJobs(paginated.items);
+          setGroups(paginated.items);
           setTotalCount(paginated.totalCount);
           setTotalPages(paginated.totalPages);
         } else {
-          setJobs([]);
+          setGroups([]);
           setTotalCount(0);
           setTotalPages(1);
         }
       } catch {
         setError("เกิดข้อผิดพลาดในการโหลดข้อมูล");
-        setJobs([]);
+        setGroups([]);
         setTotalCount(0);
         setTotalPages(1);
       } finally {
@@ -153,16 +168,8 @@ export default function MaterialsContent() {
     fetchList(activeSearch, page);
   };
 
-  const indexOfFirst = (currentPage - 1) * PAGE_SIZE;
-  const indexOfLast = Math.min(indexOfFirst + PAGE_SIZE, totalCount);
-
-  // กรองเฉพาะ PENDING_MAT และ MAT_ISSUED สำหรับ dropdown สถานะ
-  const filteredStatuses = jobStatuses.filter(
-    (s) => s.statusCode === "PENDING_MAT" || s.statusCode === "MAT_ISSUED",
-  );
-
   return (
-    <div className="space-y-4 p-4 md:p-6 ">
+    <div className="space-y-4 p-4 md:p-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-3">
@@ -234,7 +241,8 @@ export default function MaterialsContent() {
 
         {isSearchExpanded && (
           <form onSubmit={handleSearchSubmit} className={dt.searchForm}>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {/* Job No. */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
                   Job No.
@@ -248,6 +256,7 @@ export default function MaterialsContent() {
                   className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800 transition outline-none focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
               </div>
+              {/* รหัสสินค้า */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
                   รหัสสินค้า
@@ -261,9 +270,38 @@ export default function MaterialsContent() {
                   className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800 transition outline-none focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
               </div>
+              {/* รหัสวัตถุดิบ */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
-                  วันที่สั่งผลิต (จาก – ถึง)
+                  รหัสวัตถุดิบ
+                </label>
+                <input
+                  name="matId"
+                  value={tempSearch.matId}
+                  onChange={handleInputChange}
+                  type="text"
+                  placeholder="ระบุรหัสวัตถุดิบ"
+                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800 transition outline-none focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                />
+              </div>
+              {/* Lot No. */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
+                  Lot No.
+                </label>
+                <input
+                  name="lotNo"
+                  value={tempSearch.lotNo}
+                  onChange={handleInputChange}
+                  type="text"
+                  placeholder="ระบุหมายเลข Lot"
+                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800 transition outline-none focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                />
+              </div>
+              {/* วันที่ผลิตวัตถุดิบ (จาก – ถึง) */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
+                  วันที่ผลิตวัตถุดิบ (จาก – ถึง)
                 </label>
                 <div className="flex items-center gap-2">
                   <input
@@ -283,6 +321,7 @@ export default function MaterialsContent() {
                   />
                 </div>
               </div>
+              {/* สถานะ */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
                   สถานะ
@@ -294,11 +333,17 @@ export default function MaterialsContent() {
                   className="focus:border-brand-500 w-full cursor-pointer rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800 transition outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 >
                   <option value="">ทั้งหมด</option>
-                  {filteredStatuses.map((s) => (
-                    <option key={s.statusCode} value={s.statusCode}>
-                      {s.statusName}
-                    </option>
-                  ))}
+                  {jobStatuses
+                    .filter(
+                      (s) =>
+                        s.statusCode === "PENDING_MAT" ||
+                        s.statusCode === "MAT_ISSUED",
+                    )
+                    .map((s) => (
+                      <option key={s.statusCode} value={s.statusCode}>
+                        {s.statusName}
+                      </option>
+                    ))}
                 </select>
               </div>
             </div>
@@ -351,117 +396,221 @@ export default function MaterialsContent() {
           <table className={dt.table}>
             <thead className={dt.thead}>
               <tr>
-                <th className={`${dt.thCenter} w-36`}>Job No.</th>
-                <th className={dt.th}>รายละเอียดสินค้า</th>
-                <th className={`${dt.th} w-40`}>จำนวนสั่งผลิต</th>
-                <th className={`${dt.th} w-40`}>วันที่สั่งผลิต</th>
-                <th className={`${dt.thCenter} w-36`}>สถานะ</th>
-                <th className={`${dt.thCenter} w-20`}>Tool</th>
+                <th className={`${dt.thCenter} w-12`}></th>
+                <th className={dt.th}>Job No.</th>
+                <th className={dt.thCenter}>ผลิตสินค้า</th>
+                <th className={`${dt.thCenter} w-32`}>รายการเบิก</th>
+                <th className={`${dt.thCenter} w-32`}>เบิกรวม (ม้วน)</th>
+                <th className={dt.thCenter}>สถานะ</th>
+                <th className={`${dt.thCenter} w-24`}>Tool</th>
               </tr>
             </thead>
             <tbody className={dt.tbody}>
               {isLoading ? (
                 <tr>
-                  <td colSpan={6} className={dt.empty}>
+                  <td colSpan={7} className={dt.empty}>
                     กำลังโหลดข้อมูล...
                   </td>
                 </tr>
               ) : error ? (
                 <tr>
-                  <td colSpan={6} className={dt.empty}>
+                  <td colSpan={7} className={dt.empty}>
                     <span className="text-error-500">{error}</span>
                   </td>
                 </tr>
-              ) : jobs.length > 0 ? (
-                jobs.map((job) => {
+              ) : groups.length > 0 ? (
+                groups.map((group) => {
                   const badge =
-                    STATUS_BADGE[job.statusCode] ?? DEFAULT_STATUS_BADGE;
+                    STATUS_BADGE[group.statusCode] ?? DEFAULT_STATUS_BADGE;
+                  const isExpanded = expandedJobs[group.jobOrderId] ?? false;
+
                   return (
-                    <tr key={job.id} className={dt.tr}>
-                      <td className={dt.tdCenter}>
-                        <span className="text-brand-600 dark:text-brand-400 font-bold">
-                          {job.jobNo}
-                        </span>
-                      </td>
-                      <td className={dt.td}>
-                        <div className="font-semibold text-gray-800 dark:text-white/90">
-                          {job.productCode}
-                        </div>
-                        <div className="text-[11px] text-gray-400 italic dark:text-gray-500">
-                          รหัสย่อ : {job.shortCode}
-                        </div>
-                      </td>
-                      <td className={`${dt.td} font-medium`}>
-                        {job.quantity.toLocaleString()} ชิ้น
-                      </td>
-                      <td className={dt.tdMuted}>
-                        {formatDate(job.orderDate)}
-                      </td>
-                      <td className={dt.tdCenter}>
-                        <Badge variant="light" color={badge.color} size="sm">
-                          {job.statusName}
-                        </Badge>
-                      </td>
-                      <td className={dt.td}>
-                        <div className="flex items-center justify-center">
-                          {job.statusCode === "PENDING_MAT" && (
-                            <button
-                              title="สร้างใบเบิกวัตถุดิบ"
-                              onClick={() =>
-                                router.push(
-                                  `/production/materials/${job.id}`,
-                                )
-                              }
-                              className="border-success-200 bg-success-50 text-success-600 hover:border-success-600 hover:bg-success-600 dark:border-success-800 dark:bg-success-900/30 dark:text-success-400 flex items-center justify-center rounded-lg border p-2 shadow-sm transition hover:text-white active:scale-90"
-                            >
-                              <svg
-                                className="h-4 w-4"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                                strokeWidth={2.5}
+                    <React.Fragment key={group.jobOrderId}>
+                      {/* Group Row */}
+                      <tr
+                        className={`${dt.tr} ${isExpanded ? "bg-blue-50/50 dark:bg-blue-900/10" : ""}`}
+                      >
+                        <td className={dt.tdCenter}>
+                          <button
+                            onClick={() => toggleExpand(group.jobOrderId)}
+                            className="rounded-lg border border-transparent p-1 shadow-sm transition-all hover:border-gray-200 hover:bg-white dark:hover:border-gray-600 dark:hover:bg-gray-800"
+                          >
+                            {isExpanded ? (
+                              <ChevronUp
+                                size={16}
+                                className="text-brand-600"
+                              />
+                            ) : (
+                              <ChevronDown
+                                size={16}
+                                className="text-gray-400"
+                              />
+                            )}
+                          </button>
+                        </td>
+                        <td className={dt.td}>
+                          <span className="text-brand-600 dark:text-brand-400 font-bold">
+                            {group.jobNo}
+                          </span>
+                        </td>
+                        <td className={`${dt.tdCenter} font-bold`}>
+                          {group.productCode}
+                        </td>
+                        <td className={dt.tdCenter}>
+                          <span className="text-sm font-semibold italic text-gray-500 dark:text-gray-400">
+                            {group.itemCount} รายการ
+                          </span>
+                        </td>
+                        <td className={dt.tdCenter}>
+                          <span className="rounded-full border border-orange-100 bg-orange-50 px-3 py-1 font-bold text-orange-600 dark:border-orange-800 dark:bg-orange-900/20 dark:text-orange-400">
+                            {group.totalAmount}
+                          </span>
+                        </td>
+                        <td className={dt.tdCenter}>
+                          <Badge
+                            variant="light"
+                            color={badge.color}
+                            size="sm"
+                          >
+                            {group.statusName}
+                          </Badge>
+                        </td>
+                        <td className={dt.td}>
+                          <div className="flex items-center justify-center">
+                            {group.statusCode === "PENDING_MAT" && (
+                              <button
+                                title="สร้างใบเบิกวัตถุดิบ"
+                                onClick={() =>
+                                  router.push(
+                                    `/production/materials/${group.jobOrderId}`,
+                                  )
+                                }
+                                className="border-success-200 bg-success-50 text-success-600 hover:border-success-600 hover:bg-success-600 dark:border-success-800 dark:bg-success-900/30 dark:text-success-400 flex items-center justify-center rounded-lg border p-2 shadow-sm transition hover:text-white active:scale-90"
                               >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  d="M12 4v16m8-8H4"
-                                />
-                              </svg>
-                            </button>
-                          )}
-                          {job.statusCode === "MAT_ISSUED" && (
-                            <button
-                              title="แก้ไขใบเบิกวัตถุดิบ"
-                              onClick={() =>
-                                router.push(
-                                  `/production/materials/${job.id}`,
-                                )
-                              }
-                              className="flex items-center justify-center rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-600 shadow-sm transition hover:border-blue-600 hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
-                            >
-                              <svg
-                                className="h-4 w-4"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                                strokeWidth={2.5}
+                                <svg
+                                  className="h-4 w-4"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  stroke="currentColor"
+                                  strokeWidth={2.5}
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="M12 4v16m8-8H4"
+                                  />
+                                </svg>
+                              </button>
+                            )}
+                            {group.statusCode === "MAT_ISSUED" && (
+                              <button
+                                title="แก้ไขใบเบิกวัตถุดิบ"
+                                onClick={() =>
+                                  router.push(
+                                    `/production/materials/${group.jobOrderId}`,
+                                  )
+                                }
+                                className="flex items-center justify-center rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-600 shadow-sm transition hover:border-blue-600 hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
                               >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"
-                                />
-                              </svg>
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
+                                <svg
+                                  className="h-4 w-4"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  stroke="currentColor"
+                                  strokeWidth={2.5}
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"
+                                  />
+                                </svg>
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+
+                      {/* Expanded Detail Row */}
+                      {isExpanded && (
+                        <tr>
+                          <td
+                            colSpan={7}
+                            className="bg-gray-50/30 px-8 py-4 dark:bg-gray-900/20"
+                          >
+                            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800/50">
+                              <table className="w-full border-collapse text-left text-xs">
+                                <thead className="bg-gray-900 text-white dark:bg-gray-950">
+                                  <tr>
+                                    <th className="w-24 px-6 py-2.5 text-center font-black uppercase">
+                                      ลำดับที่
+                                    </th>
+                                    <th className="px-6 py-2.5 font-black uppercase">
+                                      รหัสวัตถุดิบ
+                                    </th>
+                                    <th className="px-6 py-2.5 font-black">
+                                      Lot No.
+                                    </th>
+                                    <th className="px-6 py-2.5 text-center font-black uppercase">
+                                      วันที่ผลิตวัตถุดิบ
+                                    </th>
+                                    <th className="px-6 py-2.5 text-center font-black uppercase">
+                                      จำนวน (ม้วน)
+                                    </th>
+                                    <th className="px-6 py-2.5 font-black uppercase">
+                                      หมายเหตุ
+                                    </th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-100 font-medium italic text-gray-600 dark:divide-gray-700 dark:text-gray-300">
+                                  {group.items.length > 0 ? (
+                                    group.items.map((item, idx) => (
+                                      <tr
+                                        key={item.id}
+                                        className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/30"
+                                      >
+                                        <td className="px-6 py-3 text-center font-bold text-gray-400 dark:text-gray-500">
+                                          {idx + 1}
+                                        </td>
+                                        <td className="px-6 py-3 font-bold text-gray-800 dark:text-white/90">
+                                          {item.materialCode ?? "-"}
+                                        </td>
+                                        <td className="px-6 py-3">
+                                          {item.lotNo ?? "-"}
+                                        </td>
+                                        <td className="px-6 py-3 text-center">
+                                          {formatDate(item.productionDate)}
+                                        </td>
+                                        <td className="px-6 py-3 text-center font-black text-orange-600 dark:text-orange-400">
+                                          {item.amount ?? 0}
+                                        </td>
+                                        <td className="max-w-[200px] truncate px-6 py-3">
+                                          {item.remark || "-"}
+                                        </td>
+                                      </tr>
+                                    ))
+                                  ) : (
+                                    <tr>
+                                      <td
+                                        colSpan={6}
+                                        className="px-6 py-6 text-center text-gray-400 not-italic dark:text-gray-500"
+                                      >
+                                        ยังไม่มีรายการเบิกวัตถุดิบ
+                                      </td>
+                                    </tr>
+                                  )}
+                                </tbody>
+                              </table>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
                   );
                 })
               ) : (
                 <tr>
-                  <td colSpan={6} className={dt.empty}>
+                  <td colSpan={7} className={dt.empty}>
                     ไม่พบข้อมูลที่ค้นหา...
                   </td>
                 </tr>
@@ -474,7 +623,7 @@ export default function MaterialsContent() {
         {totalCount > 0 && (
           <div className={dt.footer}>
             <span className={dt.footerText}>
-              Showing {indexOfFirst + 1}–{indexOfLast} of {totalCount} entries
+              Showing {totalCount} Job Groups
             </span>
             <div className="flex items-center gap-1">
               <button
