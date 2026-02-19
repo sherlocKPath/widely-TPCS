@@ -162,7 +162,7 @@ export default function MaterialsContent() {
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 p-4 md:p-6 ">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-3">
