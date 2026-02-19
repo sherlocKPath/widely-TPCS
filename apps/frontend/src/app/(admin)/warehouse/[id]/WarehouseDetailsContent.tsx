@@ -321,7 +321,7 @@ export default function WarehouseDetailsContent({
             <button className="rounded-lg border border-slate-200 bg-white p-2 disabled:opacity-30">
               <ChevronLeft size={16} />
             </button>
-            <button className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#004a99] text-xs font-black text-white shadow-lg">
+            <button className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-500 text-xs font-black text-white shadow-lg">
               1
             </button>
             <button className="rounded-lg border border-slate-200 bg-white p-2 disabled:opacity-30">
@@ -338,7 +338,7 @@ export default function WarehouseDetailsContent({
           className="max-w-4xl"
         >
           {/* Modal Header */}
-          <div className="flex items-center justify-between bg-[#004a99] p-6 text-white">
+          <div className="flex items-center justify-between bg-brand-500 p-6 text-white">
             <div className="flex items-center space-x-3">
               <Plus className="rounded-lg bg-white/20 p-1.5" />
               <h3 className="font-black tracking-tight uppercase">
@@ -443,7 +443,7 @@ export default function WarehouseDetailsContent({
             </button>
             <button
               onClick={handleSave}
-              className="flex items-center space-x-2 rounded-2xl border-b-4 border-blue-900 bg-[#004a99] px-10 py-3 font-black text-white shadow-xl active:scale-95"
+              className="flex items-center space-x-2 rounded-2xl border-b-4 border-blue-900 bg-brand-500 px-10 py-3 font-black text-white shadow-xl active:scale-95"
             >
               <Save size={18} />
               <span>ยืนยันบันทึกข้อมูล</span>

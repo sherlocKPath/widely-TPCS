@@ -135,7 +135,7 @@ export default function RolesContent() {
         </div>
         <button
           onClick={() => setShowAddModal(true)}
-          className="flex items-center space-x-2 rounded-lg border-b-4 border-blue-900 bg-[#004a99] px-5 py-2.5 text-sm font-medium uppercase text-white shadow-md transition-all hover:bg-[#003366] active:scale-95"
+          className="flex items-center space-x-2 rounded-lg border-b-4 border-blue-900 bg-brand-500 px-5 py-2.5 text-sm font-medium uppercase text-white shadow-md transition-all hover:bg-brand-700 active:scale-95"
         >
           <PlusIcon />
           <span>Add Role</span>
@@ -150,7 +150,7 @@ export default function RolesContent() {
         >
           <div className="flex items-center space-x-2 font-bold text-slate-600 dark:text-gray-300">
             <svg
-              className="h-4 w-4 text-[#004a99]"
+              className="h-4 w-4 text-brand-500"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -196,7 +196,7 @@ export default function RolesContent() {
               <button
                 type="button"
                 onClick={handleSearch}
-                className="flex items-center space-x-2 rounded-lg bg-[#004a99] px-8 py-2 text-sm font-bold text-white shadow-md hover:bg-blue-800 active:scale-95"
+                className="flex items-center space-x-2 rounded-lg bg-brand-500 px-8 py-2 text-sm font-bold text-white shadow-md hover:bg-blue-800 active:scale-95"
               >
                 <svg
                   className="h-4 w-4"
@@ -298,7 +298,7 @@ export default function RolesContent() {
           <div className="text-[11px] uppercase tracking-widest">
             Total {filteredRoles.length} Roles Defined
           </div>
-          <div className="text-[10px] uppercase italic tracking-tighter text-[#004a99]">
+          <div className="text-[10px] uppercase italic tracking-tighter text-brand-500">
             Access Control Management
           </div>
         </div>
@@ -311,7 +311,7 @@ export default function RolesContent() {
         showCloseButton={false}
         className="max-w-md"
       >
-        <div className="flex items-center justify-between border-b border-slate-100 bg-[#004a99] p-6 text-white">
+        <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
           <div className="flex items-center space-x-3">
             <LockIcon />
             <h3 className="text-lg font-black uppercase tracking-tight">
@@ -375,7 +375,7 @@ export default function RolesContent() {
           <button
             onClick={handleAddRole}
             disabled={addLoading || !newRole.code.trim()}
-            className="flex flex-1 items-center justify-center space-x-2 rounded-xl border-b-4 border-blue-900 bg-[#004a99] py-3.5 text-xs font-black text-white shadow-lg transition-all active:scale-95 disabled:opacity-50"
+            className="flex flex-1 items-center justify-center space-x-2 rounded-xl border-b-4 border-blue-900 bg-brand-500 py-3.5 text-xs font-black text-white shadow-lg transition-all active:scale-95 disabled:opacity-50"
           >
             <span>{addLoading ? "Saving..." : "Save Role"}</span>
           </button>

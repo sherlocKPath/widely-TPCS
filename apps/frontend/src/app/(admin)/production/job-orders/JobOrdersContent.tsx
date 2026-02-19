@@ -309,7 +309,7 @@ export default function JobOrdersContent() {
               </button>
               <button
                 type="submit"
-                className="flex items-center gap-2 rounded-lg bg-[#004a99] px-8 py-2 text-sm font-bold text-white shadow-md transition hover:bg-blue-800 active:scale-95"
+                className="flex items-center gap-2 rounded-lg bg-brand-500 px-8 py-2 text-sm font-bold text-white shadow-md transition hover:bg-blue-800 active:scale-95"
               >
                 <Search className="h-4 w-4" />
                 ค้นหา

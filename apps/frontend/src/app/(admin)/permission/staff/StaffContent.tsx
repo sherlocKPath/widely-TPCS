@@ -218,7 +218,7 @@ export default function StaffContent() {
       {/* Header */}
       <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
         <div className="flex items-center space-x-2">
-          <span className="text-[#004a99]">
+          <span className="text-brand-500">
             <GroupIcon />
           </span>
           <h1 className="text-xl font-semibold text-slate-700 dark:text-white/90">
@@ -247,7 +247,7 @@ export default function StaffContent() {
         >
           <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
             <svg
-              className="h-4 w-4 text-[#004a99]"
+              className="h-4 w-4 text-brand-500"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -448,7 +448,7 @@ export default function StaffContent() {
         className="max-w-md"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 bg-[#004a99] p-6 text-white">
+        <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
           <div className="flex items-center space-x-3">
             <UserIcon />
             <h3 className="text-lg font-black tracking-tight uppercase">
@@ -541,7 +541,7 @@ export default function StaffContent() {
         className="max-w-md"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 bg-[#004a99] p-6 text-white">
+        <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
           <div className="flex items-center space-x-3">
             <UserIcon />
             <h3 className="text-lg font-black tracking-tight uppercase">

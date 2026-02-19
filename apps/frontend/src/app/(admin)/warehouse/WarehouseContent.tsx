@@ -174,7 +174,7 @@ export default function WarehouseContent() {
 
         <button
           onClick={() => setShowCreateModal(true)}
-          className="flex items-center gap-2 bg-[#004a99] hover:bg-[#003a7a] text-white px-6 py-3 rounded-2xl shadow-xl transition-all font-black text-sm active:scale-95 border-b-4 border-blue-900 uppercase"
+          className="flex items-center gap-2 bg-brand-500 hover:bg-brand-600 text-white px-6 py-3 rounded-2xl shadow-xl transition-all font-black text-sm active:scale-95 border-b-4 border-blue-900 uppercase"
         >
           <Plus size={18} />
           <span>ส่งสินค้าเข้าคลัง</span>
@@ -368,7 +368,7 @@ export default function WarehouseContent() {
                     onClick={() => handlePageChange(page)}
                     className={
                       currentPage === page
-                        ? "flex h-8 w-8 items-center justify-center rounded-lg bg-[#004a99] text-xs font-black text-white shadow-lg shadow-blue-200 transition-transform active:scale-95"
+                        ? "flex h-8 w-8 items-center justify-center rounded-lg bg-brand-500 text-xs font-black text-white shadow-lg shadow-blue-200 transition-transform active:scale-95"
                         : dt.pageBtn
                     }
                   >
@@ -432,7 +432,7 @@ export default function WarehouseContent() {
             </button>
             <button
               type="submit"
-              className="flex-1 py-4 bg-[#004a99] text-white font-black rounded-2xl shadow-xl shadow-blue-100 flex items-center justify-center space-x-2 active:scale-95 transition-all border-b-4 border-blue-900 uppercase"
+              className="flex-1 py-4 bg-brand-500 text-white font-black rounded-2xl shadow-xl shadow-blue-100 flex items-center justify-center space-x-2 active:scale-95 transition-all border-b-4 border-blue-900 uppercase"
             >
               <span>สร้าง</span> <ArrowRight size={18} />
             </button>

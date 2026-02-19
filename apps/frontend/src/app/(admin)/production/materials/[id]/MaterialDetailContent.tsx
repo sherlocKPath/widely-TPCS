@@ -455,7 +455,7 @@ export default function MaterialDetailContent({
           className="max-w-2xl"
         >
           {/* Modal Header */}
-          <div className="flex items-center justify-between border-b border-slate-100 bg-[#004a99] p-6 text-white">
+          <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
             <h3 className="flex items-center text-lg font-black tracking-tight uppercase">
               {editingIndex !== null ? (
                 <>

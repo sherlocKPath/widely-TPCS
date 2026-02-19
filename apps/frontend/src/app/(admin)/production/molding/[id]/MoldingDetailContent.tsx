@@ -319,7 +319,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
             </div>
             <button
               onClick={() => setShowAddModal(true)}
-              className="flex items-center space-x-2 rounded-2xl border-b-4 border-blue-900 bg-[#004a99] px-6 py-3 text-xs font-black text-white shadow-xl hover:bg-blue-800"
+              className="flex items-center space-x-2 rounded-2xl border-b-4 border-blue-900 bg-brand-500 px-6 py-3 text-xs font-black text-white shadow-xl hover:bg-blue-800"
             >
               <Plus size={18} /> <span>เพิ่มข้อมูลม้วนใหม่</span>
             </button>
