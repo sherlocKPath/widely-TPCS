@@ -26,10 +26,10 @@ export const ui = {
     "flex-1 py-3.5 text-xs font-black tracking-widest text-slate-400 uppercase transition-all hover:text-slate-600",
 
   // ── Status Badges ───────────────────────────────────────────────────────
-  /** Green badge — active / ปฏิบัติงาน */
+  /** Green badge — active / Active */
   badgeActive:
     "rounded-full bg-emerald-100 px-3 py-1 text-[10px] font-bold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400",
-  /** Gray badge — inactive / พ้นสภาพ */
+  /** Gray badge — inactive / In Active */
   badgeInactive:
     "rounded-full bg-slate-100 px-3 py-1 text-[10px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400",
 

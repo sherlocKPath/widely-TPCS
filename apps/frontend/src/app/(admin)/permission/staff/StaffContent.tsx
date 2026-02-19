@@ -290,8 +290,8 @@ export default function StaffContent() {
                   onChange={(e) => setSearchStatus(e.target.value)}
                 >
                   <option value="">ทั้งหมด</option>
-                  <option value="active">ปฏิบัติงาน</option>
-                  <option value="inactive">พ้นสภาพ</option>
+                  <option value="active">Active</option>
+                  <option value="inactive">In-Active</option>
                 </select>
               </div>
             </div>
@@ -361,11 +361,11 @@ export default function StaffContent() {
                     <td className={dt.tdCenter}>
                       {staff.isActive ? (
                         <span className="rounded-full bg-emerald-100 px-3 py-1 text-[10px] font-bold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">
-                          ปฏิบัติงาน
+                          Active
                         </span>
                       ) : (
                         <span className="rounded-full bg-slate-100 px-3 py-1 text-[10px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-                          พ้นสภาพ
+                          In Active
                         </span>
                       )}
                     </td>
@@ -492,7 +492,7 @@ export default function StaffContent() {
               }`}
             >
               <span className="text-sm font-bold">
-                {newStaff.isActive ? "ปฏิบัติงาน" : "พ้นสภาพ"}
+                {newStaff.isActive ? "Active" : "In Active"}
               </span>
               <div
                 className={`relative h-6 w-11 rounded-full transition-colors ${
@@ -585,7 +585,7 @@ export default function StaffContent() {
               }`}
             >
               <span className="text-sm font-bold">
-                {(editForm.isActive ?? true) ? "ปฏิบัติงาน" : "พ้นสภาพ"}
+                {(editForm.isActive ?? true) ? "Active" : "In Active"}
               </span>
               <div
                 className={`relative h-6 w-11 rounded-full transition-colors ${
