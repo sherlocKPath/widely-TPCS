@@ -206,6 +206,7 @@ export default function WarehouseDetailsContent({
           </button>
           <button
             onClick={handleAddClick}
+            
             className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
           >
             <Plus size={18} />
