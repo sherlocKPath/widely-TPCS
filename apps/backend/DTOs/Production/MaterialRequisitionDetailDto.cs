@@ -10,5 +10,6 @@ public class MaterialRequisitionDetailDto
     public string StatusName { get; set; } = null!;
     public decimal OrderQty { get; set; }
     public DateOnly OrderDate { get; set; }
+    public string Mode { get; set; } = "create"; // "create" or "edit"
     public List<MaterialRequisitionItemDto> Items { get; set; } = [];
 }

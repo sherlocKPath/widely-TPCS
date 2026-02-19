@@ -34,7 +34,8 @@
       "Bash(cmd.exe /c \"dir nul\")",
       "Bash(npx next lint)",
       "Bash(npm run lint:*)",
-      "Bash(wc -l:*)"
+      "Bash(wc -l:*)",
+      "Bash(find:*)"
     ]
   }
 }

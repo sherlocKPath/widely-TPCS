@@ -132,8 +132,18 @@ export default function JobOrdersContent() {
     fetchJobOrders(EMPTY_SEARCH, 1);
   };
 
-  const handleRefresh = () => {
-    fetchJobOrders(searchParams, currentPage);
+  const [isSyncing, setIsSyncing] = useState(false);
+
+  const handleSync = async () => {
+    try {
+      setIsSyncing(true);
+      await jobOrderService.syncJobs();
+      await fetchJobOrders(searchParams, currentPage);
+    } catch {
+      setError("เกิดข้อผิดพลาดในการ Sync ข้อมูล");
+    } finally {
+      setIsSyncing(false);
+    }
   };
 
   const handlePageChange = (page: number) => {
@@ -157,12 +167,12 @@ export default function JobOrdersContent() {
           </h2>
         </div>
         <button
-          onClick={handleRefresh}
-          disabled={isLoading}
+          onClick={handleSync}
+          disabled={isSyncing || isLoading}
           className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-600 shadow-sm transition hover:bg-gray-50 active:scale-95 disabled:opacity-50 dark:border-gray-700 dark:bg-white/[0.05] dark:text-gray-300 dark:hover:bg-white/[0.08]"
         >
           <svg
-            className={`h-4 w-4 ${isLoading ? "text-brand-500 animate-spin" : ""}`}
+            className={`h-4 w-4 ${isSyncing ? "text-brand-500 animate-spin" : ""}`}
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -174,7 +184,7 @@ export default function JobOrdersContent() {
               d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
             />
           </svg>
-          <span>{isLoading ? "กำลังโหลด..." : "รีเฟรชข้อมูล"}</span>
+          <span>{isSyncing ? "กำลัง Sync..." : "Sync Job"}</span>
         </button>
       </div>
 

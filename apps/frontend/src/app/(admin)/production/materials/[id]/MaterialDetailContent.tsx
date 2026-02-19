@@ -9,15 +9,10 @@ import {
   Trash2,
   Settings,
   Layers,
-  ClipboardList,
   Save,
   Edit3,
   Package,
-  Hash,
-  Calendar,
-  FileText,
   X,
-  ChevronDown,
 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { materialService } from "@/services/materialService";
@@ -74,13 +69,13 @@ export default function MaterialDetailContent({
   const [formData, setFormData] = useState<LocalItemFormData>(emptyForm);
   const [formErrors, setFormErrors] = useState<string | null>(null);
 
-  const isCreate = !detail || detail.items.length === 0;
+  const isCreate = detail?.mode === "create";
 
   const loadDetail = useCallback(async () => {
     try {
       setIsLoading(true);
       setError(null);
-      const res = await materialService.getById(id);
+      const res = await materialService.getDetail(id);
       if (res.data.success && res.data.data) {
         setDetail(res.data.data);
         setLocalItems(res.data.data.items ?? []);
@@ -124,6 +119,7 @@ export default function MaterialDetailContent({
   };
 
   const handleFormSave = () => {
+    if (!detail) return;
     if (!formData.materialCode || !formData.lotNo || !formData.amount) {
       setFormErrors("กรุณากรอก รหัสวัตถุดิบ, Lot No. และ จำนวน ให้ครบถ้วน");
       return;
@@ -136,6 +132,7 @@ export default function MaterialDetailContent({
     }
 
     if (editingIndex !== null) {
+      // แก้ไข item ใน local state
       setLocalItems((prev) =>
         prev.map((item, i) =>
           i === editingIndex
@@ -151,6 +148,7 @@ export default function MaterialDetailContent({
         ),
       );
     } else {
+      // เพิ่ม item ใหม่ใน local state
       const newSeq =
         localItems.length > 0
           ? Math.max(...localItems.map((i) => i.seq)) + 1
@@ -216,10 +214,10 @@ export default function MaterialDetailContent({
       if (isCreate) {
         await materialService.create(request);
       } else {
-        await materialService.update(id, request);
+        await materialService.update(detail.jobOrderId, request);
       }
 
-      await loadDetail();
+      router.push("/production/materials");
     } catch {
       alert("เกิดข้อผิดพลาดในการบันทึกข้อมูล");
     } finally {
@@ -260,50 +258,43 @@ export default function MaterialDetailContent({
   }
 
   return (
-    <div className="min-h-screen bg-[#f8f9fa] pb-20 font-sans text-slate-800 dark:bg-gray-900 dark:text-gray-200">
-      {/* --- 1. TOP HEADER BAR --- */}
-      {/* Adjusted padding and margins to align with sidebar/topbar */}
-      <div className="sticky top-0 z-30 mb-6 flex items-center justify-between border-b border-gray-200 bg-white px-6 py-5 shadow-sm dark:border-gray-800 dark:bg-gray-900 lg:px-8">
-        <div className="flex items-center space-x-4">
-          <div className="rounded-xl bg-brand-500 p-2 text-white shadow-lg shadow-blue-200 dark:shadow-none">
-            <ClipboardList size={20} />
-          </div>
-          <div>
-            <h1 className="leading-none text-xl font-bold tracking-tight text-slate-800 uppercase dark:text-white">
+    <div className="pb-20 font-sans text-slate-800 dark:text-gray-200">
+      <main className="mx-auto max-w-7xl animate-in fade-in slide-in-from-bottom-4 duration-500">
+        {/* --- 1. PAGE TITLE + BACK --- */}
+        <div className="mb-4 flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <span className="text-blue-600 dark:text-blue-400">
+              <Package size={24} />
+            </span>
+            <div>
+            <h1 className="text-xl font-bold tracking-tight text-slate-800 dark:text-white">
               {isCreate ? "สร้างใบเบิกวัตถุดิบ" : "แก้ไขใบเบิกวัตถุดิบ"}{" "}
               <span className="text-brand-600 dark:text-brand-400">
                 {detail?.jobNo ?? ""}
               </span>
             </h1>
-            <p className="mt-1 text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-gray-500">
-              {isCreate
-                ? "Create Material Requisition"
-                : "Edit Material Requisition"}
-            </p>
+            </div>
+          </div>
+          <div className="flex items-center space-x-3">
+            <button
+              onClick={handleSaveAll}
+              disabled={isSaving}
+              className={`${btn.base} ${btn.md} ${btn.primary} px-6 uppercase`}
+            >
+              <Save size={16} />
+              <span>{isSaving ? "Saving..." : "Save & Exit"}</span>
+            </button>
+            <button
+              onClick={handleBack}
+              className={`${btn.base} ${btn.md} ${btn.secondary} uppercase`}
+            >
+              <ChevronLeft size={16} /> <span>Back to list</span>
+            </button>
           </div>
         </div>
 
-        <div className="flex items-center space-x-3">
-          <button
-            onClick={handleSaveAll}
-            disabled={isSaving}
-            className={`${btn.base} ${btn.md} ${btn.primary} px-6 uppercase`}
-          >
-            <Save size={16} />
-            <span>{isSaving ? "Saving..." : "Save & Exit"}</span>
-          </button>
-          <button
-            onClick={handleBack}
-            className={`${btn.base} ${btn.md} ${btn.secondary} uppercase`}
-          >
-            <ChevronLeft size={16} /> <span>Back to list</span>
-          </button>
-        </div>
-      </div>
-
-      <main className="mx-auto max-w-7xl animate-in fade-in slide-in-from-bottom-4 duration-500 px-6 lg:px-8">
         {/* --- 2. INFORMATION CARDS --- */}
-        <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-3">
+        <div className="mb-6 grid grid-cols-1 gap-6 md:grid-cols-3">
           <InfoCard
             title="Job Information"
             icon={<Settings size={18} className="text-blue-600" />}
