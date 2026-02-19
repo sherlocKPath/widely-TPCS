@@ -159,23 +159,26 @@ export default function WarehouseContent() {
   const indexOfLast = Math.min(indexOfFirst + PAGE_SIZE, totalCount);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 p-6 md:p-6 ">
       {/* 1. Header Section */}
       <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
         <div className="flex items-center space-x-3">
-          <span className="text-indigo-600 dark:text-indigo-400">
-            <Database size={24} />
-          </span>
+          <div className="bg-indigo-600 p-2 rounded-xl text-white shadow-lg shadow-indigo-100">
+            <Database size={20} />
+          </div>
           <div>
-            <h1 className="text-xl font-semibold text-slate-700 dark:text-white/90">
-              รายการส่งสินค้าเข้าคลัง
+            <h1 className="text-xl font-black text-slate-700 uppercase tracking-tight dark:text-white/90">
+              รายการส่งสินค้าเข้าคลัง (All Inbound)
             </h1>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">
+              Summary of Daily Warehouse Inbound Transactions
+            </p>
           </div>
         </div>
 
         <button
           onClick={() => setShowCreateModal(true)}
-          className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
+          className="flex items-center gap-2 bg-[#004a99] hover:bg-[#003a7a] text-white px-6 py-3 rounded-2xl shadow-xl transition-all font-black text-sm active:scale-95 border-b-4 border-blue-900 uppercase"
         >
           <Plus size={18} />
           <span>ส่งสินค้าเข้าคลัง</span>
@@ -184,7 +187,7 @@ export default function WarehouseContent() {
 
       {/* 2. Search + Table Section */}
       <div className={dt.wrapper}>
-        
+
         {/* Expandable Search Bar */}
         <div
           onClick={() => setIsSearchExpanded((v) => !v)}
@@ -249,11 +252,11 @@ export default function WarehouseContent() {
         <div className={dt.scrollArea}>
           <table className={dt.table}>
             <thead className={dt.thead}>
-              <tr>
+              <tr className="divide-x divide-slate-200">
                 <th className={dt.th}>วันที่ส่งเข้าคลัง</th>
                 <th className={dt.thCenter}>จำนวนตามรหัสสินค้า</th>
                 <th className={dt.thCenter}>จำนวนตาม Job No.</th>
-                <th className={`${dt.thCenter} text-indigo-600`}>
+                <th className={`${dt.thCenter} text-indigo-700`}>
                   รวมยอด (กล่อง)
                 </th>
                 <th className={`${dt.thCenter} text-blue-600`}>
@@ -283,7 +286,7 @@ export default function WarehouseContent() {
                 </tr>
               ) : (
                 summaryData.map((item, idx) => (
-                  <tr key={idx} className={dt.tr}>
+                  <tr key={idx} className={`${dt.tr} divide-x divide-slate-100`}>
                     <td className={dt.td}>
                       <div className="flex items-center space-x-3 text-slate-700">
                         <div className="rounded-lg bg-slate-100 p-2 text-slate-400 transition-colors group-hover:text-blue-600">
@@ -296,23 +299,29 @@ export default function WarehouseContent() {
                     </td>
                     <td className={dt.tdCenter}>
                       <span className="font-semibold text-slate-600">
-                        {item.productCount} รายการ
+                        {item.productCount}{" "}รายการ
                       </span>
                     </td>
                     <td className={`${dt.tdCenter} font-bold text-blue-600`}>
-                      {item.jobCount} Jobs
+                      <span className=" font-bold text-blue-600">
+                        {item.jobCount}{" "}Jobs
+                      </span>
                     </td>
                     {/* ยอดรวมกล่อง จาก item.totalBoxes */}
                     <td
-                      className={`${dt.tdCenter} text-lg font-black text-indigo-700`}
+                      className={`${dt.tdCenter} font-black text-indigo-700`}
                     >
-                      {item.totalBoxes.toLocaleString()}
+                      <span className="px-6 py-4 text-center font-black text-indigo-700">
+                        {item.totalBoxes.toLocaleString()}
+                      </span>
                     </td>
                     {/* ยอดรวมชิ้น จาก item.totalPcs */}
                     <td
-                      className={`${dt.tdCenter} text-lg font-black text-blue-700`}
+                      className={`${dt.tdCenter} font-black text-indigo-700`}
                     >
-                      {item.totalPcs.toLocaleString()}
+                      <span className="px-6 py-4 text-center font-black text-indigo-700">
+                        {item.totalPcs.toLocaleString()}
+                      </span>
                     </td>
                     <td className={dt.td}>
                       <div className="flex items-center justify-center space-x-2">
@@ -360,7 +369,9 @@ export default function WarehouseContent() {
                     key={page}
                     onClick={() => handlePageChange(page)}
                     className={
-                      currentPage === page ? dt.pageBtnActive : dt.pageBtn
+                      currentPage === page
+                        ? "flex h-8 w-8 items-center justify-center rounded-lg bg-[#004a99] text-xs font-black text-white shadow-lg shadow-blue-200 transition-transform active:scale-95"
+                        : dt.pageBtn
                     }
                   >
                     {page}
@@ -389,41 +400,43 @@ export default function WarehouseContent() {
         showCloseButton={false}
         className="max-w-md"
       >
-        <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
-          <h3 className="text-xl font-black uppercase tracking-tight">
+        <div className="flex items-center justify-between p-8 pb-4">
+          <h3 className="text-xl font-black text-slate-800 uppercase tracking-tight">
             วันที่ส่งเข้าคลัง
           </h3>
           <button
             onClick={() => setShowCreateModal(false)}
-            className="rounded-full p-2 transition-colors hover:menu-dropdown-badge-active"
+            className="text-slate-300 hover:text-slate-500 transition-colors p-2"
           >
             <X size={24} />
           </button>
         </div>
 
-        <form onSubmit={handleCreate} className="space-y-6 p-8">
-          <div className={form.field}>
-            <label className={form.label}>เลือกวันที่ (Date Selection)</label>
+        <form onSubmit={handleCreate} className="p-8 pt-0 space-y-6">
+          <div className="space-y-2">
+            <label className="text-[10px] font-black text-slate-400 uppercase ml-1 tracking-widest">
+              เลือกวันที่ (Date Selection)
+            </label>
             <input
               required
               type="date"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className={`${form.input} text-center text-lg`}
+              className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl font-bold text-blue-700 outline-none focus:ring-2 focus:ring-blue-500 transition-all text-center text-lg"
             />
           </div>
 
-          <div className="flex space-x-3 pt-2">
+          <div className="flex space-x-3 pt-4">
             <button
               type="button"
               onClick={() => setShowCreateModal(false)}
-              className={`${btn.base} ${btn.lg} ${btn.secondary} flex-1 uppercase`}
+              className="flex-1 py-4 font-black text-slate-400 uppercase tracking-widest hover:text-slate-600 hover:bg-slate-50 rounded-2xl transition-all"
             >
               ยกเลิก
             </button>
             <button
               type="submit"
-              className={`${btn.base} ${btn.lg} ${btn.primary} flex-1 uppercase`}
+              className="flex-1 py-4 bg-[#004a99] text-white font-black rounded-2xl shadow-xl shadow-blue-100 flex items-center justify-center space-x-2 active:scale-95 transition-all border-b-4 border-blue-900 uppercase"
             >
               <span>สร้าง</span> <ArrowRight size={18} />
             </button>

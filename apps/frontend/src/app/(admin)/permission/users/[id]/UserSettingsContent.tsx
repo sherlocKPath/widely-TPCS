@@ -198,7 +198,7 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
     [user.fname, user.lname].filter(Boolean).join(" ") || user.username || "-";
 
   return (
-    <div>
+    <div className="p-4 md:p-6 ">
       {/* Header */}
       <div className="mb-6 flex flex-col items-center justify-between gap-4 px-0 pt-2 md:flex-row">
         <div className="flex items-center space-x-4">

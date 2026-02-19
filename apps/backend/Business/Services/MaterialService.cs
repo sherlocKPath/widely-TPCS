@@ -100,21 +100,23 @@ public class MaterialService : IMaterialService
         return new PaginatedResult<MaterialRequisitionGroupDto>(items, list.Count, filter.Page, filter.PageSize);
     }
 
-    public async Task<MaterialRequisitionDetailDto?> GetByJobOrderIdAsync(Guid jobOrderId)
+    public async Task<MaterialRequisitionDetailDto?> GetDetailAsync(Guid id)
     {
         var jobOrder = await _unitOfWork.Repository<JobOrder>().Query()
-            .FirstOrDefaultAsync(j => j.Id == jobOrderId);
+            .FirstOrDefaultAsync(j => j.Id == id);
 
         if (jobOrder == null) return null;
 
+        // 3. Lookups
         var statusLookup = await _unitOfWork.Repository<JobStatus>().Query()
             .ToDictionaryAsync(s => s.StatusCode, s => s.StatusName);
 
         var productLookup = await _unitOfWork.Repository<VwProduct>().Query()
             .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
 
+        // 4. ดึง material requisition items
         var reqs = await _unitOfWork.Repository<MaterialRequisition>().Query()
-            .Where(r => r.JobOrderId == jobOrderId)
+            .Where(r => r.JobOrderId == jobOrder.Id)
             .ToListAsync();
 
         return new MaterialRequisitionDetailDto
@@ -127,6 +129,7 @@ public class MaterialService : IMaterialService
             StatusName  = statusLookup.TryGetValue(jobOrder.JobStatus, out var sn) ? sn : jobOrder.JobStatus,
             OrderQty    = jobOrder.OrderQty,
             OrderDate   = jobOrder.OrderDate,
+            Mode        = reqs.Count > 0 ? "edit" : "create",
             Items       = reqs.Select((r, i) => new MaterialRequisitionItemDto
             {
                 Id             = r.Id,
@@ -164,6 +167,10 @@ public class MaterialService : IMaterialService
                 Remark         = item.Remark,
             });
         }
+
+        // เปลี่ยนสถานะ job_order เป็น MAT_ISSUED
+        jobOrder.JobStatus = "MAT_ISSUED";
+        _unitOfWork.Repository<JobOrder>().Update(jobOrder);
 
         await _unitOfWork.SaveChangesAsync();
     }
@@ -226,6 +233,10 @@ public class MaterialService : IMaterialService
                 });
             }
         }
+
+        // เปลี่ยนสถานะ job_order เป็น MAT_ISSUED
+        jobOrder.JobStatus = "MAT_ISSUED";
+        _unitOfWork.Repository<JobOrder>().Update(jobOrder);
 
         await _unitOfWork.SaveChangesAsync();
     }
