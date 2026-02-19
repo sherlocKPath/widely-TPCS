@@ -12,7 +12,7 @@ export const materialService = {
   getList: (params?: MaterialFilterParams) =>
     api.get<ApiResponse<PaginatedResult<MaterialRequisitionGroupDto>>>("/production/materials", { params }),
 
-  getById: (id: string) =>
+  getDetail: (id: string) =>
     api.get<ApiResponse<MaterialRequisitionDetailDto>>(`/production/materials/${id}`),
 
   create: (data: MaterialRequisitionSaveRequest) =>

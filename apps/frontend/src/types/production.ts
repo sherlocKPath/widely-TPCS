@@ -71,6 +71,7 @@ export interface MaterialRequisitionDetailDto {
   statusName: string;
   orderQty: number;
   orderDate: string;
+  mode: "create" | "edit";
   items: MaterialRequisitionItemDto[];
 }
 
@@ -89,6 +90,12 @@ export interface MaterialRequisitionItemRequest {
   productionDate?: string;
   amount?: number;
   remark?: string;
+}
+
+export interface SyncJobResult {
+  created: number;
+  updated: number;
+  skipped: number;
 }
 
 export interface MaterialRequisitionGroupDto {

@@ -21,6 +21,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IMasterService, MasterService>();
         services.AddScoped<IJobOrderService, JobOrderService>();
+        services.AddScoped<ISyncJobService, SyncJobService>();
         services.AddScoped<IWarehouseService, WarehouseService>(); 
         services.AddScoped<IMaterialService, MaterialService>();
         services.AddScoped<IProductionOrderService, ProductionOrderService>();

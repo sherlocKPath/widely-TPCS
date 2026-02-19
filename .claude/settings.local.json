@@ -35,7 +35,7 @@
       "Bash(npx next lint)",
       "Bash(npm run lint:*)",
       "Bash(wc -l:*)",
-      "Bash(cd C:UsersPamlalisaDesktop\"\"Widey Next Company\"\\\\TPCS\\\\prototype && find . -type f -name \"*.html\" -o -name \"*.htm \")"
+      "Bash(find:*)"
     ]
   }
 }

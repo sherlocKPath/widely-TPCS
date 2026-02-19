@@ -9,8 +9,6 @@ namespace TPCS.Api.Business.Services;
 
 public class JobOrderService : IJobOrderService
 {
-    private const string DefaultStatusCode = "PENDING_MAT";
-
     private readonly IUnitOfWork _unitOfWork;
 
     public JobOrderService(IUnitOfWork unitOfWork)
@@ -20,55 +18,37 @@ public class JobOrderService : IJobOrderService
 
     public async Task<PaginatedResult<JobOrderDto>> GetJobOrdersAsync(JobOrderFilterRequest filter)
     {
-        // 1. ดึง status lookup จาก job_status table (StatusCode → StatusName)
-        var statusLookup = await _unitOfWork.Repository<JobStatus>().Query()
-            .ToDictionaryAsync(s => s.StatusCode, s => s.StatusName);
-
-        // 2. ดึง job_order records จาก DB → Dictionary by JobNo (Id + JobStatus)
-        var jobOrderLookup = await _unitOfWork.Repository<JobOrder>().Query()
-            .ToDictionaryAsync(j => j.JobNo, j => new { j.Id, j.JobStatus });
-
-        // 3. ดึง vw_product → Dictionary by ProductCode (สำหรับ ShortCode)
+        // 1. Product lookup สำหรับ ShortCode
         var productLookup = await _unitOfWork.Repository<VwProduct>().Query()
             .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
 
-        // 4. ดึง vw_order ทั้งหมด แล้ว map เป็น JobOrderDto
-        var orders = await _unitOfWork.Repository<VwOrder>().Query().ToListAsync();
+        // 2. Query จาก job_order table อย่างเดียว (ต้อง sync ก่อน)
+        var query = _unitOfWork.Repository<JobOrder>().Query()
+            .Include(j => j.JobStatusNavigation)
+            .Where(j => !j.IsCancelled)
+            .AsQueryable();
 
-        var query = orders.Select(v =>
-        {
-            var hasJobOrder = jobOrderLookup.TryGetValue(v.JobNo, out var dbJob);
-            var statusCode = hasJobOrder ? dbJob!.JobStatus : DefaultStatusCode;
-
-            var shortCode = productLookup.TryGetValue(v.ProductCode, out var sc) ? sc : v.ProductCode;
-
-            return new JobOrderDto
-            {
-                Id          = hasJobOrder ? dbJob!.Id : Guid.Empty,
-                JobNo       = v.JobNo,
-                ProductCode = v.ProductCode,
-                ShortCode   = shortCode,
-                Quantity    = (int)v.OrderQty,
-                OrderDate   = v.OrderDate.ToDateTime(TimeOnly.MinValue),
-                StatusCode  = statusCode,
-                StatusName  = statusLookup.TryGetValue(statusCode, out var name) ? name : statusCode,
-            };
-        }).AsEnumerable();
-
-        // 5. Apply filters
+        // 3. Apply server-side filters
         if (!string.IsNullOrWhiteSpace(filter.JobNo))
-            query = query.Where(j => j.JobNo.Contains(filter.JobNo, StringComparison.OrdinalIgnoreCase));
+            query = query.Where(j => j.JobNo.Contains(filter.JobNo));
 
         if (!string.IsNullOrWhiteSpace(filter.ProductCode))
-            query = query.Where(j =>
-                j.ProductCode.Contains(filter.ProductCode, StringComparison.OrdinalIgnoreCase) ||
-                j.ShortCode.Contains(filter.ProductCode, StringComparison.OrdinalIgnoreCase));
+        {
+            var pc = filter.ProductCode;
+            query = query.Where(j => j.ProductCode.Contains(pc) || (j.ProductName != null && j.ProductName.Contains(pc)));
+        }
 
         if (filter.StartDate.HasValue)
-            query = query.Where(j => j.OrderDate >= filter.StartDate.Value);
+        {
+            var startDate = DateOnly.FromDateTime(filter.StartDate.Value);
+            query = query.Where(j => j.OrderDate >= startDate);
+        }
 
         if (filter.EndDate.HasValue)
-            query = query.Where(j => j.OrderDate <= filter.EndDate.Value);
+        {
+            var endDate = DateOnly.FromDateTime(filter.EndDate.Value);
+            query = query.Where(j => j.OrderDate <= endDate);
+        }
 
         if (!string.IsNullOrWhiteSpace(filter.Status))
         {
@@ -76,21 +56,37 @@ public class JobOrderService : IJobOrderService
                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .ToList();
 
-            if (statuses.Count == 1)
-                query = query.Where(j => j.StatusCode.Equals(statuses[0], StringComparison.OrdinalIgnoreCase));
-            else
-                query = query.Where(j => statuses.Any(s => s.Equals(j.StatusCode, StringComparison.OrdinalIgnoreCase)));
+            query = query.Where(j => statuses.Contains(j.JobStatus));
         }
 
-        // 6. Pagination
-        var filtered = query.ToList();
-        var totalCount = filtered.Count;
+        // 4. Count + Paginate (server-side)
+        var totalCount = await query.CountAsync();
 
-        var items = filtered
+        var items = await query
+            .OrderByDescending(j => j.OrderDate)
+            .ThenBy(j => j.JobNo)
             .Skip((filter.Page - 1) * filter.PageSize)
             .Take(filter.PageSize)
-            .ToList();
+            .ToListAsync();
 
-        return new PaginatedResult<JobOrderDto>(items, totalCount, filter.Page, filter.PageSize);
+        // 5. Map เป็น DTO
+        var dtos = items.Select(j =>
+        {
+            var shortCode = productLookup.TryGetValue(j.ProductCode, out var sc) ? sc : j.ProductCode;
+
+            return new JobOrderDto
+            {
+                Id          = j.Id,
+                JobNo       = j.JobNo,
+                ProductCode = j.ProductCode,
+                ShortCode   = shortCode,
+                Quantity    = (int)j.OrderQty,
+                OrderDate   = j.OrderDate.ToDateTime(TimeOnly.MinValue),
+                StatusCode  = j.JobStatus,
+                StatusName  = j.JobStatusNavigation?.StatusName ?? j.JobStatus,
+            };
+        }).ToList();
+
+        return new PaginatedResult<JobOrderDto>(dtos, totalCount, filter.Page, filter.PageSize);
     }
 }

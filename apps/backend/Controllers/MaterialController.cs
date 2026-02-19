@@ -26,9 +26,9 @@ public class MaterialController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<IActionResult> GetById(Guid id)
+    public async Task<IActionResult> GetDetail(Guid id)
     {
-        var result = await _materialService.GetByJobOrderIdAsync(id);
+        var result = await _materialService.GetDetailAsync(id);
         if (result == null)
             return NotFound(ApiResponse<object>.Fail("ไม่พบข้อมูล Job Order"));
         return Ok(ApiResponse<MaterialRequisitionDetailDto>.Ok(result));
