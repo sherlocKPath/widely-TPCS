@@ -10,4 +10,8 @@ public interface IWarehouseService
     Task<ApiResponse<WarehouseInboundDetailDto>> GetInboundDetailAsync(Guid id);
 
     Task<ApiResponse<string>> SaveInboundAsync(WarehouseInboundSaveRequest request);
+
+    Task<ApiResponse<string>> CreateEmptyInboundAsync(string date);
+
+    Task<ApiResponse<string>> DeleteInboundItemAsync(Guid itemId);
 }

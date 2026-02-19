@@ -8,7 +8,7 @@ export const btn = {
   lg: "px-6 py-3 text-base",
 
   // Variants (Colors)
-  primary: "bg-[#004a99] text-white hover:bg-[#003366] border-b-4 border-blue-900", // "Create User" style
+  primary: "bg-brand-500 text-white hover:bg-[#003a7a] border-b-4 border-blue-900", // "Create User" style
   secondary: "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50", // Light/Outline style
   danger: "bg-red-600 text-white hover:bg-red-700 border-b-4 border-red-800", // Delete actions
   success: "bg-emerald-600 text-white hover:bg-emerald-700 border-b-4 border-emerald-800",

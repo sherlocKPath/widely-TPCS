@@ -42,7 +42,7 @@ export const Modal: React.FC<ModalProps> = ({
     : "relative w-full rounded-[20px] bg-white shadow-2xl dark:bg-gray-900 animate-in fade-in zoom-in-95 duration-200 border border-gray-100 dark:border-gray-800 overflow-hidden"; // เพิ่ม overflow-hidden และปรับ rounded ให้พอดี
 
   return (
-    <div className="modal fixed inset-0 z-99999 flex items-center justify-center overflow-y-auto p-4 sm:p-6">
+    <div className="modal fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4 sm:p-6">
       {!isFullscreen && (
         <div
           className="fixed inset-0 h-full w-full bg-slate-900/60 backdrop-blur-sm transition-opacity"

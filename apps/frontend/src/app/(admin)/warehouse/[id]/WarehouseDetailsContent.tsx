@@ -3,10 +3,8 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Database, Plus, Edit2, Trash2 } from "lucide-react";
-// import { Modal } from "@/components/ui/modal"; // ลบ Modal เก่าออก
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
-// import { form } from "@/styles/inputForm"; // ไม่ได้ใช้ form แล้วเพราะย้ายไป Modal
 import { warehouseService } from "@/services/warehouseService";
 import type {
   WarehouseInboundDetailItem,
@@ -14,10 +12,11 @@ import type {
 } from "@/types/warehouse";
 import AddInboundItemModal, {
   InboundItemFormData,
-} from "./components/AddInboundItemModal"; // Import Component ใหม่
+} from "./components/AddInboundItemModal";
+import ConfirmationModal from "./components/ConfirmationModal"; // Path updated as per suggestion
 
 interface WarehouseDetailsContentProps {
-  inboundId: string; // ID ของ GoodsReceipt (GUID)
+  inboundId: string; // รับได้ทั้ง GUID และ Date String (YYYY-MM-DD)
 }
 
 // Helper to format date
@@ -49,29 +48,39 @@ export default function WarehouseDetailsContent({
     WarehouseInboundDetailItem | undefined
   >(undefined);
 
-  // Fetch Data from API (คง Logic เดิมไว้ตามที่ขอ)
-  const fetchData = useCallback(async () => {
+  // State for delete confirmation modal
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [itemToDelete, setItemToDelete] =
+    useState<WarehouseInboundDetailItem | null>(null);
+
+  // Fetch Data from API
+  const fetchData = useCallback(async (idToFetch: string) => {
     setLoading(true);
     try {
-      // เรียก API โดยใช้ inboundId (GUID)
-      const res = await warehouseService.getInboundDetail(inboundId);
+      // The API is called with the inboundId (which can be a GUID or a date string)
+      const res = await warehouseService.getInboundDetail(idToFetch);
 
       if (res.data.success && res.data.data) {
         setDetails(res.data.data.items);
         setHeaderDate(res.data.data.date);
       } else {
         console.error("API Error:", res.data.message);
+        setDetails([]); // Clear data on failure
       }
     } catch (error) {
       console.error("Error fetching details:", error);
     } finally {
       setLoading(false);
     }
-  }, [inboundId]);
+  }, []);
 
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    // This effect is called when the component loads or when inboundId changes.
+    // The API now handles both new (date string) and existing (GUID) inbound IDs,
+    // so we can just call fetchData directly.
+      fetchData(inboundId);
+  }, [inboundId, fetchData]);
+
   // Calculate Grand Totals
   const grandTotals = useMemo(() => {
     let totalQty = 0;
@@ -108,37 +117,67 @@ export default function WarehouseDetailsContent({
   const handleSave = async (data: InboundItemFormData) => {
     try {
       setLoading(true);
-      // Construct Payload
+
       const payload: WarehouseInboundSaveRequest = {
-        id: inboundId.includes("-") ? inboundId : undefined, // ถ้า ID เป็น GUID ให้ส่งไป ถ้าเป็น Date (สร้างใหม่) ไม่ต้องส่ง หรือจัดการตาม Logic ที่คุยกัน
-        receiptDate: headerDate, // ใช้วันที่จาก Header
+        // Send inboundId (date string or GUID) directly.
+        // The backend handles creation/updates based on this.
+        id: inboundId,
+        // headerDate is set by the initial fetch, ensuring it's always correct.
+        receiptDate: headerDate,
         items: [
           {
             // Map data from modal form to DTO item
-            id: editingItem?.id, // ถ้าแก้ไข ส่ง ID ไปด้วย
+            id: editingItem?.id, // Send item ID if editing an existing item
             productCode: data.productCode,
             jobNo: data.jobNo,
             location: data.location,
             qtyPerBox: Number(data.qtyPerBox),
             slots: data.slots,
           },
-        ],
-        // หมายเหตุ: API SaveInboundAsync ของเราออกแบบมาให้รับ List ของ Items
-        // แต่ Modal นี้เรา Add ทีละ Item เราอาจจะต้องดึง Items เดิมมาผสมด้วย หรือ
-        // ถ้า Backend รองรับการ Add/Update ทีละ Item ก็จะง่ายกว่า (แต่ตามโค้ด Backend คือรับทั้งใบ)
-      };
+      ]};
 
       // Call API
-      await warehouseService.saveInbound(payload);
+      const res = await warehouseService.saveInbound(payload);
 
-      // Refresh Data
-      await fetchData();
       setShowModal(false);
+      setEditingItem(undefined);
+
+      if (res.data.success) {
+        // After a successful save (create or update), just refetch the data.
+        // No need for router.push anymore. The fetchData function will handle the loading state.
+          await fetchData(inboundId);
+      } else {
+        alert(`บันทึกไม่สำเร็จ: ${res.data.message}`);
+        setLoading(false); // Manually stop loading on API-level failure
+      }
     } catch (err) {
       console.error(err);
       alert("บันทึกไม่สำเร็จ");
-    } finally {
-      setLoading(false);
+      setLoading(false); // Manually stop loading on network/exception
+      }
+  };
+
+  // Function to open delete confirmation modal
+  const handleDeleteClick = (item: WarehouseInboundDetailItem) => {
+    setItemToDelete(item);
+    setIsDeleteModalOpen(true);
+  };
+
+  // Function to confirm deletion
+  const handleConfirmDelete = async () => {
+    if (!itemToDelete) return;
+
+    try {
+      setLoading(true);
+      await warehouseService.deleteInboundItem(itemToDelete.id);
+
+      setIsDeleteModalOpen(false);
+      setItemToDelete(null);
+      await fetchData(inboundId); // Reload data after deletion
+    } catch (err) {
+      console.error("Failed to delete item:", err);
+      alert("ลบข้อมูลไม่สำเร็จ");
+      setLoading(false); // Stop loading on error
     }
   };
 
@@ -277,11 +316,14 @@ export default function WarehouseDetailsContent({
                           <button
                             onClick={() => handleEditClick(row)}
                             className={`${btn.icon} text-blue-400 hover:text-blue-600`}
+                            title="Edit Item"
                           >
                             <Edit2 size={14} />
                           </button>
                           <button
+                            onClick={() => handleDeleteClick(row)}
                             className={`${btn.icon} text-red-400 hover:text-red-600`}
+                            title="Delete Item"
                           >
                             <Trash2 size={14} />
                           </button>
@@ -319,10 +361,9 @@ export default function WarehouseDetailsContent({
       </div>
 
       {/* --- ADD / EDIT MODAL COMPONENT --- */}
-      {/* ใช้ conditional rendering แบบนี้ หรือใส่ key prop ก็ได้ */}
       {showModal && (
         <AddInboundItemModal
-          key={editingItem ? editingItem.id : "new"} // Key สำคัญมาก! เปลี่ยน key = reset state
+          key={editingItem ? editingItem.id : "new"}
           isOpen={showModal}
           onClose={() => setShowModal(false)}
           onSave={handleSave}
@@ -340,6 +381,21 @@ export default function WarehouseDetailsContent({
           isEditing={!!editingItem}
         />
       )}
+
+      {/* --- DELETE CONFIRMATION MODAL --- */}
+      {itemToDelete && (
+        <ConfirmationModal
+          isOpen={isDeleteModalOpen}
+          onClose={() => setIsDeleteModalOpen(false)}
+          onConfirm={handleConfirmDelete}
+          title="ยืนยันการลบรายการ"
+          message={`คุณแน่ใจหรือไม่ว่าต้องการลบสินค้า ${itemToDelete.productCode} (Job No: ${itemToDelete.jobNo})? การกระทำนี้ไม่สามารถย้อนกลับได้`}
+          confirmText="ยืนยันการลบ"
+          cancelText="ยกเลิก"
+          isLoading={loading}
+        />
+      )}
     </div>
   );
 }
+

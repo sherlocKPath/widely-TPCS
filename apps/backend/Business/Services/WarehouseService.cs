@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TPCS.Api.Business.Interfaces;
 using TPCS.Api.DataAccess.Context;
-using TPCS.Api.DataAccess.Entities; // เพิ่ม using Entities
+using TPCS.Api.DataAccess.Entities;
 using TPCS.Api.DTOs.Common;
 using TPCS.Api.DTOs.Warehouse;
 using System.Globalization;
@@ -17,10 +17,10 @@ public class WarehouseService : IWarehouseService
         _context = context;
     }
 
+    // ... GetDailyInboundSummaryAsync method is here ...
     public async Task<PaginatedResult<WarehouseDailySummaryDto>> GetDailyInboundSummaryAsync(WarehouseInboundFilterRequest filter)
     {
-        // ... (ส่วน Query นี้ไม่มี Warning ที่แจ้งมา ดูโอเคแล้ว) ...
-        var query = _context.GoodsReceipts.Include(x => x.Items).AsQueryable();
+        var query = _context.GoodsReceipts.AsQueryable();
 
         if (filter.StartDate.HasValue)
         {
@@ -38,8 +38,8 @@ public class WarehouseService : IWarehouseService
                 Date = h.ReceiptDate,
                 ProductCode = i != null ? i.ProductCode : null,
                 JobNo = i != null ? i.JobNo : null,
-                TotalQty = i != null ? i.TotalQty : 0,
-                QtyPerBox = i != null ? i.QtyPerBox : 1
+                TotalBoxesForItem = i != null ? i.TotalQty : 0,
+                TotalPcsForItem = i != null ? i.PieceQty : 0
             })
             .ToListAsync();
 
@@ -47,17 +47,12 @@ public class WarehouseService : IWarehouseService
             .GroupBy(x => x.Date.Date)
             .Select(g => new WarehouseDailySummaryDto
             {
-                Id = g.First().Id,
+                Id = g.OrderByDescending(x => x.Id).First().Id,
                 Date = g.Key,
-                ProductCount = g.Where(x => !string.IsNullOrEmpty(x.ProductCode)).Select(x => x.ProductCode).Distinct().Count(),
-                JobCount = g.Where(x => !string.IsNullOrEmpty(x.JobNo)).Select(x => x.JobNo).Distinct().Count(),
-                TotalPcs = g.Sum(x => x.TotalQty ?? 0),
-                TotalBoxes = g.Sum(x =>
-                {
-                    var qty = x.TotalQty ?? 0;
-                    var perBox = (x.QtyPerBox ?? 0) > 0 ? x.QtyPerBox.Value : 1;
-                    return (int)Math.Ceiling((double)qty / perBox);
-                })
+                ProductCount = g.Select(x => x.ProductCode).Distinct().Count(x => x != null),
+                JobCount = g.Select(x => x.JobNo).Distinct().Count(x => x != null),
+                TotalBoxes = g.Sum(x => x.TotalBoxesForItem ?? 0),
+                TotalPcs = g.Sum(x => x.TotalPcsForItem ?? 0)
             })
             .OrderByDescending(x => x.Date)
             .ToList();
@@ -78,9 +73,9 @@ public class WarehouseService : IWarehouseService
         };
     }
 
+    // ... GetInboundDetailAsync method is here ...
     public async Task<ApiResponse<WarehouseInboundDetailDto>> GetInboundDetailAsync(Guid id)
     {
-        // แก้ Warning 1: ใช้ ? เพื่อบอกว่า receipt อาจจะ null ได้
         GoodsReceipt? receipt = await _context.GoodsReceipts
             .Include(x => x.Items)
             .ThenInclude(i => i.Slots)
@@ -112,7 +107,7 @@ public class WarehouseService : IWarehouseService
                     Id = item.Id,
                     ProductCode = item.ProductCode,
                     JobNo = item.JobNo,
-                    Location = item.Location, // ถ้า Location ใน Entity เป็น nullable ก็โอเค
+                    Location = item.Location,
                     QtyPerBox = item.QtyPerBox ?? 0,
                     Slots = slots
                 };
@@ -122,9 +117,9 @@ public class WarehouseService : IWarehouseService
         return ApiResponse<WarehouseInboundDetailDto>.Ok(dto);
     }
 
+    // ... SaveInboundAsync method is here ...
     public async Task<ApiResponse<string>> SaveInboundAsync(WarehouseInboundSaveRequest request)
     {
-        // แก้ Warning 1 (ซ้ำ): ใช้ ? เพราะ FirstOrDefault อาจคืนค่า null
         GoodsReceipt? receipt = null;
 
         if (request.Id.HasValue && request.Id.Value != Guid.Empty)
@@ -155,13 +150,10 @@ public class WarehouseService : IWarehouseService
 
         foreach (var itemDto in request.Items)
         {
-            // แก้ Warning 2: ประกาศตัวแปรเป็น nullable
             GoodsReceiptItem? item = null;
 
             if (itemDto.Id.HasValue)
             {
-                // แก้ Warning 3: ใช้ ?. และ handle null กรณีหาไม่เจอ
-                // receipt.Items ไม่น่าจะ null เพราะเรา new List ไว้แล้วตอน create หรือ include มา
                 item = receipt.Items?.FirstOrDefault(x => x.Id == itemDto.Id.Value);
             }
 
@@ -171,7 +163,6 @@ public class WarehouseService : IWarehouseService
                 {
                     Id = Guid.NewGuid(),
                     GoodsReceiptId = receipt.Id,
-                    // ใส่ค่า Default เพื่อแก้ Warning เรื่อง Required Member
                     ProductCode = itemDto.ProductCode ?? "",
                     JobNo = itemDto.JobNo ?? "",
                     CreatedAt = DateTime.UtcNow,
@@ -188,7 +179,6 @@ public class WarehouseService : IWarehouseService
                 _context.Entry(item).State = EntityState.Modified;
             }
 
-            // แก้ Warning 4: จัดการค่า Null ก่อน Assign
             item.ProductCode = itemDto.ProductCode ?? "";
             item.JobNo = itemDto.JobNo ?? "";
             item.Location = itemDto.Location;
@@ -230,5 +220,69 @@ public class WarehouseService : IWarehouseService
         await _context.SaveChangesAsync();
 
         return ApiResponse<string>.Ok(receipt.Id.ToString(), "Saved successfully");
+    }
+
+    public async Task<ApiResponse<string>> CreateEmptyInboundAsync(string date)
+    {
+        // แปลง string date เป็น DateTime
+        if (!DateTime.TryParse(date, out var receiptDate))
+        {
+            return ApiResponse<string>.Fail("Invalid date format.");
+        }
+
+        // ตรวจสอบว่ามีใบรับของสำหรับวันนี้แล้วหรือยัง (ป้องกันการสร้างซ้ำซ้อน)
+        var existing = await _context.GoodsReceipts
+            .FirstOrDefaultAsync(x => x.ReceiptDate.Date == receiptDate.Date);
+
+        if (existing != null)
+        {
+            // ถ้ามีอยู่แล้ว ก็ส่ง ID เดิมกลับไปเลย
+            return ApiResponse<string>.Ok(existing.Id.ToString(), "Receipt for this date already exists.");
+        }
+
+        // ถ้ายังไม่มี ก็สร้างใหม่
+        var newReceipt = new GoodsReceipt
+        {
+            Id = Guid.NewGuid(),
+            ReceiptDate = receiptDate.Date,
+            CreatedAt = DateTime.UtcNow,
+            Items = new List<GoodsReceiptItem>()
+        };
+
+        await _context.GoodsReceipts.AddAsync(newReceipt);
+        await _context.SaveChangesAsync();
+
+        // ส่ง GUID ใหม่ที่เพิ่งสร้างกลับไป
+        return ApiResponse<string>.Ok(newReceipt.Id.ToString(), "Empty receipt created successfully.");
+    }
+
+    // เพิ่มฟังก์ชัน Delete ใหม่ที่นี่
+    public async Task<ApiResponse<string>> DeleteInboundItemAsync(Guid itemId)
+    {
+        // 1. ค้นหา Item ที่ต้องการลบ พร้อมกับข้อมูล Slots ที่เกี่ยวข้อง
+        var itemToDelete = await _context.GoodsReceiptItems
+            .Include(i => i.Slots)
+            .FirstOrDefaultAsync(i => i.Id == itemId);
+
+        // 2. ตรวจสอบว่ามีข้อมูลหรือไม่
+        if (itemToDelete == null)
+        {
+            return ApiResponse<string>.Fail("Item not found");
+        }
+
+        // 3. ลบข้อมูลใน Slots ที่เกี่ยวข้องออกก่อน (ถ้ามี)
+        if (itemToDelete.Slots != null && itemToDelete.Slots.Any())
+        {
+            _context.GoodsReceiptSlots.RemoveRange(itemToDelete.Slots);
+        }
+
+        // 4. ลบ Item หลัก
+        _context.GoodsReceiptItems.Remove(itemToDelete);
+
+        // 5. บันทึกการเปลี่ยนแปลงลงฐานข้อมูล
+        await _context.SaveChangesAsync();
+
+        // 6. ส่งผลลัพธ์ว่าทำสำเร็จ
+        return ApiResponse<string>.Ok(itemId.ToString(), "Item deleted successfully");
     }
 }

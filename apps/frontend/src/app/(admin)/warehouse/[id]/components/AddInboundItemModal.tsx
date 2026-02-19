@@ -1,12 +1,29 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Plus, Edit2, Save, X, ChevronDown } from "lucide-react";
+import { Plus, Edit2, Save, X, ChevronsUpDown } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm";
 import { jobOrderService } from "@/services/jobOrderService";
 import type { JobOrderItem } from "@/types/production";
+
+// --- Import คอมโพเนนต์จาก shadcn/ui ---
+import { Button } from "@/components/ui/button";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  PopoverPortal,
+} from "@/components/ui/popover";
 
 export interface InboundItemFormData {
   productCode: string;
@@ -58,43 +75,59 @@ export default function AddInboundItemModal({
     }
     return emptyForm;
   });
-  const [jobOrders, setJobOrders] = useState<JobOrderItem[]>([]);
-  const [error, setError] = useState<string | null>(null); // State สำหรับ Error
 
-  // Load Job Options
+  // --- State สำหรับ Combobox ---
+  const [popoverOpen, setPopoverOpen] = useState(false);
+  const [jobOrders, setJobOrders] = useState<JobOrderItem[]>([]);
+  const [jobSearch, setJobSearch] = useState("");
+  const [isLoadingJobs, setIsLoadingJobs] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // --- Load Job Options พร้อม Debounce ---
   useEffect(() => {
-    if (isOpen) {
+    if (!isOpen) return;
+
+    let isMounted = true; // Flag เพื่อป้องกันการอัปเดต state ใน component ที่ unmount ไปแล้ว
+
+    // Debounce: รอ 500ms หลังจากผู้ใช้หยุดพิมพ์ก่อนจะยิง API
+    const delayDebounceFn = setTimeout(() => {
+      if (isMounted) {
+        setIsLoadingJobs(true);
+      }
       jobOrderService
-        .getJobOrders()
+        .getJobOrders({ search: jobSearch, pageSize: 20 }) // ส่งคำค้นหาไปด้วย
         .then((res) => {
-          if (res.data.success && res.data.data) {
+          // [FIX-1] เพิ่ม isMounted check ก่อนอัปเดต state ของ jobOrders
+          if (isMounted && res.data.success && res.data.data) {
             setJobOrders(res.data.data.items);
           }
         })
-        .catch(console.error);
-    }
-  }, [isOpen]);
+        .catch(console.error)
+        .finally(() => {
+          if (isMounted) {
+            setIsLoadingJobs(false);
+          }
+        });
+    }, 500);
+
+    return () => {
+      isMounted = false; // component ถูก unmount หรือ effect กำลังจะรันใหม่
+      clearTimeout(delayDebounceFn);
+    };
+  }, [isOpen, jobSearch]);
 
   const handleInputChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
     const { name, value } = e.target;
     setError(null); // Clear error on change
 
-    if (name === "jobNo") {
-      const selectedJob = jobOrders.find((j) => j.jobNo === value);
-      setFormData((prev) => ({
-        ...prev,
-        jobNo: value,
-        productCode: selectedJob ? selectedJob.productCode : "",
-      }));
-    } else {
-      setFormData((prev) => ({
-        ...prev,
-        [name]:
-          name === "qtyPerBox" ? (value === "" ? "" : Number(value)) : value,
-      }));
-    }
+    // Logic ของ jobNo ถูกย้ายไปจัดการใน Combobox แล้ว
+    setFormData((prev) => ({
+      ...prev,
+      [name]:
+        name === "qtyPerBox" ? (value === "" ? "" : Number(value)) : value,
+    }));
   };
 
   const handleSlotChange = (index: number, value: string) => {
@@ -125,7 +158,7 @@ export default function AddInboundItemModal({
       className="max-w-5xl"
     >
       {/* Modal Header */}
-      <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
+      <div className="bg-brand-500 flex items-center justify-between border-b border-slate-100 p-6 text-white">
         <div className="flex items-center space-x-3">
           {isEditing ? <Edit2 size={24} /> : <Plus size={24} />}
           <h3 className="text-lg font-black tracking-tight uppercase">
@@ -134,7 +167,7 @@ export default function AddInboundItemModal({
         </div>
         <button
           onClick={onClose}
-          className="hover:menu-dropdown-badge-active rounded-full p-2 transition-colors"
+          className="rounded-full p-2 transition-colors hover:bg-white/10"
         >
           <X size={24} />
         </button>
@@ -142,7 +175,6 @@ export default function AddInboundItemModal({
 
       {/* Modal Body */}
       <div className="grid max-h-[80vh] grid-cols-1 gap-8 overflow-y-auto p-8 lg:grid-cols-12">
-        
         {/* Error Alert */}
         {error && (
           <div className="col-span-full rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-600">
@@ -152,28 +184,71 @@ export default function AddInboundItemModal({
 
         {/* Left Column: Info */}
         <div className="space-y-5 border-r border-gray-100 pr-0 lg:col-span-4 lg:pr-8">
-          {/* Job No. Dropdown */}
+          {/* --- Job No. Combobox --- */}
           <div className={form.field}>
             <label className={form.label}>Job No.</label>
-            <div className="relative">
-              <select
-                name="jobNo"
-                className={form.select}
-                value={formData.jobNo}
-                onChange={handleInputChange}
-                disabled={isEditing}
-              >
-                <option value="" disabled>เลือก Job Order</option>
-                {jobOrders.map((job) => (
-                  <option key={job.jobNo} value={job.jobNo}>
-                    {job.jobNo} ({job.productCode})
-                  </option>
-                ))}
-              </select>
-              {/* <div className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-gray-400">
-                <ChevronDown size={18} />
-              </div> */}
-            </div>
+            <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={popoverOpen}
+                  className="w-full justify-between font-normal text-slate-800"
+                  disabled={isEditing}
+                >
+                  {formData.jobNo ? formData.jobNo : "เลือก Job Order..."}
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverPortal>
+                <PopoverContent className="w-75 p-0">
+                  <Command>
+                    <CommandInput
+                      placeholder="ค้นหา Job No. หรือ รหัสสินค้า..."
+                      value={jobSearch}
+                      onValueChange={setJobSearch}
+                    />
+                    <CommandList>
+                      {isLoadingJobs && (
+                        <div className="p-2 text-center text-xs">
+                          Loading...
+                        </div>
+                      )}
+                      <CommandEmpty>ไม่พบข้อมูล</CommandEmpty>
+                      <CommandGroup>
+                        {jobOrders.map((job) => (
+                          <CommandItem
+                            key={job.jobNo}
+                            value={job.jobNo}
+                            onSelect={(currentValue: string) => {
+                              const selectedJob = jobOrders.find(
+                                (j) =>
+                                  j.jobNo.trim().toLowerCase() ===
+                                  currentValue.trim().toLowerCase(),
+                              );
+                              if (selectedJob) {
+                                setError(null);
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  jobNo: selectedJob.jobNo,
+                                  productCode: selectedJob.productCode,
+                                }));
+                              }
+                              setPopoverOpen(false);
+                            }}
+                          >
+                            {job.jobNo}
+                            <span className="ml-2 text-xs text-slate-400">
+                              ({job.productCode})
+                            </span>
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </PopoverPortal>
+            </Popover>
           </div>
 
           {/* Product Code (Disabled) */}
@@ -182,7 +257,7 @@ export default function AddInboundItemModal({
             <input
               name="productCode"
               className={`${form.input} cursor-not-allowed bg-gray-100 text-gray-500`}
-              placeholder="Auto-filled from Job No."
+              placeholder="จะแสดงอัตโนมัติเมื่อเลือก Job No."
               value={formData.productCode}
               readOnly
               disabled
@@ -200,14 +275,15 @@ export default function AddInboundItemModal({
                   value={formData.location}
                   onChange={handleInputChange}
                 >
-                  <option value="" disabled>-</option>
+                  <option value="" disabled>
+                    -
+                  </option>
                   {MOCK_LOCATIONS.map((loc) => (
-                    <option key={loc} value={loc}>{loc}</option>
+                    <option key={loc} value={loc}>
+                      {loc}
+                    </option>
                   ))}
                 </select>
-                {/* <div className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-gray-400">
-                  <ChevronDown size={18} />
-                </div> */}
               </div>
             </div>
 

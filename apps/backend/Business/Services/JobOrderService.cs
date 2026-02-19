@@ -37,6 +37,16 @@ public class JobOrderService : IJobOrderService
             var pc = filter.ProductCode;
             query = query.Where(j => j.ProductCode.Contains(pc) || (j.ProductName != null && j.ProductName.Contains(pc)));
         }
+        
+        // <<< เพิ่ม Logic การค้นหาตรงนี้ >>>
+        if (!string.IsNullOrWhiteSpace(filter.Search))
+        {
+            var searchTerm = filter.Search.ToLower().Trim();
+            query = query.Where(j => 
+                j.JobNo.ToLower().Contains(searchTerm) || 
+                j.ProductCode.ToLower().Contains(searchTerm)
+            );
+        }
 
         if (filter.StartDate.HasValue)
         {

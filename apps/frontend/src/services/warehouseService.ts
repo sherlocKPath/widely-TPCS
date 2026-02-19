@@ -20,4 +20,17 @@ export const warehouseService = {
 
   saveInbound: (data: WarehouseInboundSaveRequest) =>
     api.post<ApiResponse<string>>("/warehouse/inbound", data),
+
+  createEmptyInbound: (date: string) =>
+    api.post<ApiResponse<string>>(
+      "/warehouse/inbound/create-empty",
+      JSON.stringify(date),
+      {
+        headers: { "Content-Type": "application/json" },
+      },
+    ),
+
+  // เพิ่มฟังก์ชันใหม่สำหรับลบข้อมูล
+  deleteInboundItem: (itemId: string) =>
+    api.delete<ApiResponse<string>>(`/warehouse/inbound/item/${itemId}`),
 };

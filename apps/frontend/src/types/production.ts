@@ -29,6 +29,10 @@ export interface JobOrderFilterParams {
   pageSize?: number;
 }
 
+export interface JobOrderSearchParams extends JobOrderFilterParams {
+  search?: string;
+}
+
 export interface RequisitionItem {
   id: string | number;
   jobOrderId: string;

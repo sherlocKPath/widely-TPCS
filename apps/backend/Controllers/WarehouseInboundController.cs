@@ -40,4 +40,27 @@ public class WarehouseInboundController : ControllerBase
         if (!result.Success) return BadRequest(result);
         return Ok(result);
     }
+
+    [HttpPost("create-empty")]
+    public async Task<IActionResult> CreateEmptyInbound([FromBody] string date)
+    {
+        // เราส่ง date มาใน body ของ request
+        var result = await _warehouseService.CreateEmptyInboundAsync(date);
+        if (!result.Success)
+        {
+            return BadRequest(result);
+        }
+        return Ok(result); // จะส่ง GUID ใหม่กลับไป
+    }
+
+    [HttpDelete("item/{id}")]
+    public async Task<IActionResult> DeleteInboundItem(Guid id)
+    {
+        var result = await _warehouseService.DeleteInboundItemAsync(id);
+        if (!result.Success)
+        {
+            return NotFound(result); // หรือ BadRequest ตามความเหมาะสม
+        }
+        return Ok(result);
+    }
 }
