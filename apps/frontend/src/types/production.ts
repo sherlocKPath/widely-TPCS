@@ -66,6 +66,7 @@ export interface MaterialRequisitionDetailDto {
   jobOrderId: string;
   jobNo: string;
   productCode: string;
+  materialCode: string | null;
   shortCode: string;
   statusCode: string;
   statusName: string;
