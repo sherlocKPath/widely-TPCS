@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function DemoldPage() {
   return (
     <div>
-      <PageBreadcrumb pageTitle="Demold" />
+      {/* <PageBreadcrumb pageTitle="Demold" /> */}
       <DemoldContent />
     </div>
   );

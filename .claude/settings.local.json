@@ -35,7 +35,10 @@
       "Bash(npx next lint)",
       "Bash(npm run lint:*)",
       "Bash(wc -l:*)",
-      "Bash(find:*)"
+      "Bash(find:*)",
+      "Bash(taskkill:*)",
+      "WebFetch(domain:registry.npmjs.org)",
+      "WebFetch(domain:github.com)"
     ]
   }
 }
