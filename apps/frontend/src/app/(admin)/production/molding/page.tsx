@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function MoldingPage() {
   return (
     <div>
-      <PageBreadcrumb pageTitle="Molding Production" />
+      {/* <PageBreadcrumb pageTitle="Molding Production" /> */}
       <MoldingContent />
     </div>
   );
