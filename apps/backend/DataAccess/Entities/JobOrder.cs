@@ -35,6 +35,8 @@ public partial class JobOrder
 
     public virtual ICollection<DemoldItem> DemoldItems { get; set; } = new List<DemoldItem>();
 
+    public virtual ICollection<GoodsReceiptItem> GoodsReceiptItems { get; set; } = new List<GoodsReceiptItem>();
+
     public virtual JobStatus JobStatusNavigation { get; set; } = null!;
 
     public virtual ICollection<MaterialRequisition> MaterialRequisitions { get; set; } = new List<MaterialRequisition>();

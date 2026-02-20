@@ -1,7 +1,23 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { ChevronsUpDown } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
+import { Button } from "@/components/ui/button";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  PopoverPortal,
+} from "@/components/ui/popover";
 import { demoldService } from "@/services/demoldService";
 import type { JobOrderLookupDto, PackSizeLookupDto } from "@/types/demold";
 
@@ -20,17 +36,26 @@ interface AddJobModalProps {
 }
 
 export default function AddJobModal({ isOpen, onClose, onConfirm, existingJobOrderIds }: AddJobModalProps) {
-  const [search, setSearch] = useState("");
+  // Job combobox state
+  const [popoverOpen, setPopoverOpen] = useState(false);
+  const [jobSearch, setJobSearch] = useState("");
   const [jobOrders, setJobOrders] = useState<JobOrderLookupDto[]>([]);
+  const [isLoadingJobs, setIsLoadingJobs] = useState(false);
+
+  // Selection state
   const [selectedJob, setSelectedJob] = useState<JobOrderLookupDto | null>(null);
   const [packSizes, setPackSizes] = useState<PackSizeLookupDto[]>([]);
   const [selectedPackSize, setSelectedPackSize] = useState<PackSizeLookupDto | null>(null);
-  const [isLoadingJobs, setIsLoadingJobs] = useState(false);
   const [isLoadingPacks, setIsLoadingPacks] = useState(false);
 
+  // Pack size combobox state
+  const [packPopoverOpen, setPackPopoverOpen] = useState(false);
+
+  // Reset all state when modal closes
   useEffect(() => {
     if (!isOpen) {
-      setSearch("");
+      setPopoverOpen(false);
+      setJobSearch("");
       setJobOrders([]);
       setSelectedJob(null);
       setPackSizes([]);
@@ -38,20 +63,37 @@ export default function AddJobModal({ isOpen, onClose, onConfirm, existingJobOrd
     }
   }, [isOpen]);
 
-  const handleSearchJobs = async () => {
-    try {
-      setIsLoadingJobs(true);
-      const res = await demoldService.lookupJobOrders(search || undefined);
-      if (res.data.success && res.data.data) {
-        setJobOrders(res.data.data.filter((j) => !existingJobOrderIds.includes(j.id)));
-      }
-    } catch {
-      setJobOrders([]);
-    } finally {
-      setIsLoadingJobs(false);
-    }
-  };
+  // Debounced search for job orders
+  useEffect(() => {
+    if (!isOpen) return;
 
+    let isMounted = true;
+
+    const delayDebounceFn = setTimeout(() => {
+      if (isMounted) setIsLoadingJobs(true);
+
+      demoldService
+        .lookupJobOrders(jobSearch || undefined)
+        .then((res) => {
+          if (isMounted && res.data.success && res.data.data) {
+            setJobOrders(res.data.data.filter((j) => !existingJobOrderIds.includes(j.id)));
+          }
+        })
+        .catch(() => {
+          if (isMounted) setJobOrders([]);
+        })
+        .finally(() => {
+          if (isMounted) setIsLoadingJobs(false);
+        });
+    }, 500);
+
+    return () => {
+      isMounted = false;
+      clearTimeout(delayDebounceFn);
+    };
+  }, [isOpen, jobSearch, existingJobOrderIds]);
+
+  // Load pack sizes when a job is selected
   const handleSelectJob = async (job: JobOrderLookupDto) => {
     setSelectedJob(job);
     setSelectedPackSize(null);
@@ -95,76 +137,138 @@ export default function AddJobModal({ isOpen, onClose, onConfirm, existingJobOrd
         </div>
       </div>
       <div className="space-y-5 p-6">
-        {/* Search */}
+        {/* --- Job No. Combobox --- */}
         <div className="space-y-1.5">
-          <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">ค้นหา Job No. / รหัสสินค้า</label>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleSearchJobs()}
-              placeholder="เช่น 104/0868"
-              className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-            />
-            <button
-              type="button"
-              onClick={handleSearchJobs}
-              disabled={isLoadingJobs}
-              className="bg-brand-500 hover:bg-brand-600 shrink-0 rounded-xl px-5 py-3 text-sm font-bold text-white transition active:scale-95 disabled:opacity-50"
-            >
-              {isLoadingJobs ? "..." : "ค้นหา"}
-            </button>
-          </div>
+          <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+            Job No. / รหัสสินค้า
+          </label>
+          <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                role="combobox"
+                aria-expanded={popoverOpen}
+                className="w-full justify-between rounded-xl border-gray-300 px-4 py-3 text-sm font-semibold text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+              >
+                {selectedJob ? (
+                  <span>
+                    {selectedJob.jobNo}{" "}
+                    <span className="text-gray-400">
+                      ({selectedJob.productShortName ?? selectedJob.productCode})
+                    </span>
+                  </span>
+                ) : (
+                  "เลือก Job Order..."
+                )}
+                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverPortal>
+              <PopoverContent className="w-80 p-0">
+                <Command>
+                  <CommandInput
+                    placeholder="ค้นหา Job No. หรือ รหัสสินค้า..."
+                    value={jobSearch}
+                    onValueChange={setJobSearch}
+                  />
+                  <CommandList>
+                    {isLoadingJobs && (
+                      <div className="p-3 text-center text-xs text-gray-400">
+                        กำลังค้นหา...
+                      </div>
+                    )}
+                    <CommandEmpty>ไม่พบข้อมูล</CommandEmpty>
+                    <CommandGroup>
+                      {jobOrders.map((job) => (
+                        <CommandItem
+                          key={job.id}
+                          value={job.jobNo}
+                          onSelect={(currentValue: string) => {
+                            const found = jobOrders.find(
+                              (j) =>
+                                j.jobNo.trim().toLowerCase() ===
+                                currentValue.trim().toLowerCase(),
+                            );
+                            if (found) {
+                              handleSelectJob(found);
+                            }
+                            setPopoverOpen(false);
+                          }}
+                        >
+                          <span className="font-bold text-blue-700 dark:text-blue-400">
+                            {job.jobNo}
+                          </span>
+                          <span className="ml-2 text-xs text-gray-400">
+                            ({job.productShortName ?? job.productCode})
+                          </span>
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </PopoverPortal>
+          </Popover>
         </div>
 
-        {/* Job list */}
-        {jobOrders.length > 0 && (
-          <div className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-gray-200 p-2 dark:border-gray-700">
-            {jobOrders.map((job) => (
-              <button
-                key={job.id}
-                type="button"
-                onClick={() => handleSelectJob(job)}
-                className={`w-full rounded-lg px-4 py-3 text-left text-sm transition ${selectedJob?.id === job.id ? "bg-brand-50 border-brand-300 border font-bold text-brand-700 dark:bg-brand-900/20 dark:text-brand-400" : "hover:bg-gray-50 dark:hover:bg-gray-800"}`}
-              >
-                <span className="font-bold text-blue-700 dark:text-blue-400">{job.jobNo}</span>
-                <span className="ml-2 text-gray-500 dark:text-gray-400">{job.productShortName ?? job.productCode}</span>
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Selected job info */}
+        {/* --- Pack Size Combobox --- */}
         {selectedJob && (
-          <div className="rounded-xl border border-blue-100 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-900/20">
-            <div className="text-xs font-bold uppercase text-blue-600 dark:text-blue-400">Job ที่เลือก</div>
-            <div className="mt-1 text-sm font-bold text-gray-800 dark:text-gray-200">
-              {selectedJob.jobNo} — {selectedJob.productShortName ?? selectedJob.productCode}
-            </div>
-          </div>
-        )}
-
-        {/* Pack size selection */}
-        {selectedJob && !isLoadingPacks && (
           <div className="space-y-1.5">
             <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Pack Size</label>
-            {packSizes.length > 0 ? (
-              <select
-                value={selectedPackSize?.id ?? ""}
-                onChange={(e) => {
-                  const ps = packSizes.find((p) => p.id === e.target.value);
-                  setSelectedPackSize(ps ?? null);
-                }}
-                className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-              >
-                <option value="">เลือก Pack Size</option>
-                {packSizes.map((ps) => (
-                  <option key={ps.id} value={ps.id}>
-                    {ps.packSizeCode ?? "Default"} — บรรจุ {ps.amount} ชิ้น
-                  </option>
-                ))}
-              </select>
+            {isLoadingPacks ? (
+              <div className="text-center text-xs text-gray-400 py-3">กำลังโหลด Pack Size...</div>
+            ) : packSizes.length > 0 ? (
+              <Popover open={packPopoverOpen} onOpenChange={setPackPopoverOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={packPopoverOpen}
+                    className="w-full justify-between rounded-xl border-gray-300 px-4 py-3 text-sm font-semibold text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                  >
+                    {selectedPackSize ? (
+                      <span>
+                        {selectedPackSize.packSizeCode ?? "Default"}{" "}
+                        <span className="text-gray-400">
+                          — บรรจุ {selectedPackSize.amount} ชิ้น
+                        </span>
+                      </span>
+                    ) : (
+                      "เลือก Pack Size..."
+                    )}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverPortal>
+                  <PopoverContent className="w-80 p-0">
+                    <Command>
+                      <CommandInput placeholder="ค้นหา Pack Size..." />
+                      <CommandList>
+                        <CommandEmpty>ไม่พบข้อมูล</CommandEmpty>
+                        <CommandGroup>
+                          {packSizes.map((ps) => (
+                            <CommandItem
+                              key={ps.id}
+                              value={`${ps.packSizeCode ?? "Default"} ${ps.amount}`}
+                              onSelect={() => {
+                                setSelectedPackSize(ps);
+                                setPackPopoverOpen(false);
+                              }}
+                            >
+                              <span className="font-bold">
+                                {ps.packSizeCode ?? "Default"}
+                              </span>
+                              <span className="ml-2 text-xs text-gray-400">
+                                — บรรจุ {ps.amount} ชิ้น
+                              </span>
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </PopoverPortal>
+              </Popover>
             ) : (
               <p className="text-xs text-amber-600 dark:text-amber-400">ไม่พบ Pack Size สำหรับสินค้านี้</p>
             )}

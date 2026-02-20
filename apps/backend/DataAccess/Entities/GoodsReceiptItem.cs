@@ -1,47 +1,41 @@
-using System;
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
+﻿using System;
+using System.Collections.Generic;
 
 namespace TPCS.Api.DataAccess.Entities;
 
-[Table("goods_receipt_item")]
-public class GoodsReceiptItem
+public partial class GoodsReceiptItem
 {
-    [Key]
-    [Column("id")]
-    public required Guid Id { get; set; }
+    public Guid Id { get; set; }
 
-    [Column("goods_receipt_id")]
-    public required Guid GoodsReceiptId { get; set; }
+    public Guid GoodsReceiptId { get; set; }
 
-    [Column("product_code")]
-    public required string ProductCode { get; set; }
+    public string ProductCode { get; set; } = null!;
 
-    [Column("job_no")]
-    public required string JobNo { get; set; }
+    public Guid? JobOrderId { get; set; }
 
-    [Column("location")]
     public string? Location { get; set; }
 
-    [Column("total_qty")]
     public int? TotalQty { get; set; }
 
-    [Column("qty_per_box")]
+    public int? RemainderQty { get; set; }
+
     public int? QtyPerBox { get; set; }
 
-    [Column("piece_qty")]
     public int? PieceQty { get; set; }
 
-    [Column("created_at")]
+    public string? Remark { get; set; }
+
     public DateTime? CreatedAt { get; set; }
 
-    [Column("updated_at")]
+    public string? CreatedBy { get; set; }
+
     public DateTime? UpdatedAt { get; set; }
 
-    // Navigation property
-    [ForeignKey("GoodsReceiptId")]
-    public virtual GoodsReceipt? GoodsReceipt { get; set; }
+    public string? UpdatedBy { get; set; }
 
-    // Navigation property for Slots
-    public virtual ICollection<GoodsReceiptSlot> Slots { get; set; } = new List<GoodsReceiptSlot>();
+    public virtual GoodsReceipt GoodsReceipt { get; set; } = null!;
+
+    public virtual ICollection<GoodsReceiptSlot> GoodsReceiptSlots { get; set; } = new List<GoodsReceiptSlot>();
+
+    public virtual JobOrder? JobOrder { get; set; }
 }
