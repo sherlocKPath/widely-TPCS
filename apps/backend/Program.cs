@@ -23,14 +23,15 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddRepositories();
 builder.Services.AddBusinessServices();
 
-// CORS policy (allow frontend origin)
+// CORS policy (Production + Dev)
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
         policy.WithOrigins(
                 "http://localhost:3000",
-                "http://192.168.1.114:3000"
+                "http://192.168.1.114:3000",
+                "http://100.116.98.5:3000"
             )
             .AllowAnyHeader()
             .AllowAnyMethod();
@@ -40,6 +41,7 @@ builder.Services.AddCors(options =>
 // JWT Authentication
 var jwtConfig = builder.Configuration.GetSection("Jwt");
 var secretKey = Encoding.UTF8.GetBytes(jwtConfig["SecretKey"]!);
+
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -58,25 +60,27 @@ builder.Services.AddAuthentication(options =>
         IssuerSigningKey = new SymmetricSecurityKey(secretKey)
     };
 });
+
 builder.Services.AddAuthorization();
 
-// Swagger/OpenAPI
+// Swagger เปิดใช้ทุก environment
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline
-if (app.Environment.IsDevelopment())
+// เปิด Swagger ใน Production ด้วย
+app.UseSwagger();
+app.UseSwaggerUI(options =>
 {
-    app.UseSwagger();
-    app.UseSwaggerUI(options =>
-    {
-        options.SwaggerEndpoint("/swagger/v1/swagger.json", "TPCS API v1");
-        options.RoutePrefix = "swagger";
-    });
-}
+    options.SwaggerEndpoint("/swagger/v1/swagger.json", "TPCS API v1");
+    options.RoutePrefix = "swagger";
+});
 
+// เพิ่ม health check หน้าแรก
+app.MapGet("/", () => "TPCS API is running");
+
+// Enable CORS
 app.UseCors("AllowFrontend");
 
 app.UseAuthentication();
