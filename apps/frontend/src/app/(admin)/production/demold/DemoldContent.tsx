@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { demoldService } from "@/services/demoldService";
 import { dt } from "@/styles/dataTable";
+import { Modal } from "@/components/ui/modal";
 import type { DemoldListDto, DemoldFilterParams } from "@/types/demold";
 
 const PAGE_SIZE = 10;
@@ -14,7 +16,14 @@ const EMPTY_SEARCH = {
   endDate: "",
 };
 
+const EMPTY_CREATE_FORM = {
+  demoldDate: "",
+  startTime: "",
+  endTime: "",
+};
+
 export default function DemoldContent() {
+  const router = useRouter();
   const [records, setRecords] = useState<DemoldListDto[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -25,6 +34,10 @@ export default function DemoldContent() {
   const [tempSearch, setTempSearch] = useState(EMPTY_SEARCH);
   const [activeSearch, setActiveSearch] = useState(EMPTY_SEARCH);
   const [currentPage, setCurrentPage] = useState(1);
+
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
+  const [createForm, setCreateForm] = useState(EMPTY_CREATE_FORM);
 
   const fetchList = useCallback(async (filters: typeof EMPTY_SEARCH, page: number) => {
     try {
@@ -85,11 +98,37 @@ export default function DemoldContent() {
     fetchList(EMPTY_SEARCH, 1);
   };
 
-  const handleRefresh = () => fetchList(activeSearch, currentPage);
-
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
     fetchList(activeSearch, page);
+  };
+
+  const handleCreateFormChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setCreateForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!createForm.demoldDate || !createForm.startTime || !createForm.endTime) return;
+
+    try {
+      setIsCreating(true);
+      const res = await demoldService.create(createForm);
+      if (res.data.success && res.data.data) {
+        const { id } = res.data.data;
+        router.push(`/production/demold/${id}`);
+      }
+    } catch {
+      setError("เกิดข้อผิดพลาดในการสร้างบันทึก");
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  const handleOpenCreateModal = () => {
+    setCreateForm(EMPTY_CREATE_FORM);
+    setShowCreateModal(true);
   };
 
   const indexOfFirst = (currentPage - 1) * PAGE_SIZE;
@@ -102,19 +141,26 @@ export default function DemoldContent() {
         <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">
           รายการบันทึกการแกะสินค้า (Demold)
         </h2>
-        <button
-          onClick={handleRefresh}
-          disabled={isLoading}
-          className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-600 shadow-sm transition hover:bg-gray-50 active:scale-95 disabled:opacity-50 dark:border-gray-700 dark:bg-white/[0.05] dark:text-gray-300 dark:hover:bg-white/[0.08]"
-        >
-          <svg
-            className={`h-4 w-4 ${isLoading ? "animate-spin text-brand-500" : ""}`}
-            fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => router.push(`/production/demold/test-${Date.now()}`)}
+            className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-700 shadow-sm transition hover:bg-amber-100 active:scale-95 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-400"
           >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-          <span>{isLoading ? "กำลังโหลด..." : "รีเฟรชข้อมูล"}</span>
-        </button>
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+            <span>Test → Detail</span>
+          </button>
+          <button
+            onClick={handleOpenCreateModal}
+            className="bg-brand-500 hover:bg-brand-600 flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-md transition active:scale-95"
+          >
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            <span>เพิ่มบันทึกการแกะ</span>
+          </button>
+        </div>
       </div>
 
       <div className={dt.wrapper}>
@@ -252,6 +298,7 @@ export default function DemoldContent() {
                     <td className={dt.td}>
                       <div className="flex items-center justify-center gap-1">
                         <button
+                          onClick={() => router.push(`/production/demold/${rec.id}`)}
                           title="ดูรายละเอียด"
                           className="flex items-center justify-center rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-600 shadow-sm transition hover:border-blue-600 hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
                         >
@@ -297,6 +344,77 @@ export default function DemoldContent() {
           </div>
         )}
       </div>
+
+      {/* Create Modal */}
+      <Modal isOpen={showCreateModal} onClose={() => setShowCreateModal(false)} className="max-w-md">
+        <div className="bg-brand-600 p-6 text-white">
+          <div className="flex items-center gap-3">
+            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            <h3 className="text-lg font-bold">เพิ่มบันทึกการแกะสินค้า</h3>
+          </div>
+        </div>
+        <form onSubmit={handleCreate} className="space-y-5 p-6">
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              วันที่แกะสินค้า *
+            </label>
+            <input
+              type="date"
+              name="demoldDate"
+              value={createForm.demoldDate}
+              onChange={handleCreateFormChange}
+              required
+              className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                เวลาเริ่มต้น *
+              </label>
+              <input
+                type="time"
+                name="startTime"
+                value={createForm.startTime}
+                onChange={handleCreateFormChange}
+                required
+                className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                เวลาสิ้นสุด *
+              </label>
+              <input
+                type="time"
+                name="endTime"
+                value={createForm.endTime}
+                onChange={handleCreateFormChange}
+                required
+                className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+              />
+            </div>
+          </div>
+          <div className="flex gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setShowCreateModal(false)}
+              className="flex-1 rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-bold text-gray-600 transition hover:bg-gray-50 active:scale-95 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+            >
+              ยกเลิก
+            </button>
+            <button
+              type="submit"
+              disabled={isCreating}
+              className="bg-brand-500 hover:bg-brand-600 flex-1 rounded-xl px-4 py-3 text-sm font-bold text-white shadow-md transition active:scale-95 disabled:opacity-50"
+            >
+              {isCreating ? "กำลังสร้าง..." : "ยืนยันสร้าง"}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }
