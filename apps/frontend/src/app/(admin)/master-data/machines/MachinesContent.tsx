@@ -10,7 +10,7 @@ import {
   ChevronLeftIcon,
   CloseIcon,
 } from "@/icons";
-import { Settings, RotateCcw, Search } from "lucide-react";
+import { Settings, RotateCcw, Search, ChevronUpIcon } from "lucide-react";
 import { machineService } from "@/services/machineService";
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
@@ -25,12 +25,6 @@ import { useToast } from "@/hooks/useToast";
 import { ToastContainer } from "@/components/ui/toast/ToastContainer";
 
 const ITEMS_PER_PAGE = 8;
-
-const MACHINE_TYPES = [
-  "Vacuum Forming",
-  "Cutting Machine",
-  "Packaging",
-];
 
 const EMPTY_FORM: CreateMachineRequest = {
   machineCode: "",
@@ -51,8 +45,7 @@ export default function MachinesContent() {
   // Search
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [searchCode, setSearchCode] = useState("");
-  const [searchType, setSearchType] = useState("");
-  const [appliedFilters, setAppliedFilters] = useState({ code: "", type: "" });
+  const [appliedFilters, setAppliedFilters] = useState({ code: "" });
 
   // Create
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -98,13 +91,8 @@ export default function MachinesContent() {
     if (appliedFilters.code) {
       const t = appliedFilters.code.toLowerCase();
       result = result.filter((m) =>
-        m.machineCode.toLowerCase().includes(t),
-      );
-    }
-    if (appliedFilters.type) {
-      const t = appliedFilters.type.toLowerCase();
-      result = result.filter((m) =>
-        (m.machineType ?? "").toLowerCase().includes(t),
+        m.machineCode.toLowerCase().includes(t) ||
+        (m.machineName ?? "").toLowerCase().includes(t),
       );
     }
     return result;
@@ -118,14 +106,13 @@ export default function MachinesContent() {
 
   // ---- Search Handlers ----
   const handleSearch = () => {
-    setAppliedFilters({ code: searchCode, type: searchType });
+    setAppliedFilters({ code: searchCode });
     setCurrentPage(1);
   };
 
   const handleClearSearch = () => {
     setSearchCode("");
-    setSearchType("");
-    setAppliedFilters({ code: "", type: "" });
+    setAppliedFilters({ code: "" });
     setCurrentPage(1);
   };
 
@@ -158,13 +145,7 @@ export default function MachinesContent() {
   // ---- Edit Handlers ----
   const handleEditClick = (machine: MachineListItem) => {
     setEditTarget(machine);
-    setEditForm({
-      machineName: machine.machineName ?? "",
-      machineType: machine.machineType ?? "",
-      supportProduct: machine.supportProduct ?? "",
-      capacity: machine.capacity ?? "",
-      isActive: machine.isActive,
-    });
+    setEditForm({ machineName: machine.machineName ?? "" });
     setEditError("");
     setShowEditModal(true);
   };
@@ -270,9 +251,7 @@ export default function MachinesContent() {
               Search Machines
             </span>
           </div>
-          <ChevronDownIcon
-            className={`h-4 w-4 text-gray-500 transition-transform ${isSearchExpanded ? "rotate-180" : ""}`}
-          />
+          {isSearchExpanded ? <ChevronUpIcon /> : <ChevronDownIcon />}
         </div>
 
         {/* Search Form */}
@@ -280,27 +259,14 @@ export default function MachinesContent() {
           <div className={dt.searchForm}>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               <div className={form.field}>
-                <label className={form.label}>รหัสเครื่องจักร</label>
+                <label className={form.label}>รหัสเครื่องจักร / ชื่อเครื่องจักร</label>
                 <input
                   className={form.input}
                   value={searchCode}
                   onChange={(e) => setSearchCode(e.target.value)}
-                  placeholder="ระบุรหัสเครื่องจักร"
+                  placeholder="ระบุรหัสหรือชื่อเครื่องจักร"
                   onKeyDown={(e) => e.key === "Enter" && handleSearch()}
                 />
-              </div>
-              <div className={form.field}>
-                <label className={form.label}>ประเภทเครื่องจักร</label>
-                <select
-                  className={form.select}
-                  value={searchType}
-                  onChange={(e) => setSearchType(e.target.value)}
-                >
-                  <option value="">ทั้งหมด</option>
-                  {MACHINE_TYPES.map((t) => (
-                    <option key={t} value={t}>{t}</option>
-                  ))}
-                </select>
               </div>
             </div>
             <div className="mt-6 flex justify-end space-x-2">
@@ -332,23 +298,19 @@ export default function MachinesContent() {
                 <th className={`${dt.thCenter} w-16`}>#</th>
                 <th className={dt.th}>รหัสเครื่องจักร</th>
                 <th className={dt.th}>ชื่อเครื่องจักร</th>
-                <th className={`${dt.th} hidden md:table-cell`}>ประเภท</th>
-                <th className={`${dt.th} hidden lg:table-cell`}>รหัสสินค้าที่รองรับ</th>
-                <th className={`${dt.th} hidden lg:table-cell`}>กำลังผลิต</th>
-                <th className={`${dt.thCenter} w-28`}>สถานะ</th>
                 <th className={`${dt.thCenter} w-24`}>จัดการ</th>
               </tr>
             </thead>
             <tbody className={dt.tbody}>
               {loading ? (
                 <tr>
-                  <td colSpan={8} className={dt.empty}>
+                  <td colSpan={4} className={dt.empty}>
                     Loading...
                   </td>
                 </tr>
               ) : paginatedMachines.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className={dt.empty}>
+                  <td colSpan={4} className={dt.empty}>
                     ไม่พบข้อมูลเครื่องจักร
                   </td>
                 </tr>
@@ -366,26 +328,6 @@ export default function MachinesContent() {
                       </span>
                     </td>
                     <td className={dt.td}>{machine.machineName ?? "-"}</td>
-                    <td className={`${dt.tdMuted} hidden md:table-cell`}>
-                      {machine.machineType ?? "-"}
-                    </td>
-                    <td className={`${dt.tdMuted} hidden lg:table-cell`}>
-                      {machine.supportProduct ?? "-"}
-                    </td>
-                    <td className={`${dt.tdMuted} hidden lg:table-cell`}>
-                      {machine.capacity ?? "-"}
-                    </td>
-                    <td className={dt.tdCenter}>
-                      {machine.isActive ? (
-                        <span className="rounded-full bg-emerald-100 px-3 py-1 text-[10px] font-bold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">
-                          Active
-                        </span>
-                      ) : (
-                        <span className="rounded-full bg-slate-100 px-3 py-1 text-[10px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-                          In Active
-                        </span>
-                      )}
-                    </td>
                     <td className={dt.td}>
                       <div className="flex justify-center space-x-2">
                         <button
@@ -496,70 +438,6 @@ export default function MachinesContent() {
             />
           </div>
 
-          <div className={form.field}>
-            <label className={form.label}>ประเภทเครื่องจักร</label>
-            <select
-              className={form.select}
-              value={newMachine.machineType}
-              onChange={(e) => setNewMachine({ ...newMachine, machineType: e.target.value })}
-            >
-              <option value="">เลือกประเภท...</option>
-              {MACHINE_TYPES.map((t) => (
-                <option key={t} value={t}>{t}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className={form.field}>
-              <label className={form.label}>รหัสสินค้าที่รองรับ</label>
-              <input
-                type="text"
-                value={newMachine.supportProduct}
-                onChange={(e) => setNewMachine({ ...newMachine, supportProduct: e.target.value })}
-                placeholder="เช่น PL17, PL18"
-                className={form.input}
-              />
-            </div>
-            <div className={form.field}>
-              <label className={form.label}>กำลังผลิต / วัน</label>
-              <input
-                type="text"
-                value={newMachine.capacity}
-                onChange={(e) => setNewMachine({ ...newMachine, capacity: e.target.value })}
-                placeholder="เช่น 8,500 Frms/Day"
-                className={form.input}
-              />
-            </div>
-          </div>
-
-          <div className={form.field}>
-            <label className={form.label}>สถานะ</label>
-            <div
-              onClick={() => setNewMachine({ ...newMachine, isActive: !newMachine.isActive })}
-              className={`flex h-[42px] w-full cursor-pointer items-center justify-between rounded-xl border px-4 transition-all ${
-                newMachine.isActive
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                  : "border-slate-200 bg-slate-50 text-slate-500"
-              }`}
-            >
-              <span className="text-sm font-bold">
-                {newMachine.isActive ? "Active" : "In Active"}
-              </span>
-              <div
-                className={`relative h-6 w-11 rounded-full transition-colors ${
-                  newMachine.isActive ? "bg-emerald-500" : "bg-slate-300"
-                }`}
-              >
-                <span
-                  className={`absolute top-1 left-1 h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${
-                    newMachine.isActive ? "translate-x-5" : "translate-x-0"
-                  }`}
-                />
-              </div>
-            </div>
-          </div>
-
           {createError && (
             <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-bold text-red-600 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400">
               {createError}
@@ -631,70 +509,6 @@ export default function MachinesContent() {
               className={form.input}
               autoFocus
             />
-          </div>
-
-          <div className={form.field}>
-            <label className={form.label}>ประเภทเครื่องจักร</label>
-            <select
-              className={form.select}
-              value={editForm.machineType ?? ""}
-              onChange={(e) => setEditForm({ ...editForm, machineType: e.target.value })}
-            >
-              <option value="">เลือกประเภท...</option>
-              {MACHINE_TYPES.map((t) => (
-                <option key={t} value={t}>{t}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className={form.field}>
-              <label className={form.label}>รหัสสินค้าที่รองรับ</label>
-              <input
-                type="text"
-                value={editForm.supportProduct ?? ""}
-                onChange={(e) => setEditForm({ ...editForm, supportProduct: e.target.value })}
-                placeholder="เช่น PL17, PL18"
-                className={form.input}
-              />
-            </div>
-            <div className={form.field}>
-              <label className={form.label}>กำลังผลิต / วัน</label>
-              <input
-                type="text"
-                value={editForm.capacity ?? ""}
-                onChange={(e) => setEditForm({ ...editForm, capacity: e.target.value })}
-                placeholder="เช่น 8,500 Frms/Day"
-                className={form.input}
-              />
-            </div>
-          </div>
-
-          <div className={form.field}>
-            <label className={form.label}>สถานะ</label>
-            <div
-              onClick={() => setEditForm({ ...editForm, isActive: !(editForm.isActive ?? true) })}
-              className={`flex h-[42px] w-full cursor-pointer items-center justify-between rounded-xl border px-4 transition-all ${
-                (editForm.isActive ?? true)
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                  : "border-slate-200 bg-slate-50 text-slate-500"
-              }`}
-            >
-              <span className="text-sm font-bold">
-                {(editForm.isActive ?? true) ? "Active" : "In Active"}
-              </span>
-              <div
-                className={`relative h-6 w-11 rounded-full transition-colors ${
-                  (editForm.isActive ?? true) ? "bg-emerald-500" : "bg-slate-300"
-                }`}
-              >
-                <span
-                  className={`absolute top-1 left-1 h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${
-                    (editForm.isActive ?? true) ? "translate-x-5" : "translate-x-0"
-                  }`}
-                />
-              </div>
-            </div>
           </div>
 
           {editError && (

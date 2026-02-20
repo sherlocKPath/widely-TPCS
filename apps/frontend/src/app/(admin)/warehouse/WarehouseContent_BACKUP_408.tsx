@@ -2,20 +2,19 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { Database, RotateCcw } from "lucide-react";
 import {
-  Plus,
-  Search,
-  Calendar,
-  ChevronLeft,
-  ChevronRight,
-  Edit2,
-  Trash2,
-  X,
-  Database,
-  ArrowRight,
-  ChevronDown,
-  RotateCcw,
-} from "lucide-react";
+  PlusIcon,
+  SearchIcon,
+  CalendarIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  PencilIcon,
+  TrashBinIcon,
+  CloseIcon,
+  ArrowRightIcon,
+  ChevronDownIcon,
+} from "@/icons";
 import { Modal } from "@/components/ui/modal";
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
@@ -164,7 +163,7 @@ export default function WarehouseContent() {
       <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
         <div className="flex items-center space-x-3">
           <div className="bg-indigo-600 p-2 rounded-xl text-white shadow-lg shadow-indigo-100">
-            <Database size={20} />
+            <Database size={20} className="h-5 w-5" />
           </div>
           <div>
             <h1 className="text-xl font-black text-slate-700 uppercase tracking-tight dark:text-white/90">
@@ -180,7 +179,7 @@ export default function WarehouseContent() {
           onClick={() => setShowCreateModal(true)}
           className="flex items-center gap-2 bg-[#004a99] hover:bg-[#003a7a] text-white px-6 py-3 rounded-2xl shadow-xl transition-all font-black text-sm active:scale-95 border-b-4 border-blue-900 uppercase"
         >
-          <Plus size={18} />
+          <PlusIcon className="h-[18px] w-[18px]" />
           <span>ส่งสินค้าเข้าคลัง</span>
         </button>
       </div>
@@ -194,10 +193,10 @@ export default function WarehouseContent() {
           className={dt.searchBar}
         >
           <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
-            <Search size={16} className="text-brand-500" />
+            <SearchIcon className="h-4 w-4 text-brand-500" />
             <span className="text-sm font-bold">ค้นหา</span>
           </div>
-          <ChevronDown
+          <ChevronDownIcon
             className={`h-4 w-4 text-gray-500 transition-transform ${isSearchExpanded ? "rotate-180" : ""}`}
           />
         </div>
@@ -235,14 +234,14 @@ export default function WarehouseContent() {
                 onClick={handleClearSearch}
                 className={`${btn.base} ${btn.md} ${btn.secondary}`}
               >
-                <RotateCcw size={16} />
+                <RotateCcw size={16} className="h-4 w-4" />
                 ล้างค่า
               </button>
               <button
                 type="submit"
                 className={`${btn.base} ${btn.md} ${btn.primary}`}
               >
-                <Search size={16} />
+                <SearchIcon className="h-4 w-4" />
                 ค้นหา
               </button>
             </div>
@@ -290,7 +289,7 @@ export default function WarehouseContent() {
                     <td className={dt.td}>
                       <div className="flex items-center space-x-3 text-slate-700">
                         <div className="rounded-lg bg-slate-100 p-2 text-slate-400 transition-colors group-hover:text-blue-600">
-                          <Calendar size={16} />
+                          <CalendarIcon className="h-4 w-4" />
                         </div>
                         <span className="font-bold">
                           {formatDate(item.date)}
@@ -331,13 +330,13 @@ export default function WarehouseContent() {
                           className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-500 transition-all hover:bg-blue-600 hover:text-white active:scale-90"
                           title="View Details"
                         >
-                          <Edit2 size={14} />
+                          <PencilIcon className="h-[14px] w-[14px]" />
                         </button>
                         <button
                           className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-500 transition-all hover:bg-red-600 hover:text-white active:scale-90"
                           title="Delete"
                         >
-                          <Trash2 size={14} />
+                          <TrashBinIcon className="h-[14px] w-[14px]" />
                         </button>
                       </div>
                     </td>
@@ -360,7 +359,7 @@ export default function WarehouseContent() {
                 disabled={currentPage <= 1}
                 className={dt.navBtn}
               >
-                <ChevronLeft size={16} />
+                <ChevronLeftIcon className="h-4 w-4" />
               </button>
 
               {Array.from({ length: totalPages }, (_, i) => i + 1).map(
@@ -386,7 +385,7 @@ export default function WarehouseContent() {
                 disabled={currentPage >= totalPages}
                 className={dt.navBtn}
               >
-                <ChevronRight size={16} />
+                <ChevronRightIcon className="h-4 w-4" />
               </button>
             </div>
           </div>
@@ -408,7 +407,7 @@ export default function WarehouseContent() {
             onClick={() => setShowCreateModal(false)}
             className="text-slate-300 hover:text-slate-500 transition-colors p-2"
           >
-            <X size={24} />
+            <CloseIcon className="h-6 w-6" />
           </button>
         </div>
 
@@ -438,7 +437,7 @@ export default function WarehouseContent() {
               type="submit"
               className="flex-1 py-4 bg-[#004a99] text-white font-black rounded-2xl shadow-xl shadow-blue-100 flex items-center justify-center space-x-2 active:scale-95 transition-all border-b-4 border-blue-900 uppercase"
             >
-              <span>สร้าง</span> <ArrowRight size={18} />
+              <span>สร้าง</span> <ArrowRightIcon className="h-[18px] w-[18px]" />
             </button>
           </div>
         </form>
