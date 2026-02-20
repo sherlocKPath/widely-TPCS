@@ -15,6 +15,11 @@ public class DemoldListDto
     public List<DemoldItemSummaryDto> Items { get; set; } = [];
 }
 
+public class CreateDemoldResponse
+{
+    public Guid Id { get; set; }
+}
+
 public class DemoldItemSummaryDto
 {
     public Guid Id { get; set; }

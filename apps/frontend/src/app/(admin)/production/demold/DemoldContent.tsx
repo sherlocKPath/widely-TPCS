@@ -1,9 +1,31 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import { ChevronsUpDown, CalendarIcon } from "lucide-react";
+import { format, parse } from "date-fns";
+import { th } from "date-fns/locale";
+import { cn } from "@/lib/utils";
+import { Calendar } from "@/components/ui/calendar";
 import { demoldService } from "@/services/demoldService";
 import { dt } from "@/styles/dataTable";
-import type { DemoldListDto, DemoldFilterParams } from "@/types/demold";
+import { Modal } from "@/components/ui/modal";
+import { Button } from "@/components/ui/button";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  PopoverPortal,
+} from "@/components/ui/popover";
+import type { DemoldListDto, DemoldFilterParams, JobOrderLookupDto } from "@/types/demold";
 
 const PAGE_SIZE = 10;
 
@@ -14,7 +36,14 @@ const EMPTY_SEARCH = {
   endDate: "",
 };
 
+const EMPTY_CREATE_FORM = {
+  demoldDate: "",
+  startTime: "",
+  endTime: "",
+};
+
 export default function DemoldContent() {
+  const router = useRouter();
   const [records, setRecords] = useState<DemoldListDto[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -25,6 +54,23 @@ export default function DemoldContent() {
   const [tempSearch, setTempSearch] = useState(EMPTY_SEARCH);
   const [activeSearch, setActiveSearch] = useState(EMPTY_SEARCH);
   const [currentPage, setCurrentPage] = useState(1);
+
+  // Job No. combobox state for search
+  const [searchJobPopoverOpen, setSearchJobPopoverOpen] = useState(false);
+  const [searchJobInput, setSearchJobInput] = useState("");
+  const [searchJobOrders, setSearchJobOrders] = useState<JobOrderLookupDto[]>([]);
+  const [isLoadingSearchJobs, setIsLoadingSearchJobs] = useState(false);
+
+  // Product Code combobox state for search
+  const [searchProductPopoverOpen, setSearchProductPopoverOpen] = useState(false);
+  const [searchProductInput, setSearchProductInput] = useState("");
+  const [searchProductCodes, setSearchProductCodes] = useState<JobOrderLookupDto[]>([]);
+  const [isLoadingSearchProducts, setIsLoadingSearchProducts] = useState(false);
+
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
+  const [createForm, setCreateForm] = useState(EMPTY_CREATE_FORM);
+  const [createError, setCreateError] = useState<string | null>(null);
 
   const fetchList = useCallback(async (filters: typeof EMPTY_SEARCH, page: number) => {
     try {
@@ -65,6 +111,48 @@ export default function DemoldContent() {
     fetchList(EMPTY_SEARCH, 1);
   }, [fetchList]);
 
+  // Debounced search for Job No. combobox
+  useEffect(() => {
+    if (!isSearchExpanded) return;
+    let isMounted = true;
+    const delay = setTimeout(() => {
+      if (isMounted) setIsLoadingSearchJobs(true);
+      demoldService
+        .lookupJobOrders(searchJobInput || undefined)
+        .then((res) => {
+          if (isMounted && res.data.success && res.data.data) {
+            setSearchJobOrders(res.data.data);
+          }
+        })
+        .catch(() => { if (isMounted) setSearchJobOrders([]); })
+        .finally(() => { if (isMounted) setIsLoadingSearchJobs(false); });
+    }, 500);
+    return () => { isMounted = false; clearTimeout(delay); };
+  }, [isSearchExpanded, searchJobInput]);
+
+  // Debounced search for Product Code combobox
+  useEffect(() => {
+    if (!isSearchExpanded) return;
+    let isMounted = true;
+    const delay = setTimeout(() => {
+      if (isMounted) setIsLoadingSearchProducts(true);
+      demoldService
+        .lookupJobOrders(searchProductInput || undefined)
+        .then((res) => {
+          if (isMounted && res.data.success && res.data.data) {
+            // deduplicate by productCode
+            const unique = res.data.data.filter(
+              (item, idx, arr) => arr.findIndex((x) => x.productCode === item.productCode) === idx
+            );
+            setSearchProductCodes(unique);
+          }
+        })
+        .catch(() => { if (isMounted) setSearchProductCodes([]); })
+        .finally(() => { if (isMounted) setIsLoadingSearchProducts(false); });
+    }, 500);
+    return () => { isMounted = false; clearTimeout(delay); };
+  }, [isSearchExpanded, searchProductInput]);
+
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setTempSearch((prev) => ({ ...prev, [name]: value }));
@@ -81,15 +169,60 @@ export default function DemoldContent() {
   const handleClearSearch = () => {
     setTempSearch(EMPTY_SEARCH);
     setActiveSearch(EMPTY_SEARCH);
+    setSearchJobInput("");
+    setSearchProductInput("");
     setCurrentPage(1);
     fetchList(EMPTY_SEARCH, 1);
   };
 
-  const handleRefresh = () => fetchList(activeSearch, currentPage);
-
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
     fetchList(activeSearch, page);
+  };
+
+  const handleCreateFormChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setCreateForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const isCreateFormValid = () => {
+    const { demoldDate, startTime, endTime } = createForm;
+    if (!demoldDate) return false;
+    // startTime / endTime ต้องเป็น "HH:mm" — ทั้งชม.และนาทีต้องถูกเลือก
+    const timeRegex = /^\d{2}:\d{2}$/;
+    if (!timeRegex.test(startTime) || !timeRegex.test(endTime)) return false;
+    return true;
+  };
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreateError(null);
+
+    if (!isCreateFormValid()) {
+      setCreateError("กรุณากรอกข้อมูลให้ครบทุกช่อง (วันที่, ชม., นาที)");
+      return;
+    }
+
+    try {
+      setIsCreating(true);
+      const res = await demoldService.create(createForm);
+      if (res.data.success && res.data.data) {
+        const { id } = res.data.data;
+        router.push(`/production/demold/${id}`);
+      } else {
+        setCreateError("ไม่สามารถสร้างบันทึกได้ กรุณาลองใหม่");
+      }
+    } catch {
+      setCreateError("เกิดข้อผิดพลาดในการเชื่อมต่อ API — ตรวจสอบ VPN / Backend");
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  const handleOpenCreateModal = () => {
+    setCreateForm(EMPTY_CREATE_FORM);
+    setCreateError(null);
+    setShowCreateModal(true);
   };
 
   const indexOfFirst = (currentPage - 1) * PAGE_SIZE;
@@ -102,19 +235,26 @@ export default function DemoldContent() {
         <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">
           รายการบันทึกการแกะสินค้า (Demold)
         </h2>
-        <button
-          onClick={handleRefresh}
-          disabled={isLoading}
-          className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-600 shadow-sm transition hover:bg-gray-50 active:scale-95 disabled:opacity-50 dark:border-gray-700 dark:bg-white/[0.05] dark:text-gray-300 dark:hover:bg-white/[0.08]"
-        >
-          <svg
-            className={`h-4 w-4 ${isLoading ? "animate-spin text-brand-500" : ""}`}
-            fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => router.push(`/production/demold/test-${Date.now()}`)}
+            className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-700 shadow-sm transition hover:bg-amber-100 active:scale-95 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-400"
           >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-          <span>{isLoading ? "กำลังโหลด..." : "รีเฟรชข้อมูล"}</span>
-        </button>
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+            <span>Test → Detail</span>
+          </button>
+          <button
+            onClick={handleOpenCreateModal}
+            className="bg-brand-500 hover:bg-brand-600 flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-md transition active:scale-95"
+          >
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            <span>เพิ่มบันทึกการแกะ</span>
+          </button>
+        </div>
       </div>
 
       <div className={dt.wrapper}>
@@ -137,31 +277,197 @@ export default function DemoldContent() {
         {isSearchExpanded && (
           <form onSubmit={handleSearchSubmit} className={dt.searchForm}>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-              {[
-                { name: "jobNo", label: "Job No.", placeholder: "ระบุเลขที่ Job" },
-                { name: "productCode", label: "รหัสสินค้า", placeholder: "ระบุรหัสสินค้า" },
-              ].map((f) => (
-                <div key={f.name} className="space-y-1.5">
-                  <label className="text-xs font-bold text-gray-600 dark:text-gray-400">{f.label}</label>
-                  <input
-                    name={f.name}
-                    value={tempSearch[f.name as keyof typeof tempSearch]}
-                    onChange={handleInputChange}
-                    type="text"
-                    placeholder={f.placeholder}
-                    className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800 transition outline-none focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-                  />
-                </div>
-              ))}
-              <div className="space-y-1.5 md:col-span-2">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">วันที่แกะสินค้า (จาก - ถึง)</label>
-                <div className="flex items-center gap-2">
-                  <input name="startDate" value={tempSearch.startDate} onChange={handleInputChange} type="date"
-                    className="focus:border-brand-500 w-full rounded-md border border-gray-300 bg-white px-2 py-2 text-xs outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
-                  <span className="text-xs text-gray-400">-</span>
-                  <input name="endDate" value={tempSearch.endDate} onChange={handleInputChange} type="date"
-                    className="focus:border-brand-500 w-full rounded-md border border-gray-300 bg-white px-2 py-2 text-xs outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
-                </div>
+              {/* Job No. Combobox */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">Job No.</label>
+                <Popover open={searchJobPopoverOpen} onOpenChange={setSearchJobPopoverOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={searchJobPopoverOpen}
+                      className="w-full justify-between rounded-md border-gray-300 px-3 py-2 text-sm font-medium text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                    >
+                      {tempSearch.jobNo || "เลือก Job No."}
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverPortal>
+                    <PopoverContent className="w-80 p-0">
+                      <Command>
+                        <CommandInput
+                          placeholder="ค้นหา Job No. หรือ รหัสสินค้า..."
+                          value={searchJobInput}
+                          onValueChange={setSearchJobInput}
+                        />
+                        <CommandList>
+                          {isLoadingSearchJobs && (
+                            <div className="p-3 text-center text-xs text-gray-400">กำลังค้นหา...</div>
+                          )}
+                          <CommandEmpty>ไม่พบข้อมูล</CommandEmpty>
+                          <CommandGroup>
+                            {searchJobOrders.map((job) => (
+                              <CommandItem
+                                key={job.id}
+                                value={job.jobNo}
+                                onSelect={(val: string) => {
+                                  const found = searchJobOrders.find(
+                                    (j) => j.jobNo.trim().toLowerCase() === val.trim().toLowerCase()
+                                  );
+                                  if (found) {
+                                    setTempSearch((prev) => ({
+                                      ...prev,
+                                      jobNo: found.jobNo,
+                                      productCode: found.productCode,
+                                    }));
+                                  }
+                                  setSearchJobPopoverOpen(false);
+                                }}
+                              >
+                                <span className="font-bold text-blue-700 dark:text-blue-400">{job.jobNo}</span>
+                                <span className="ml-2 text-xs text-gray-400">
+                                  ({job.productShortName ?? job.productCode})
+                                </span>
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </PopoverPortal>
+                </Popover>
+              </div>
+
+              {/* Product Code Combobox */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">รหัสสินค้า</label>
+                <Popover open={searchProductPopoverOpen} onOpenChange={setSearchProductPopoverOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={searchProductPopoverOpen}
+                      className="w-full justify-between rounded-md border-gray-300 px-3 py-2 text-sm font-medium text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                    >
+                      {tempSearch.productCode || "เลือกรหัสสินค้า"}
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverPortal>
+                    <PopoverContent className="w-80 p-0">
+                      <Command>
+                        <CommandInput
+                          placeholder="ค้นหารหัสสินค้า..."
+                          value={searchProductInput}
+                          onValueChange={setSearchProductInput}
+                        />
+                        <CommandList>
+                          {isLoadingSearchProducts && (
+                            <div className="p-3 text-center text-xs text-gray-400">กำลังค้นหา...</div>
+                          )}
+                          <CommandEmpty>ไม่พบข้อมูล</CommandEmpty>
+                          <CommandGroup>
+                            {searchProductCodes.map((job) => (
+                              <CommandItem
+                                key={job.productCode}
+                                value={job.productCode}
+                                onSelect={(val: string) => {
+                                  const found = searchProductCodes.find(
+                                    (j) => j.productCode.trim().toLowerCase() === val.trim().toLowerCase()
+                                  );
+                                  if (found) {
+                                    setTempSearch((prev) => ({
+                                      ...prev,
+                                      productCode: found.productCode,
+                                    }));
+                                  }
+                                  setSearchProductPopoverOpen(false);
+                                }}
+                              >
+                                <span className="font-bold">{job.productCode}</span>
+                                {job.productShortName && (
+                                  <span className="ml-2 text-xs text-gray-400">
+                                    ({job.productShortName})
+                                  </span>
+                                )}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </PopoverPortal>
+                </Popover>
+              </div>
+
+              {/* Start Date Picker */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">วันที่เริ่มต้น</label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className={cn(
+                        "w-full justify-start rounded-md border-gray-300 px-3 py-2 text-left text-sm font-medium dark:border-gray-700 dark:bg-gray-900 dark:text-white",
+                        !tempSearch.startDate && "text-gray-400"
+                      )}
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4 opacity-50" />
+                      {tempSearch.startDate
+                        ? format(parse(tempSearch.startDate, "yyyy-MM-dd", new Date()), "d MMM yyyy", { locale: th })
+                        : "เลือกวันที่"}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverPortal>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={tempSearch.startDate ? parse(tempSearch.startDate, "yyyy-MM-dd", new Date()) : undefined}
+                        onSelect={(date) => {
+                          setTempSearch((prev) => ({
+                            ...prev,
+                            startDate: date ? format(date, "yyyy-MM-dd") : "",
+                          }));
+                        }}
+                      />
+                    </PopoverContent>
+                  </PopoverPortal>
+                </Popover>
+              </div>
+
+              {/* End Date Picker */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">วันที่สิ้นสุด</label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className={cn(
+                        "w-full justify-start rounded-md border-gray-300 px-3 py-2 text-left text-sm font-medium dark:border-gray-700 dark:bg-gray-900 dark:text-white",
+                        !tempSearch.endDate && "text-gray-400"
+                      )}
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4 opacity-50" />
+                      {tempSearch.endDate
+                        ? format(parse(tempSearch.endDate, "yyyy-MM-dd", new Date()), "d MMM yyyy", { locale: th })
+                        : "เลือกวันที่"}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverPortal>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={tempSearch.endDate ? parse(tempSearch.endDate, "yyyy-MM-dd", new Date()) : undefined}
+                        onSelect={(date) => {
+                          setTempSearch((prev) => ({
+                            ...prev,
+                            endDate: date ? format(date, "yyyy-MM-dd") : "",
+                          }));
+                        }}
+                      />
+                    </PopoverContent>
+                  </PopoverPortal>
+                </Popover>
               </div>
             </div>
             <div className="mt-5 flex justify-end gap-2">
@@ -252,6 +558,7 @@ export default function DemoldContent() {
                     <td className={dt.td}>
                       <div className="flex items-center justify-center gap-1">
                         <button
+                          onClick={() => router.push(`/production/demold/${rec.id}`)}
                           title="ดูรายละเอียด"
                           className="flex items-center justify-center rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-600 shadow-sm transition hover:border-blue-600 hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
                         >
@@ -297,6 +604,138 @@ export default function DemoldContent() {
           </div>
         )}
       </div>
+
+      {/* Create Modal */}
+      <Modal isOpen={showCreateModal} onClose={() => setShowCreateModal(false)} className="max-w-md">
+        <div className="bg-brand-600 p-6 text-white">
+          <div className="flex items-center gap-3">
+            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            <h3 className="text-lg font-bold">เพิ่มบันทึกการแกะสินค้า</h3>
+          </div>
+        </div>
+        <form onSubmit={handleCreate} className="space-y-5 p-6">
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              วันที่แกะสินค้า *
+            </label>
+            <input
+              type="date"
+              name="demoldDate"
+              value={createForm.demoldDate}
+              onChange={handleCreateFormChange}
+              required
+              className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                เวลาเริ่มต้น *
+              </label>
+              <div className="flex items-center gap-1.5">
+                <select
+                  value={createForm.startTime.split(":")[0] ?? ""}
+                  onChange={(e) => {
+                    const mm = createForm.startTime.split(":")[1] ?? "00";
+                    setCreateForm((prev) => ({ ...prev, startTime: `${e.target.value}:${mm}` }));
+                  }}
+                  required
+                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-xl border border-gray-300 bg-white px-3 py-3 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                >
+                  <option value="">ชม.</option>
+                  {Array.from({ length: 24 }, (_, i) => i).map((h) => (
+                    <option key={h} value={String(h).padStart(2, "0")}>
+                      {String(h).padStart(2, "0")}
+                    </option>
+                  ))}
+                </select>
+                <span className="text-lg font-bold text-gray-400">:</span>
+                <select
+                  value={createForm.startTime.split(":")[1] ?? ""}
+                  onChange={(e) => {
+                    const hh = createForm.startTime.split(":")[0] ?? "00";
+                    setCreateForm((prev) => ({ ...prev, startTime: `${hh}:${e.target.value}` }));
+                  }}
+                  required
+                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-xl border border-gray-300 bg-white px-3 py-3 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                >
+                  <option value="">นาที</option>
+                  {[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((m) => (
+                    <option key={m} value={String(m).padStart(2, "0")}>
+                      {String(m).padStart(2, "0")}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                เวลาสิ้นสุด *
+              </label>
+              <div className="flex items-center gap-1.5">
+                <select
+                  value={createForm.endTime.split(":")[0] ?? ""}
+                  onChange={(e) => {
+                    const mm = createForm.endTime.split(":")[1] ?? "00";
+                    setCreateForm((prev) => ({ ...prev, endTime: `${e.target.value}:${mm}` }));
+                  }}
+                  required
+                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-xl border border-gray-300 bg-white px-3 py-3 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                >
+                  <option value="">ชม.</option>
+                  {Array.from({ length: 24 }, (_, i) => i).map((h) => (
+                    <option key={h} value={String(h).padStart(2, "0")}>
+                      {String(h).padStart(2, "0")}
+                    </option>
+                  ))}
+                </select>
+                <span className="text-lg font-bold text-gray-400">:</span>
+                <select
+                  value={createForm.endTime.split(":")[1] ?? ""}
+                  onChange={(e) => {
+                    const hh = createForm.endTime.split(":")[0] ?? "00";
+                    setCreateForm((prev) => ({ ...prev, endTime: `${hh}:${e.target.value}` }));
+                  }}
+                  required
+                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-xl border border-gray-300 bg-white px-3 py-3 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                >
+                  <option value="">นาที</option>
+                  {[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((m) => (
+                    <option key={m} value={String(m).padStart(2, "0")}>
+                      {String(m).padStart(2, "0")}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+          {/* Error message */}
+          {createError && (
+            <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400">
+              {createError}
+            </div>
+          )}
+
+          <div className="flex gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setShowCreateModal(false)}
+              className="flex-1 rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-bold text-gray-600 transition hover:bg-gray-50 active:scale-95 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+            >
+              ยกเลิก
+            </button>
+            <button
+              type="submit"
+              disabled={isCreating || !isCreateFormValid()}
+              className="bg-brand-500 hover:bg-brand-600 flex-1 rounded-xl px-4 py-3 text-sm font-bold text-white shadow-md transition active:scale-95 disabled:opacity-50"
+            >
+              {isCreating ? "กำลังสร้าง..." : "ยืนยันสร้าง"}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

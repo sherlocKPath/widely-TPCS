@@ -18,6 +18,12 @@ export interface DemoldItemSummaryDto {
   totalQty: number;
 }
 
+export interface CreateDemoldRequest {
+  demoldDate: string;
+  startTime: string;
+  endTime: string;
+}
+
 export interface DemoldListDto {
   id: string;
   demoldDate: string;
@@ -30,4 +36,86 @@ export interface DemoldListDto {
   staffCount: number;
   totalQty: number;
   items: DemoldItemSummaryDto[];
+}
+
+// ── Detail Page Types ──
+
+export interface DemoldDetailDto {
+  id: string;
+  demoldDate: string;
+  startTime: string;
+  endTime: string;
+  remark: string | null;
+  createdBy: string | null;
+  items: DemoldItemDetailDto[];
+  staffs: DemoldStaffDetailDto[];
+}
+
+export interface DemoldItemDetailDto {
+  id: string;
+  jobOrderId: string;
+  jobNo: string | null;
+  productCode: string;
+  productShortName: string | null;
+  packSizeId: string;
+  packSizeAmount: number;
+}
+
+export interface DemoldStaffDetailDto {
+  staffId: string;
+  staffName: string;
+  performances: DemoldPerformanceDto[];
+}
+
+export interface DemoldPerformanceDto {
+  id: string | null;
+  demoldItemId: string;
+  qtyA: number | null;
+  qtyB: number | null;
+}
+
+// ── Save Request Types ──
+
+export interface SaveDemoldRequest {
+  startTime: string;
+  endTime: string;
+  remark?: string;
+  items: SaveDemoldItemRequest[];
+  staffs: SaveDemoldStaffRequest[];
+}
+
+export interface SaveDemoldItemRequest {
+  id?: string;
+  jobOrderId: string;
+  jobNo?: string;
+  productCode: string;
+  packSizeId: string;
+  packSizeAmount: number;
+}
+
+export interface SaveDemoldStaffRequest {
+  staffId: string;
+  performances: SaveDemoldPerformanceRequest[];
+}
+
+export interface SaveDemoldPerformanceRequest {
+  id?: string;
+  demoldItemId: string;
+  qtyA?: number;
+  qtyB?: number;
+}
+
+// ── Lookup Types ──
+
+export interface JobOrderLookupDto {
+  id: string;
+  jobNo: string;
+  productCode: string;
+  productShortName: string | null;
+}
+
+export interface PackSizeLookupDto {
+  id: string;
+  packSizeCode: string | null;
+  amount: number;
 }

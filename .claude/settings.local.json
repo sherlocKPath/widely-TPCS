@@ -39,7 +39,9 @@
       "Bash(taskkill:*)",
       "WebFetch(domain:registry.npmjs.org)",
       "WebFetch(domain:github.com)",
-      "Bash(npm ls:*)"
+      "Bash(npm ls:*)",
+      "WebFetch(domain:ui.shadcn.com)",
+      "WebFetch(domain:raw.githubusercontent.com)"
     ]
   }
 }
