@@ -264,7 +264,7 @@ export default function UsersContent() {
         >
           <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
             <svg
-              className="h-4 w-4 text-[#004a99]"
+              className="h-4 w-4 text-brand-500"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -507,7 +507,7 @@ export default function UsersContent() {
         className="max-w-lg"
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 bg-[#004a99] p-6 text-white">
+        <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
           <div className="flex items-center space-x-3">
             <UserIcon />
             <h3 className="text-lg font-black tracking-tight uppercase">

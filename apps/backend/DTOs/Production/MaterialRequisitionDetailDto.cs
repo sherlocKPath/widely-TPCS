@@ -5,6 +5,7 @@ public class MaterialRequisitionDetailDto
     public Guid JobOrderId { get; set; }
     public string JobNo { get; set; } = null!;
     public string ProductCode { get; set; } = null!;
+    public string? MaterialCode { get; set; }
     public string ShortCode { get; set; } = null!;
     public string StatusCode { get; set; } = null!;
     public string StatusName { get; set; } = null!;

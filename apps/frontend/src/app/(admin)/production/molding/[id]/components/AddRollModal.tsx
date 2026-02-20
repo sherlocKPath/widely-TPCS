@@ -34,7 +34,7 @@ export default function AddRollModal({ rollNumber, onClose }: AddRollModalProps)
     <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
       <div className="w-full max-w-4xl overflow-hidden rounded-[2.5rem] bg-white shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between bg-[#004a99] p-6 text-white">
+        <div className="flex items-center justify-between bg-brand-500 p-6 text-white">
           <div className="flex items-center space-x-3">
             <Plus className="rounded-lg bg-white/20 p-1.5" />
             <h3 className="font-black uppercase tracking-tight">
@@ -156,7 +156,7 @@ export default function AddRollModal({ rollNumber, onClose }: AddRollModalProps)
           >
             ยกเลิก
           </button>
-          <button className="flex items-center space-x-2 rounded-2xl border-b-4 border-blue-900 bg-[#004a99] px-12 py-3.5 font-black text-white shadow-xl shadow-blue-100 transition-all active:scale-95">
+          <button className="flex items-center space-x-2 rounded-2xl border-b-4 border-blue-900 bg-brand-500 px-12 py-3.5 font-black text-white shadow-xl shadow-blue-100 transition-all active:scale-95">
             <Save size={18} /> <span>ยืนยันบันทึกข้อมูล</span>
           </button>
         </div>

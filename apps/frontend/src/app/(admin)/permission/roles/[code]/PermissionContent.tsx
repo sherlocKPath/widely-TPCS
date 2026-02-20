@@ -172,7 +172,7 @@ export default function PermissionContent({
             </div>
             <p className="text-sm font-bold text-slate-500 dark:text-gray-400">
               กำลังกำหนดสิทธิ์ให้กับ:{" "}
-              <span className="ml-1 rounded-md border border-blue-100 bg-blue-50 px-2 py-0.5 text-[#004a99] dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400">
+              <span className="ml-1 rounded-md border border-blue-100 bg-blue-50 px-2 py-0.5 text-brand-500 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400">
                 {roleCode}
               </span>
             </p>

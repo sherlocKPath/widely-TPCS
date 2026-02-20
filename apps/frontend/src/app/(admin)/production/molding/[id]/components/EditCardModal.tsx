@@ -32,7 +32,7 @@ export default function EditCardModal({
     <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
       <div className="w-full max-w-lg overflow-hidden rounded-[2.5rem] bg-white shadow-2xl">
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-slate-50 bg-[#004a99] p-8 text-white">
+        <div className="flex items-center justify-between border-b border-slate-50 bg-brand-500 p-8 text-white">
           <div className="flex items-center space-x-3">
             {activeModal === "production details" && <ClipboardList size={22} />}
             {activeModal === "quality standards" && <Settings size={22} />}
@@ -144,7 +144,7 @@ export default function EditCardModal({
           >
             ยกเลิก
           </button>
-          <button className="flex flex-1 items-center justify-center space-x-2 rounded-2xl border-b-4 border-black bg-[#004a99] py-4 text-xs font-black uppercase tracking-widest text-white shadow-xl transition-all hover:bg-blue-600 active:scale-95">
+          <button className="flex flex-1 items-center justify-center space-x-2 rounded-2xl border-b-4 border-black bg-brand-500 py-4 text-xs font-black uppercase tracking-widest text-white shadow-xl transition-all hover:bg-blue-600 active:scale-95">
             <Save size={16} /> <span>Save Changes</span>
           </button>
         </div>

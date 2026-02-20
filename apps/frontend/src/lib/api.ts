@@ -1,7 +1,14 @@
 import axios from "axios";
 
+const getBaseURL = () => {
+  if (typeof window !== "undefined") {
+    return `http://${window.location.hostname}:5002/api`;
+  }
+  return "http://localhost:5002/api";
+};
+
 const api = axios.create({
-  baseURL: "http://localhost:5002/api",
+  baseURL: getBaseURL(),
   headers: {
     "Content-Type": "application/json",
   },

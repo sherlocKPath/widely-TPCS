@@ -25,79 +25,89 @@ public class MaterialService : IMaterialService
         var productLookup = await _unitOfWork.Repository<VwProduct>().Query()
             .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
 
-        // 2. ดึง requisitions พร้อม JobOrder
-        var reqs = await _unitOfWork.Repository<MaterialRequisition>().Query()
-            .Include(r => r.JobOrder)
-            .ToListAsync();
+        // 2. ดึง JobOrder ที่สถานะ PENDING_MAT หรือ MAT_ISSUED (ไม่ cancelled) พร้อม MaterialRequisitions
+        var query = _unitOfWork.Repository<JobOrder>().Query()
+            .Include(j => j.MaterialRequisitions)
+            .Where(j => !j.IsCancelled && (j.JobStatus == "PENDING_MAT" || j.JobStatus == "MAT_ISSUED"));
 
-        // 3. Apply item-level filters ก่อน group
-        if (!string.IsNullOrWhiteSpace(filter.MatId))
-            reqs = reqs.Where(r => r.MaterialCode != null &&
-                r.MaterialCode.Contains(filter.MatId, StringComparison.OrdinalIgnoreCase)).ToList();
-
-        if (!string.IsNullOrWhiteSpace(filter.LotNo))
-            reqs = reqs.Where(r => r.LotNo != null &&
-                r.LotNo.Contains(filter.LotNo, StringComparison.OrdinalIgnoreCase)).ToList();
-
-        if (filter.StartDate.HasValue)
-            reqs = reqs.Where(r => r.ProductionDate >= DateOnly.FromDateTime(filter.StartDate.Value)).ToList();
-
-        if (filter.EndDate.HasValue)
-            reqs = reqs.Where(r => r.ProductionDate <= DateOnly.FromDateTime(filter.EndDate.Value)).ToList();
-
-        // 4. Group by JobNo แล้ว map เป็น DTO
-        var groups = reqs
-            .GroupBy(r => r.JobNo ?? "")
-            .Select(g =>
-            {
-                var first = g.First();
-                var productCode = first.JobOrder?.ProductCode ?? first.ProductCode ?? "";
-                var jobStatus = first.JobOrder?.JobStatus ?? "PENDING_MAT";
-
-                return new MaterialRequisitionGroupDto
-                {
-                    JobOrderId  = first.JobOrderId,
-                    JobNo       = g.Key,
-                    ProductCode = productCode,
-                    ShortCode   = productLookup.TryGetValue(productCode, out var sc) ? sc : productCode,
-                    StatusCode  = jobStatus,
-                    StatusName  = statusLookup.TryGetValue(jobStatus, out var sn) ? sn : jobStatus,
-                    ItemCount   = g.Count(),
-                    TotalAmount = g.Sum(r => r.Amount ?? 0),
-                    Items       = g.Select((r, i) => new MaterialRequisitionItemDto
-                    {
-                        Id             = r.Id,
-                        Seq            = i + 1,
-                        MaterialCode   = r.MaterialCode,
-                        LotNo          = r.LotNo,
-                        ProductionDate = r.ProductionDate,
-                        Amount         = r.Amount,
-                        Remark         = r.Remark,
-                    }).ToList(),
-                };
-            })
-            .AsEnumerable();
-
-        // 5. Apply group-level filters
+        // 3. Apply group-level filters (ระดับ JobOrder)
         if (!string.IsNullOrWhiteSpace(filter.JobNo))
-            groups = groups.Where(g => g.JobNo.Contains(filter.JobNo, StringComparison.OrdinalIgnoreCase));
+            query = query.Where(j => j.JobNo.Contains(filter.JobNo));
 
         if (!string.IsNullOrWhiteSpace(filter.ProductCode))
-            groups = groups.Where(g =>
-                g.ProductCode.Contains(filter.ProductCode, StringComparison.OrdinalIgnoreCase) ||
-                g.ShortCode.Contains(filter.ProductCode, StringComparison.OrdinalIgnoreCase));
+            query = query.Where(j => j.ProductCode.Contains(filter.ProductCode));
 
         if (!string.IsNullOrWhiteSpace(filter.Status))
-            groups = groups.Where(g => g.StatusCode.Equals(filter.Status, StringComparison.OrdinalIgnoreCase));
+            query = query.Where(j => j.JobStatus == filter.Status);
 
-        // 6. Paginate ระดับ group
-        var list = groups.ToList();
-        var items = list
+        var jobOrders = await query
+            .OrderByDescending(j => j.OrderDate)
+            .ThenBy(j => j.JobNo)
+            .ToListAsync();
+
+        // 4. Map เป็น DTO พร้อม apply item-level filters
+        var hasItemFilter = !string.IsNullOrWhiteSpace(filter.MatId)
+                         || !string.IsNullOrWhiteSpace(filter.LotNo)
+                         || filter.StartDate.HasValue
+                         || filter.EndDate.HasValue;
+
+        var groups = new List<MaterialRequisitionGroupDto>();
+
+        foreach (var job in jobOrders)
+        {
+            var items = job.MaterialRequisitions.AsEnumerable();
+
+            // Apply item-level filters
+            if (!string.IsNullOrWhiteSpace(filter.MatId))
+                items = items.Where(r => r.MaterialCode != null &&
+                    r.MaterialCode.Contains(filter.MatId, StringComparison.OrdinalIgnoreCase));
+
+            if (!string.IsNullOrWhiteSpace(filter.LotNo))
+                items = items.Where(r => r.LotNo != null &&
+                    r.LotNo.Contains(filter.LotNo, StringComparison.OrdinalIgnoreCase));
+
+            if (filter.StartDate.HasValue)
+                items = items.Where(r => r.ProductionDate >= DateOnly.FromDateTime(filter.StartDate.Value));
+
+            if (filter.EndDate.HasValue)
+                items = items.Where(r => r.ProductionDate <= DateOnly.FromDateTime(filter.EndDate.Value));
+
+            var filteredItems = items.ToList();
+
+            // ถ้ามี item-level filter → ต้องมี items match อย่างน้อย 1 รายการจึงแสดง group
+            if (hasItemFilter && filteredItems.Count == 0)
+                continue;
+
+            groups.Add(new MaterialRequisitionGroupDto
+            {
+                JobOrderId  = job.Id,
+                JobNo       = job.JobNo,
+                ProductCode = job.ProductCode,
+                ShortCode   = productLookup.TryGetValue(job.ProductCode, out var sc) ? sc : job.ProductCode,
+                StatusCode  = job.JobStatus,
+                StatusName  = statusLookup.TryGetValue(job.JobStatus, out var sn) ? sn : job.JobStatus,
+                ItemCount   = filteredItems.Count,
+                TotalAmount = filteredItems.Sum(r => r.Amount ?? 0),
+                Items       = filteredItems.Select((r, i) => new MaterialRequisitionItemDto
+                {
+                    Id             = r.Id,
+                    Seq            = i + 1,
+                    MaterialCode   = r.MaterialCode,
+                    LotNo          = r.LotNo,
+                    ProductionDate = r.ProductionDate,
+                    Amount         = r.Amount,
+                    Remark         = r.Remark,
+                }).ToList(),
+            });
+        }
+
+        // 5. Paginate ระดับ group
+        var pagedItems = groups
             .Skip((filter.Page - 1) * filter.PageSize)
             .Take(filter.PageSize)
             .ToList();
 
-        return new PaginatedResult<MaterialRequisitionGroupDto>(items, list.Count, filter.Page, filter.PageSize);
+        return new PaginatedResult<MaterialRequisitionGroupDto>(pagedItems, groups.Count, filter.Page, filter.PageSize);
     }
 
     public async Task<MaterialRequisitionDetailDto?> GetDetailAsync(Guid id)
@@ -121,10 +131,11 @@ public class MaterialService : IMaterialService
 
         return new MaterialRequisitionDetailDto
         {
-            JobOrderId  = jobOrder.Id,
-            JobNo       = jobOrder.JobNo,
-            ProductCode = jobOrder.ProductCode,
-            ShortCode   = productLookup.TryGetValue(jobOrder.ProductCode, out var sc) ? sc : jobOrder.ProductCode,
+            JobOrderId    = jobOrder.Id,
+            JobNo         = jobOrder.JobNo,
+            ProductCode   = jobOrder.ProductCode,
+            MaterialCode  = jobOrder.MaterialCode,
+            ShortCode     = productLookup.TryGetValue(jobOrder.ProductCode, out var sc) ? sc : jobOrder.ProductCode,
             StatusCode  = jobOrder.JobStatus,
             StatusName  = statusLookup.TryGetValue(jobOrder.JobStatus, out var sn) ? sn : jobOrder.JobStatus,
             OrderQty    = jobOrder.OrderQty,

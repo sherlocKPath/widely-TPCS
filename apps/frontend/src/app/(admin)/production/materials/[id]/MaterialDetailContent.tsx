@@ -14,6 +14,7 @@ import {
   Package,
   X,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Modal } from "@/components/ui/modal";
 import { materialService } from "@/services/materialService";
 import { dt } from "@/styles/dataTable";
@@ -77,6 +78,8 @@ export default function MaterialDetailContent({
       setError(null);
       const res = await materialService.getDetail(id);
       if (res.data.success && res.data.data) {
+        console.log('mat details', res.data.data);
+        
         setDetail(res.data.data);
         setLocalItems(res.data.data.items ?? []);
       } else {
@@ -191,7 +194,7 @@ export default function MaterialDetailContent({
   const handleSaveAll = async () => {
     if (!detail) return;
     if (localItems.length === 0) {
-      alert("กรุณาเพิ่มรายการเบิกอย่างน้อย 1 รายการ");
+      toast.warning("กรุณาเพิ่มรายการเบิกอย่างน้อย 1 รายการ");
       return;
     }
 
@@ -219,7 +222,7 @@ export default function MaterialDetailContent({
 
       router.push("/production/materials");
     } catch {
-      alert("เกิดข้อผิดพลาดในการบันทึกข้อมูล");
+      toast.error("เกิดข้อผิดพลาดในการบันทึกข้อมูล");
     } finally {
       setIsSaving(false);
     }
@@ -259,7 +262,7 @@ export default function MaterialDetailContent({
 
   return (
     <div className="pb-20 font-sans text-slate-800 dark:text-gray-200">
-      <main className="mx-auto max-w-7xl animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <main className="mx-auto max-w-7xl px-4 pt-4 md:px-6 lg:px-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
         {/* --- 1. PAGE TITLE + BACK --- */}
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center space-x-3">
@@ -276,6 +279,12 @@ export default function MaterialDetailContent({
             </div>
           </div>
           <div className="flex items-center space-x-3">
+             <button
+              onClick={handleBack}
+              className={`${btn.base} ${btn.md} ${btn.secondary} uppercase`}
+            >
+              <ChevronLeft size={16} /> <span>Back to list</span>
+            </button>
             <button
               onClick={handleSaveAll}
               disabled={isSaving}
@@ -283,12 +292,6 @@ export default function MaterialDetailContent({
             >
               <Save size={16} />
               <span>{isSaving ? "Saving..." : "Save & Exit"}</span>
-            </button>
-            <button
-              onClick={handleBack}
-              className={`${btn.base} ${btn.md} ${btn.secondary} uppercase`}
-            >
-              <ChevronLeft size={16} /> <span>Back to list</span>
             </button>
           </div>
         </div>
@@ -311,11 +314,6 @@ export default function MaterialDetailContent({
               isStrong
             />
             <DetailRow
-              label="รหัสสินค้า"
-              value={detail?.productCode ?? "-"}
-              isStrong
-            />
-            <DetailRow
               label="จำนวนสั่งผลิต"
               value={
                 detail?.orderQty != null
@@ -327,38 +325,30 @@ export default function MaterialDetailContent({
           </InfoCard>
 
           <InfoCard
-            title="Material Information"
+            title="Product Information"
             icon={<Layers size={18} className="text-indigo-600" />}
           >
             <DetailRow
-              label="รหัสวัตถุดิบ"
-              value={
-                localItems.length > 0
-                  ? localItems[0].materialCode ?? "-"
-                  : "-"
-              }
+              label="รหัสสินค้า"
+              value={detail?.productCode ?? "-"}
               isStrong
             />
             <DetailRow
-              label="จำนวนรายการ"
-              value={`${localItems.length} รายการ`}
-            />
-            <DetailRow
-              label="เบิกรวม"
-              value={`${localItems.reduce((sum, i) => sum + (i.amount ?? 0), 0)} ม้วน`}
+              label="รหัสย่อ"
+              value={detail?.shortCode ?? "-"}
+              isStrong
             />
           </InfoCard>
 
           <InfoCard
-            title="Item Specifications"
+            title="Material Information"
             icon={<Package size={18} className="text-emerald-600" />}
           >
             <DetailRow
-              label="สถานะ"
-              value={detail?.statusName ?? "-"}
+              label="รหัสวัตถุดิบ"
+              value={detail?.materialCode ?? "-"}
               isStrong
             />
-            <DetailRow label="รหัสย่อ" value={detail?.shortCode ?? "-"} />
           </InfoCard>
         </div>
 
@@ -380,7 +370,7 @@ export default function MaterialDetailContent({
               <thead className={dt.thead}>
                 <tr>
                   <th className={`${dt.thCenter} w-28`}>Tool</th>
-                  <th className={`${dt.thCenter} w-20`}>ลำดับที่</th>
+                  <th className={`${dt.thCenter} w-28`}>ลำดับที่</th>
                   <th className={dt.th}>รหัสวัตถุดิบ</th>
                   <th className={dt.th}>Lot No.</th>
                   <th className={dt.thCenter}>วันที่ผลิตวัตถุดิบ</th>
@@ -455,7 +445,7 @@ export default function MaterialDetailContent({
           className="max-w-2xl"
         >
           {/* Modal Header */}
-          <div className="flex items-center justify-between border-b border-slate-100 bg-[#004a99] p-6 text-white">
+          <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
             <h3 className="flex items-center text-lg font-black tracking-tight uppercase">
               {editingIndex !== null ? (
                 <>
@@ -677,7 +667,7 @@ const DetailRow: React.FC<DetailRowProps> = ({
   color = "text-slate-700 dark:text-gray-300",
 }) => (
   <div className="group flex items-center justify-between">
-    <span className="text-[10px] font-bold tracking-tighter text-slate-400 uppercase dark:text-gray-500">
+    <span className="text-[10px] font-bold tracking-tighter text-slate-400 dark:text-gray-500">
       {label}
     </span>
     <span

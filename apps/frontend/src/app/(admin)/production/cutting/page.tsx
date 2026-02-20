@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function CuttingPage() {
   return (
     <div>
-      <PageBreadcrumb pageTitle="Cutting (Write-off)" />
+      {/* <PageBreadcrumb pageTitle="Cutting (Write-off)" /> */}
       <CuttingContent />
     </div>
   );

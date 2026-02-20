@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { Layers } from "lucide-react";
 import { jobOrderService } from "@/services/jobOrderService";
 import Badge from "@/components/ui/badge/Badge";
 import { dt } from "@/styles/dataTable";
@@ -102,8 +103,6 @@ export default function MoldingContent() {
     fetchList(EMPTY_SEARCH, 1);
   };
 
-  const handleRefresh = () => fetchList(activeSearch, currentPage);
-
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
     fetchList(activeSearch, page);
@@ -120,22 +119,10 @@ export default function MoldingContent() {
     <div className="space-y-4 p-4 md:p-6 ">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-800 dark:text-white/90">
+          <Layers className="h-5 w-5 text-blue-500" />
           รายการบันทึกขึ้นรูปสินค้า (Molding)
         </h2>
-        <button
-          onClick={handleRefresh}
-          disabled={isLoading}
-          className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-600 shadow-sm transition hover:bg-gray-50 active:scale-95 disabled:opacity-50 dark:border-gray-700 dark:bg-white/[0.05] dark:text-gray-300 dark:hover:bg-white/[0.08]"
-        >
-          <svg
-            className={`h-4 w-4 ${isLoading ? "animate-spin text-brand-500" : ""}`}
-            fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-          <span>{isLoading ? "กำลังโหลด..." : "รีเฟรชข้อมูล"}</span>
-        </button>
       </div>
 
       <div className={dt.wrapper}>
@@ -214,7 +201,7 @@ export default function MoldingContent() {
                 <th className={dt.th}>ชื่อย่อสินค้า</th>
                 <th className={`${dt.thCenter} w-28`}>จำนวน</th>
                 <th className={`${dt.thCenter} w-32`}>วันที่สั่งผลิต</th>
-                <th className={`${dt.thCenter} w-32`}>สถานะ</th>
+                <th className={`${dt.thCenter} w-44`}>สถานะ</th>
                 <th className={`${dt.thCenter} w-20`}>Tool</th>
               </tr>
             </thead>
