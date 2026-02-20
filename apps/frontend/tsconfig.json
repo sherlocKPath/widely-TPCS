@@ -36,6 +36,8 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "src/app/(admin)/warehouse/WarehouseContent_BACKUP_408.tsx",
+    "src/app/(admin)/warehouse/[id]/WarehouseDetailsContent_BACKUP_475.tsx"
   ]
 }

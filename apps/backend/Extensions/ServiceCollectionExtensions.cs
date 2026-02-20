@@ -28,6 +28,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IDemoldService, DemoldService>();
         services.AddScoped<ICuttingService, CuttingService>();
         services.AddScoped<IStaffService, StaffService>();
+        services.AddScoped<IMachinesService, MachinesService>();
         return services;
     }
 }
