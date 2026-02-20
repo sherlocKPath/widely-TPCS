@@ -35,11 +35,14 @@
       "Bash(npx next lint)",
       "Bash(npm run lint:*)",
       "Bash(wc -l:*)",
+      "Bash(find:*)",
 <<<<<<< HEAD
-      "Bash(find:*)"
+      "Bash(taskkill:*)",
+      "WebFetch(domain:registry.npmjs.org)",
+      "WebFetch(domain:github.com)"
 =======
-      "Bash(cd C:UsersPamlalisaDesktop\"\"Widey Next Company\"\\\\TPCS\\\\prototype && find . -type f -name \"*.html\" -o -name \"*.htm \")"
->>>>>>> develop
+      "Bash(npm ls:*)"
+>>>>>>> feature/molding
     ]
   }
 }
