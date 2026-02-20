@@ -129,7 +129,7 @@ export default function WarehouseDetailsContent({
             // Map data from modal form to DTO item
             id: editingItem?.id, // Send item ID if editing an existing item
             productCode: data.productCode,
-            jobNo: data.jobNo,
+            jobOrderId: data.jobOrderId,
             location: data.location,
             qtyPerBox: Number(data.qtyPerBox),
             slots: data.slots,
@@ -373,6 +373,7 @@ export default function WarehouseDetailsContent({
               ? {
                   productCode: editingItem.productCode,
                   jobNo: editingItem.jobNo,
+                  jobOrderId: editingItem.jobOrderId,
                   location: editingItem.location,
                   qtyPerBox: editingItem.qtyPerBox,
                   slots: editingItem.slots,

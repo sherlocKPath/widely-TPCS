@@ -28,6 +28,7 @@ import {
 export interface InboundItemFormData {
   productCode: string;
   jobNo: string;
+  jobOrderId: string;
   location: string;
   qtyPerBox: number | "";
   slots: (number | null)[];
@@ -44,6 +45,7 @@ interface AddInboundItemModalProps {
 const emptyForm: InboundItemFormData = {
   productCode: "",
   jobNo: "",
+  jobOrderId: "",
   location: "",
   qtyPerBox: "",
   slots: Array(17).fill(null),
@@ -63,6 +65,7 @@ export default function AddInboundItemModal({
       return {
         productCode: initialData.productCode ?? "",
         jobNo: initialData.jobNo ?? "",
+        jobOrderId: initialData.jobOrderId ?? "",
         location: initialData.location ?? "",
         qtyPerBox:
           initialData.qtyPerBox === undefined || initialData.qtyPerBox === null
@@ -138,7 +141,7 @@ export default function AddInboundItemModal({
 
   const handleSubmit = () => {
     // Validation
-    if (!formData.jobNo) {
+    if (!formData.jobOrderId) {
       setError("กรุณาเลือก Job No.");
       return;
     }
@@ -231,6 +234,7 @@ export default function AddInboundItemModal({
                                 setFormData((prev) => ({
                                   ...prev,
                                   jobNo: selectedJob.jobNo,
+                                  jobOrderId: selectedJob.id,
                                   productCode: selectedJob.productCode,
                                 }));
                               }

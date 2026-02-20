@@ -24,6 +24,7 @@ export interface WarehouseInboundDetail {
 export interface WarehouseInboundDetailItem {
   id: string;
   productCode: string;
+  jobOrderId: string;
   jobNo: string;
   location: string;
   qtyPerBox: number;
@@ -40,7 +41,7 @@ export interface WarehouseInboundSaveRequest {
 export interface WarehouseInboundSaveRequestItem {
   id?: string; // Optional ID for update
   productCode: string;
-  jobNo: string;
+  jobOrderId: string;
   location: string;
   qtyPerBox: number;
   slots: (number | null)[]; // Array of 17 slots (frontend sends list of nullable ints)

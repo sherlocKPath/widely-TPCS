@@ -125,19 +125,20 @@ const AppHeader: React.FC = () => {
 
           {/* Desktop Left Section (Home + Factory Badge + Search) */}
           <div className="hidden items-center gap-4 lg:flex">
-            {/* 1. Home + Factory Badge (combined) */}
-            <div className="flex items-center rounded-xl border border-blue-100 bg-blue-50 p-1 shadow-sm">
-              <Link
-                href="/"
-                className="cursor-pointer rounded-lg p-2 text-blue-600 shadow-sm transition-all hover:bg-white hover:shadow-md active:scale-90"
-                title="กลับหน้าหลัก"
-              >
-                <Home size={18} />
-              </Link>
-              <div className="mx-1 h-4 w-px bg-blue-200"></div>
-              <div className="flex items-center space-x-2 px-3 py-1.5">
-                <Factory className="h-4 w-4 text-blue-600" />
-                <span className="text-[11px] font-black tracking-tighter text-blue-900 uppercase">
+            {/* 1. Home Button */}
+            <Link
+              href="/"
+              className="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-500 shadow-sm transition-all hover:bg-gray-50 hover:text-gray-700 lg:h-11 lg:w-11 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-300"
+              title="กลับหน้าหลัก"
+            >
+              <Home size={18} />
+            </Link>
+
+            {/* 2. Factory Badge */}
+            <div className="flex items-center rounded-lg border border-blue-100 bg-blue-50/50 p-1.5 shadow-sm dark:border-blue-900/40 dark:bg-blue-900/20">
+              <div className="flex items-center space-x-2 px-3 py-1">
+                <Factory className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                <span className="text-[11.5px] font-black tracking-tight text-blue-800 uppercase dark:text-blue-300">
                   โรงงาน : กรุงเทพ
                 </span>
               </div>

@@ -364,6 +364,108 @@ public partial class AppDbContext : DbContext
                 .HasConstraintName("fk_demold_staff_staff");
         });
 
+        modelBuilder.Entity<GoodsReceipt>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PRIMARY");
+
+            entity
+                .ToTable("goods_receipt")
+                .HasCharSet("utf8mb4")
+                .UseCollation("utf8mb4_unicode_ci");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("created_at");
+            entity.Property(e => e.CreatedBy)
+                .HasMaxLength(100)
+                .HasColumnName("created_by");
+            entity.Property(e => e.ReceiptDate).HasColumnName("receipt_date");
+            entity.Property(e => e.Remark)
+                .HasColumnType("text")
+                .HasColumnName("remark");
+            entity.Property(e => e.UpdatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("updated_at");
+            entity.Property(e => e.UpdatedBy)
+                .HasMaxLength(100)
+                .HasColumnName("updated_by");
+        });
+
+        modelBuilder.Entity<GoodsReceiptItem>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PRIMARY");
+
+            entity
+                .ToTable("goods_receipt_item")
+                .HasCharSet("utf8mb4")
+                .UseCollation("utf8mb4_unicode_ci");
+
+            entity.HasIndex(e => e.JobOrderId, "fk_gr_item_job_order");
+
+            entity.HasIndex(e => e.GoodsReceiptId, "fk_gr_item_receipt");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("created_at");
+            entity.Property(e => e.CreatedBy)
+                .HasMaxLength(100)
+                .HasColumnName("created_by");
+            entity.Property(e => e.GoodsReceiptId).HasColumnName("goods_receipt_id");
+            entity.Property(e => e.JobOrderId).HasColumnName("job_order_id");
+            entity.Property(e => e.Location)
+                .HasMaxLength(50)
+                .HasColumnName("location");
+            entity.Property(e => e.PieceQty).HasColumnName("piece_qty");
+            entity.Property(e => e.ProductCode)
+                .HasMaxLength(50)
+                .HasColumnName("product_code");
+            entity.Property(e => e.QtyPerBox).HasColumnName("qty_per_box");
+            entity.Property(e => e.RemainderQty).HasColumnName("remainder_qty");
+            entity.Property(e => e.Remark)
+                .HasColumnType("text")
+                .HasColumnName("remark");
+            entity.Property(e => e.TotalQty).HasColumnName("total_qty");
+            entity.Property(e => e.UpdatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("updated_at");
+            entity.Property(e => e.UpdatedBy)
+                .HasMaxLength(100)
+                .HasColumnName("updated_by");
+
+            entity.HasOne(d => d.GoodsReceipt).WithMany(p => p.GoodsReceiptItems)
+                .HasForeignKey(d => d.GoodsReceiptId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_gr_item_receipt");
+
+            entity.HasOne(d => d.JobOrder).WithMany(p => p.GoodsReceiptItems)
+                .HasForeignKey(d => d.JobOrderId)
+                .HasConstraintName("fk_gr_item_job_order");
+        });
+
+        modelBuilder.Entity<GoodsReceiptSlot>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PRIMARY");
+
+            entity
+                .ToTable("goods_receipt_slot")
+                .HasCharSet("utf8mb4")
+                .UseCollation("utf8mb4_unicode_ci");
+
+            entity.HasIndex(e => e.GoodsReceiptItemId, "fk_gr_slot_item");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.GoodsReceiptItemId).HasColumnName("goods_receipt_item_id");
+            entity.Property(e => e.Qty).HasColumnName("qty");
+            entity.Property(e => e.SlotNo).HasColumnName("slot_no");
+
+            entity.HasOne(d => d.GoodsReceiptItem).WithMany(p => p.GoodsReceiptSlots)
+                .HasForeignKey(d => d.GoodsReceiptItemId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_gr_slot_item");
+        });
+
         modelBuilder.Entity<ItemPackSize>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("PRIMARY");

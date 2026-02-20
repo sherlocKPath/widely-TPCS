@@ -12,7 +12,7 @@ public class WarehouseInboundSaveItemDto
 {
     public Guid? Id { get; set; } // ถ้ามี ID = Update Item
     public string ProductCode { get; set; }
-    public string JobNo { get; set; }
+    public Guid? JobOrderId { get; set; }
     public string Location { get; set; }
     public int QtyPerBox { get; set; }
     public List<int?> Slots { get; set; } = new(); // Array 17 slots

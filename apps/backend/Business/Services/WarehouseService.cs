@@ -24,33 +24,33 @@ public class WarehouseService : IWarehouseService
 
         if (filter.StartDate.HasValue)
         {
-            query = query.Where(x => x.ReceiptDate >= filter.StartDate.Value.Date);
+            query = query.Where(x => x.ReceiptDate >= DateOnly.FromDateTime(filter.StartDate.Value));
         }
         if (filter.EndDate.HasValue)
         {
-            query = query.Where(x => x.ReceiptDate <= filter.EndDate.Value.Date);
+            query = query.Where(x => x.ReceiptDate <= DateOnly.FromDateTime(filter.EndDate.Value));
         }
 
         var rawData = await query
-            .SelectMany(h => h.Items.DefaultIfEmpty(), (h, i) => new
+            .SelectMany(h => h.GoodsReceiptItems.DefaultIfEmpty(), (h, i) => new
             {
                 Id = h.Id,
                 Date = h.ReceiptDate,
                 ProductCode = i != null ? i.ProductCode : null,
-                JobNo = i != null ? i.JobNo : null,
+                JobOrderId = i != null ? i.JobOrderId : null,
                 TotalBoxesForItem = i != null ? i.TotalQty : 0,
                 TotalPcsForItem = i != null ? i.PieceQty : 0
             })
             .ToListAsync();
 
         var groupedData = rawData
-            .GroupBy(x => x.Date.Date)
+            .GroupBy(x => x.Date)
             .Select(g => new WarehouseDailySummaryDto
             {
                 Id = g.OrderByDescending(x => x.Id).First().Id,
-                Date = g.Key,
+                Date = g.Key.ToDateTime(TimeOnly.MinValue),
                 ProductCount = g.Select(x => x.ProductCode).Distinct().Count(x => x != null),
-                JobCount = g.Select(x => x.JobNo).Distinct().Count(x => x != null),
+                JobCount = g.Select(x => x.JobOrderId).Distinct().Count(x => x != null),
                 TotalBoxes = g.Sum(x => x.TotalBoxesForItem ?? 0),
                 TotalPcs = g.Sum(x => x.TotalPcsForItem ?? 0)
             })
@@ -77,8 +77,8 @@ public class WarehouseService : IWarehouseService
     public async Task<ApiResponse<WarehouseInboundDetailDto>> GetInboundDetailAsync(Guid id)
     {
         GoodsReceipt? receipt = await _context.GoodsReceipts
-            .Include(x => x.Items)
-            .ThenInclude(i => i.Slots)
+            .Include(x => x.GoodsReceiptItems).ThenInclude(i => i.GoodsReceiptSlots)
+            .Include(x => x.GoodsReceiptItems).ThenInclude(i => i.JobOrder)
             .FirstOrDefaultAsync(x => x.Id == id);
 
         if (receipt == null)
@@ -87,13 +87,13 @@ public class WarehouseService : IWarehouseService
         var dto = new WarehouseInboundDetailDto
         {
             Id = receipt.Id,
-            Date = receipt.ReceiptDate,
-            Items = receipt.Items.Select(item =>
+            Date = receipt.ReceiptDate.ToDateTime(TimeOnly.MinValue),
+            Items = receipt.GoodsReceiptItems.Select(item =>
             {
                 var slots = new List<int?>(new int?[17]);
-                if (item.Slots != null)
+                if (item.GoodsReceiptSlots != null)
                 {
-                    foreach (var slot in item.Slots)
+                    foreach (var slot in item.GoodsReceiptSlots)
                     {
                         if (slot.SlotNo >= 1 && slot.SlotNo <= 17)
                         {
@@ -106,8 +106,9 @@ public class WarehouseService : IWarehouseService
                 {
                     Id = item.Id,
                     ProductCode = item.ProductCode,
-                    JobNo = item.JobNo,
-                    Location = item.Location,
+                    JobOrderId = item.JobOrderId,
+                    JobNo = item.JobOrder != null ? item.JobOrder.JobNo : "",
+                    Location = item.Location ?? string.Empty,
                     QtyPerBox = item.QtyPerBox ?? 0,
                     Slots = slots
                 };
@@ -125,13 +126,13 @@ public class WarehouseService : IWarehouseService
         if (request.Id.HasValue && request.Id.Value != Guid.Empty)
         {
             receipt = await _context.GoodsReceipts
-               .Include(x => x.Items)
-               .ThenInclude(i => i.Slots)
+               .Include(x => x.GoodsReceiptItems)
+               .ThenInclude(i => i.GoodsReceiptSlots)
                .FirstOrDefaultAsync(x => x.Id == request.Id.Value);
 
             if (receipt == null) return ApiResponse<string>.Fail("Receipt not found");
 
-            receipt.ReceiptDate = request.ReceiptDate;
+            receipt.ReceiptDate = DateOnly.FromDateTime(request.ReceiptDate);
             receipt.Remark = request.Remark;
             receipt.UpdatedAt = DateTime.UtcNow;
         }
@@ -140,10 +141,10 @@ public class WarehouseService : IWarehouseService
             receipt = new GoodsReceipt
             {
                 Id = Guid.NewGuid(),
-                ReceiptDate = request.ReceiptDate,
+                ReceiptDate = DateOnly.FromDateTime(request.ReceiptDate),
                 Remark = request.Remark,
                 CreatedAt = DateTime.UtcNow,
-                Items = new List<GoodsReceiptItem>()
+                GoodsReceiptItems = new List<GoodsReceiptItem>()
             };
             await _context.GoodsReceipts.AddAsync(receipt);
         }
@@ -154,7 +155,7 @@ public class WarehouseService : IWarehouseService
 
             if (itemDto.Id.HasValue)
             {
-                item = receipt.Items?.FirstOrDefault(x => x.Id == itemDto.Id.Value);
+                item = receipt.GoodsReceiptItems?.FirstOrDefault(x => x.Id == itemDto.Id.Value);
             }
 
             if (item == null)
@@ -164,13 +165,13 @@ public class WarehouseService : IWarehouseService
                     Id = Guid.NewGuid(),
                     GoodsReceiptId = receipt.Id,
                     ProductCode = itemDto.ProductCode ?? "",
-                    JobNo = itemDto.JobNo ?? "",
+                    JobOrderId = itemDto.JobOrderId,
                     CreatedAt = DateTime.UtcNow,
-                    Slots = new List<GoodsReceiptSlot>()
+                    GoodsReceiptSlots = new List<GoodsReceiptSlot>()
                 };
 
-                if (receipt.Items == null) receipt.Items = new List<GoodsReceiptItem>();
-                receipt.Items.Add(item);
+                if (receipt.GoodsReceiptItems == null) receipt.GoodsReceiptItems = new List<GoodsReceiptItem>();
+                receipt.GoodsReceiptItems.Add(item);
 
                 await _context.GoodsReceiptItems.AddAsync(item);
             }
@@ -180,17 +181,17 @@ public class WarehouseService : IWarehouseService
             }
 
             item.ProductCode = itemDto.ProductCode ?? "";
-            item.JobNo = itemDto.JobNo ?? "";
+            item.JobOrderId = itemDto.JobOrderId;
             item.Location = itemDto.Location;
             item.QtyPerBox = itemDto.QtyPerBox;
             item.UpdatedAt = DateTime.UtcNow;
 
-            if (item.Slots != null && item.Slots.Any())
+            if (item.GoodsReceiptSlots != null && item.GoodsReceiptSlots.Any())
             {
-                _context.GoodsReceiptSlots.RemoveRange(item.Slots);
+                _context.GoodsReceiptSlots.RemoveRange(item.GoodsReceiptSlots);
             }
 
-            item.Slots = new List<GoodsReceiptSlot>();
+            item.GoodsReceiptSlots = new List<GoodsReceiptSlot>();
 
             int totalQty = 0;
             if (itemDto.Slots != null)
@@ -207,7 +208,7 @@ public class WarehouseService : IWarehouseService
                             SlotNo = i + 1,
                             Qty = qty.Value
                         };
-                        item.Slots.Add(newSlot);
+                        item.GoodsReceiptSlots.Add(newSlot);
                         await _context.GoodsReceiptSlots.AddAsync(newSlot);
                         totalQty += qty.Value;
                     }
@@ -225,14 +226,15 @@ public class WarehouseService : IWarehouseService
     public async Task<ApiResponse<string>> CreateEmptyInboundAsync(string date)
     {
         // แปลง string date เป็น DateTime
-        if (!DateTime.TryParse(date, out var receiptDate))
+        if (!DateTime.TryParse(date, out var receiptDateTime))
         {
             return ApiResponse<string>.Fail("Invalid date format.");
         }
+        var receiptDate = DateOnly.FromDateTime(receiptDateTime);
 
         // ตรวจสอบว่ามีใบรับของสำหรับวันนี้แล้วหรือยัง (ป้องกันการสร้างซ้ำซ้อน)
         var existing = await _context.GoodsReceipts
-            .FirstOrDefaultAsync(x => x.ReceiptDate.Date == receiptDate.Date);
+            .FirstOrDefaultAsync(x => x.ReceiptDate == receiptDate);
 
         if (existing != null)
         {
@@ -244,9 +246,9 @@ public class WarehouseService : IWarehouseService
         var newReceipt = new GoodsReceipt
         {
             Id = Guid.NewGuid(),
-            ReceiptDate = receiptDate.Date,
+            ReceiptDate = receiptDate,
             CreatedAt = DateTime.UtcNow,
-            Items = new List<GoodsReceiptItem>()
+            GoodsReceiptItems = new List<GoodsReceiptItem>()
         };
 
         await _context.GoodsReceipts.AddAsync(newReceipt);
@@ -261,7 +263,7 @@ public class WarehouseService : IWarehouseService
     {
         // 1. ค้นหา Item ที่ต้องการลบ พร้อมกับข้อมูล Slots ที่เกี่ยวข้อง
         var itemToDelete = await _context.GoodsReceiptItems
-            .Include(i => i.Slots)
+            .Include(i => i.GoodsReceiptSlots)
             .FirstOrDefaultAsync(i => i.Id == itemId);
 
         // 2. ตรวจสอบว่ามีข้อมูลหรือไม่
@@ -271,9 +273,9 @@ public class WarehouseService : IWarehouseService
         }
 
         // 3. ลบข้อมูลใน Slots ที่เกี่ยวข้องออกก่อน (ถ้ามี)
-        if (itemToDelete.Slots != null && itemToDelete.Slots.Any())
+        if (itemToDelete.GoodsReceiptSlots != null && itemToDelete.GoodsReceiptSlots.Any())
         {
-            _context.GoodsReceiptSlots.RemoveRange(itemToDelete.Slots);
+            _context.GoodsReceiptSlots.RemoveRange(itemToDelete.GoodsReceiptSlots);
         }
 
         // 4. ลบ Item หลัก
