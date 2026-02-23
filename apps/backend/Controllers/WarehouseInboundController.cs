@@ -63,4 +63,15 @@ public class WarehouseInboundController : ControllerBase
         }
         return Ok(result);
     }
+
+    [HttpDelete("{idOrDate}")]
+    public async Task<IActionResult> DeleteInbound(string idOrDate)
+    {
+        var result = await _warehouseService.DeleteInboundAsync(idOrDate);
+        if (!result.Success)
+        {
+            return BadRequest(result);
+        }
+        return Ok(result);
+    }
 }

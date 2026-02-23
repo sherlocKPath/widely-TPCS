@@ -12,6 +12,7 @@ interface ConfirmationModalProps {
   confirmText?: string;
   cancelText?: string;
   isLoading?: boolean;
+  variant?: "danger" | "warning";
 }
 
 export default function ConfirmationModal({
@@ -23,8 +24,14 @@ export default function ConfirmationModal({
   confirmText = "Confirm Delete",
   cancelText = "Cancel",
   isLoading = false,
+  variant = "danger",
 }: ConfirmationModalProps) {
   if (!isOpen) return null;
+
+  const isWarning = variant === "warning";
+  const iconBgClass = isWarning ? "bg-yellow-100" : "bg-red-100";
+  const iconTextClass = isWarning ? "text-yellow-600" : "text-red-600";
+  const confirmBtnClass = isWarning ? (btn as any).warning : btn.danger;
 
   return (
     <Modal
@@ -35,9 +42,9 @@ export default function ConfirmationModal({
     >
       <div className="p-8">
         <div className="flex items-start">
-          <div className="mx-auto flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-100 sm:mx-0 sm:h-10 sm:w-10">
+          <div className={`mx-auto flex h-12 w-12 shrink-0 items-center justify-center rounded-full sm:mx-0 sm:h-10 sm:w-10 ${iconBgClass}`}>
             <AlertTriangle
-              className="h-6 w-6 text-red-600"
+              className={`h-6 w-6 ${iconTextClass}`}
               aria-hidden="true"
             />
           </div>
@@ -64,9 +71,9 @@ export default function ConfirmationModal({
           type="button"
           disabled={isLoading}
           onClick={onConfirm}
-          className={`${btn.base} ${btn.md} ${btn.danger}`}
+          className={`${btn.base} ${btn.md} ${confirmBtnClass}`}
         >
-          {isLoading ? "Deleting..." : confirmText}
+          {isLoading ? "Processing..." : confirmText}
         </button>
       </div>
     </Modal>

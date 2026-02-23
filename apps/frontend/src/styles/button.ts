@@ -11,6 +11,7 @@ export const btn = {
   primary: "bg-brand-500 text-white hover:bg-brand-700 border-b-4 border-blue-900", // "Create User" style
   secondary: "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50", // Light/Outline style
   danger: "bg-red-600 text-white hover:bg-red-700 border-b-4 border-red-800", // Delete actions
+  warning: "bg-yellow-500 text-white hover:bg-yellow-600 border-b-4 border-yellow-700", // Warnings
   success: "bg-emerald-600 text-white hover:bg-emerald-700 border-b-4 border-emerald-800",
   
   // Ghost/Text only
