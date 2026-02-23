@@ -497,7 +497,9 @@ export default function PackSizeContent() {
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-[420px] p-0">
-                <Command>
+                <Command filter={(value, search) =>
+                  value.toLowerCase().includes(search.toLowerCase()) ? 1 : 0
+                }>
                   <CommandInput placeholder="พิมพ์เพื่อค้นหารหัสหรือชื่อสินค้า..." />
                   <CommandList>
                     <CommandEmpty>ไม่พบข้อมูลสินค้า</CommandEmpty>
