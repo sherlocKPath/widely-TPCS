@@ -385,9 +385,14 @@ export default function PackSizeContent() {
                       <div className="font-bold text-blue-700 dark:text-blue-400">
                         {item.productCode}
                       </div>
-                      {item.productName && (
+                      {item.productName && item.productName !== item.productCode && (
                         <div className="text-[11px] italic text-gray-500 dark:text-gray-400">
                           {item.productName}
+                        </div>
+                      )}
+                      {item.productShortName && (
+                        <div className="text-[10px] text-gray-400 dark:text-gray-500">
+                          ({item.productShortName})
                         </div>
                       )}
                     </td>
@@ -635,23 +640,26 @@ export default function PackSizeContent() {
 
         {/* Body */}
         <div className="space-y-5 p-8">
-          {/* ProductCode — read-only shows code + name combined */}
+          {/* ProductCode — read-only */}
           <div className={form.field}>
             <label className={form.label}>รหัสสินค้า (Product Code)</label>
             <input
               type="text"
-              value={
-                editTarget?.productName
-                  ? `${editTarget.productCode} — ${editTarget.productName}`
-                  : (editTarget?.productCode ?? "")
-              }
+              value={editTarget?.productCode ?? ""}
               disabled
               className={`${form.input} cursor-not-allowed opacity-60`}
             />
-            {editTarget?.productShortName && (
-              <p className="ml-1 mt-1 text-[11px] italic text-gray-500 dark:text-gray-400">
-                รหัสย่อ: {editTarget.productShortName}
-              </p>
+            {editTarget?.productName && (
+              <div className="mt-2 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 dark:border-blue-800 dark:bg-blue-900/20">
+                <p className="text-sm font-semibold text-blue-800 dark:text-blue-300">
+                  {editTarget.productName}
+                </p>
+                {editTarget.productShortName && (
+                  <p className="mt-0.5 text-xs italic text-blue-500 dark:text-blue-400">
+                    รหัสย่อ: {editTarget.productShortName}
+                  </p>
+                )}
+              </div>
             )}
           </div>
 
