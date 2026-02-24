@@ -4,15 +4,16 @@ import {
   Settings,
   Clock,
   ClipboardList,
-  X,
   Package,
   Calendar,
   Layers,
   Monitor,
 } from "lucide-react";
-import Portal from "@/components/Portal";
+import { Modal } from "@/components/ui/modal";
 import ModalInput from "./ModalInput";
 import type { ProductionOrderDetail } from "@/types/molding";
+import { btn } from "@/styles/button";
+import { form } from "@/styles/inputForm";
 
 interface EditCardModalProps {
   activeModal: string;
@@ -28,11 +29,9 @@ export default function EditCardModal({
   onClose,
 }: EditCardModalProps) {
   return (
-    <Portal>
-    <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-lg overflow-hidden rounded-[2.5rem] bg-white shadow-2xl">
+    <Modal isOpen={!!activeModal} onClose={onClose} showCloseButton={false} className="max-w-lg border-none !p-0">
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-slate-50 bg-brand-500 p-8 text-white">
+        <div className="flex items-center justify-between border-b border-slate-50 bg-brand-500 p-8 text-white rounded-t-[20px]">
           <div className="flex items-center space-x-3">
             {activeModal === "production details" && <ClipboardList size={22} />}
             {activeModal === "quality standards" && <Settings size={22} />}
@@ -41,16 +40,10 @@ export default function EditCardModal({
               Edit {activeModal}
             </h3>
           </div>
-          <button
-            onClick={onClose}
-            className="rounded-full p-2 transition-colors hover:bg-white/20"
-          >
-            <X size={20} />
-          </button>
         </div>
 
         {/* Modal Body */}
-        <div className="space-y-6 p-10">
+        <div className="space-y-6 p-8">
           {activeModal === "production details" && (
             <div className="space-y-4">
               <ModalInput
@@ -69,11 +62,9 @@ export default function EditCardModal({
                   label="Job No."
                   defaultValue={detail?.jobNo ?? ""}
                 />
-                <div className="space-y-1">
-                  <label className="ml-1 text-[10px] font-black uppercase tracking-widest text-slate-400">
-                    เครื่องจักร
-                  </label>
-                  <select className="w-full cursor-pointer rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-sm font-bold outline-none focus:ring-4 focus:ring-blue-500/10">
+                <div className={form.field}>
+                  <label className={form.label}>เครื่องจักร</label>
+                  <select className={form.select}>
                     <option>{detail?.machineCode ?? "-"}</option>
                   </select>
                 </div>
@@ -137,19 +128,17 @@ export default function EditCardModal({
         </div>
 
         {/* Modal Footer */}
-        <div className="flex space-x-4 border-t bg-slate-50 p-8 font-sans">
+        <div className="flex space-x-4 border-t bg-slate-50 p-6 rounded-b-[20px]">
           <button
             onClick={onClose}
-            className="flex-1 py-4 text-xs font-black uppercase tracking-widest text-slate-400 transition-all hover:text-slate-600"
+            className={`${btn.base} ${btn.ghost} ${btn.md} flex-1 uppercase tracking-widest`}
           >
             ยกเลิก
           </button>
-          <button className="flex flex-1 items-center justify-center space-x-2 rounded-2xl border-b-4 border-black bg-brand-500 py-4 text-xs font-black uppercase tracking-widest text-white shadow-xl transition-all hover:bg-blue-600 active:scale-95">
+          <button className={`${btn.base} ${btn.primary} ${btn.md} flex-1 uppercase tracking-widest`}>
             <Save size={16} /> <span>Save Changes</span>
           </button>
         </div>
-      </div>
-    </div>
-    </Portal>
+    </Modal>
   );
 }

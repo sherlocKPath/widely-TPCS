@@ -23,8 +23,10 @@ public class JobOrderService : IJobOrderService
             .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
 
         // 2. Query จาก job_order table อย่างเดียว (ต้อง sync ก่อน)
+        // Check if there is an existing ProductionOrder for this JobId
         var query = _unitOfWork.Repository<JobOrder>().Query()
             .Include(j => j.JobStatusNavigation)
+            .Include(j => j.ProductionOrders) // we need to check if ProductionOrder exists
             .Where(j => !j.IsCancelled)
             .AsQueryable();
 
@@ -94,6 +96,7 @@ public class JobOrderService : IJobOrderService
                 OrderDate   = j.OrderDate.ToDateTime(TimeOnly.MinValue),
                 StatusCode  = j.JobStatus,
                 StatusName  = j.JobStatusNavigation?.StatusName ?? j.JobStatus,
+                HasMoldingRecord = j.ProductionOrders.Any()
             };
         }).ToList();
 

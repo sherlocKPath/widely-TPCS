@@ -16,4 +16,10 @@ export const productionService = {
 
   getOrderByJobOrderId: (jobOrderId: string) =>
     api.get<ApiResponse<ProductionOrderDetail>>(`/production/orders/by-job-order/${jobOrderId}`),
+
+  saveRollHeights: (data: { productionOrderId: string; heights: { indexNo: number; height: number }[] }) =>
+    api.post<ApiResponse<boolean>>("/production/orders/roll-heights", data),
+
+  saveRemark: (data: { productionOrderId: string; remark: string | null }) =>
+    api.post<ApiResponse<boolean>>("/production/orders/remarks", data),
 };

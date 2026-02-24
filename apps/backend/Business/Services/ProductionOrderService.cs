@@ -263,4 +263,51 @@ public class ProductionOrderService : IProductionOrderService
             RollHeights    = [],
         };
     }
+
+    public async Task<bool> SaveRollHeightsAsync(SaveProductionRollHeightRequest request)
+    {
+        var order = await _unitOfWork.Repository<ProductionOrder>().Query()
+            .Include(p => p.ProductionRollHeights)
+            .FirstOrDefaultAsync(p => p.Id == request.ProductionOrderId);
+
+        if (order == null) return false;
+
+        // Clear existing heights
+        foreach (var height in order.ProductionRollHeights.ToList())
+        {
+            _unitOfWork.Repository<ProductionRollHeight>().Delete(height);
+        }
+
+        // Add new ones
+        var newHeights = request.Heights.Select(h => new ProductionRollHeight
+        {
+            Id = Guid.NewGuid(),
+            ProductionOrderId = order.Id,
+            IndexNo = h.IndexNo,
+            Height = h.Height
+        }).ToList();
+
+        foreach (var newHeight in newHeights)
+        {
+            await _unitOfWork.Repository<ProductionRollHeight>().AddAsync(newHeight);
+        }
+        await _unitOfWork.SaveChangesAsync();
+
+        return true;
+    }
+
+    public async Task<bool> SaveRemarkAsync(SaveProductionRemarkRequest request)
+    {
+        var order = await _unitOfWork.Repository<ProductionOrder>().Query()
+            .FirstOrDefaultAsync(p => p.Id == request.ProductionOrderId);
+
+        if (order == null) return false;
+
+        order.Remark = request.Remark;
+        
+        _unitOfWork.Repository<ProductionOrder>().Update(order);
+        await _unitOfWork.SaveChangesAsync();
+
+        return true;
+    }
 }

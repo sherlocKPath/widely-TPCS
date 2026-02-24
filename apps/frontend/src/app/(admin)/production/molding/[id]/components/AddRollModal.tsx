@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
-import { Plus, Save, X } from "lucide-react";
-import Portal from "@/components/Portal";
+import { Plus, Save } from "lucide-react";
+import { Modal } from "@/components/ui/modal";
 import ModalInput from "./ModalInput";
+import { btn } from "@/styles/button";
+import { form } from "@/styles/inputForm";
 
 interface AddRollModalProps {
   rollNumber: number;
@@ -30,23 +32,15 @@ export default function AddRollModal({ rollNumber, onClose }: AddRollModalProps)
   const [formData, setFormData] = useState({ yieldA: 0, yieldB: 0 });
 
   return (
-    <Portal>
-    <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-4xl overflow-hidden rounded-[2.5rem] bg-white shadow-2xl">
+    <Modal isOpen={true} onClose={onClose} showCloseButton={false} className="max-w-4xl border-none !p-0">
         {/* Header */}
-        <div className="flex items-center justify-between bg-brand-500 p-6 text-white">
+        <div className="flex items-center justify-between bg-brand-500 p-6 text-white rounded-t-[20px]">
           <div className="flex items-center space-x-3">
             <Plus className="rounded-lg bg-white/20 p-1.5" />
             <h3 className="font-black uppercase tracking-tight">
               บันทึกข้อมูลม้วนที่ {rollNumber}
             </h3>
           </div>
-          <button
-            onClick={onClose}
-            className="rounded-full p-2 transition-colors hover:bg-white/20"
-          >
-            <X size={24} />
-          </button>
         </div>
 
         {/* Body */}
@@ -96,26 +90,22 @@ export default function AddRollModal({ rollNumber, onClose }: AddRollModalProps)
             </h4>
 
             <div className="space-y-4">
-              <div className="space-y-1">
-                <label className="ml-1 text-[10px] font-black uppercase tracking-widest text-slate-400">
-                  ผลผลิต A
-                </label>
+              <div className={form.field}>
+                <label className={form.label}>ผลผลิต A</label>
                 <input
                   type="number"
-                  className="w-full rounded-2xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-bold text-slate-700 outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                  className={form.input}
                   value={formData.yieldA}
                   onChange={(e) =>
                     setFormData({ ...formData, yieldA: Number(e.target.value) })
                   }
                 />
               </div>
-              <div className="space-y-1">
-                <label className="ml-1 text-[10px] font-black uppercase tracking-widest text-slate-400">
-                  ผลผลิต B
-                </label>
+              <div className={form.field}>
+                <label className={form.label}>ผลผลิต B</label>
                 <input
                   type="number"
-                  className="w-full rounded-2xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-bold text-slate-700 outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                  className={form.input}
                   value={formData.yieldB}
                   onChange={(e) =>
                     setFormData({ ...formData, yieldB: Number(e.target.value) })
@@ -149,19 +139,17 @@ export default function AddRollModal({ rollNumber, onClose }: AddRollModalProps)
         </div>
 
         {/* Footer */}
-        <div className="flex justify-end space-x-4 border-t border-slate-200 bg-slate-50 p-8">
+        <div className="flex justify-end space-x-4 border-t border-slate-200 bg-slate-50 p-6 rounded-b-[20px]">
           <button
             onClick={onClose}
-            className="px-8 py-3.5 font-black uppercase tracking-widest text-slate-400 transition-colors hover:text-slate-600"
+            className={`${btn.base} ${btn.ghost} ${btn.md} uppercase tracking-widest`}
           >
             ยกเลิก
           </button>
-          <button className="flex items-center space-x-2 rounded-2xl border-b-4 border-blue-900 bg-brand-500 px-12 py-3.5 font-black text-white shadow-xl shadow-blue-100 transition-all active:scale-95">
+          <button className={`${btn.base} ${btn.primary} ${btn.md} px-10`}>
             <Save size={18} /> <span>ยืนยันบันทึกข้อมูล</span>
           </button>
         </div>
-      </div>
-    </div>
-    </Portal>
+    </Modal>
   );
 }

@@ -7,6 +7,7 @@ export interface JobOrderItem {
   orderDate: string;
   statusCode: string;
   statusName: string;
+  hasMoldingRecord: boolean;
 }
 
 export interface PaginatedResult<T> {

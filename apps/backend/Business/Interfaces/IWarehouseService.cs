@@ -14,4 +14,6 @@ public interface IWarehouseService
     Task<ApiResponse<string>> CreateEmptyInboundAsync(string date);
 
     Task<ApiResponse<string>> DeleteInboundItemAsync(Guid itemId);
+
+    Task<ApiResponse<string>> DeleteInboundAsync(string date);
 }

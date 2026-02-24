@@ -13,7 +13,8 @@ import type {
 import AddInboundItemModal, {
   InboundItemFormData,
 } from "./components/AddInboundItemModal";
-import ConfirmationModal from "./components/ConfirmationModal"; // Path updated as per suggestion
+import { toast } from "sonner";
+import ConfirmationModal from "./components/ConfirmationModal";
 
 interface WarehouseDetailsContentProps {
   inboundId: string; // รับได้ทั้ง GUID และ Date String (YYYY-MM-DD)
@@ -85,6 +86,7 @@ export default function WarehouseDetailsContent({
   const grandTotals = useMemo(() => {
     let totalQty = 0;
     let totalPcs = 0;
+    let totalRemainder = 0;
 
     details.forEach((row) => {
       const slots = Array.isArray(row.slots) ? row.slots : [];
@@ -96,9 +98,10 @@ export default function WarehouseDetailsContent({
 
       totalQty += rowSum;
       totalPcs += rowSum * Number(row.qtyPerBox || 0);
+      totalRemainder += Number(row.remainderQty || 0);
     });
 
-    return { qty: totalQty, pcs: totalPcs };
+    return { qty: totalQty, pcs: totalPcs, remainder: totalRemainder };
   }, [details]);
 
   // Handle Open Add Modal
@@ -132,6 +135,7 @@ export default function WarehouseDetailsContent({
             jobOrderId: data.jobOrderId,
             location: data.location,
             qtyPerBox: Number(data.qtyPerBox),
+            remainderQty: data.remainderQty === "" ? null : Number(data.remainderQty),
             slots: data.slots,
           },
       ]};
@@ -146,13 +150,14 @@ export default function WarehouseDetailsContent({
         // After a successful save (create or update), just refetch the data.
         // No need for router.push anymore. The fetchData function will handle the loading state.
           await fetchData(inboundId);
+          toast.success("บันทึกข้อมูลสำเร็จ");
       } else {
-        alert(`บันทึกไม่สำเร็จ: ${res.data.message}`);
+        toast.error(`บันทึกไม่สำเร็จ: ${res.data.message}`);
         setLoading(false); // Manually stop loading on API-level failure
       }
     } catch (err) {
       console.error(err);
-      alert("บันทึกไม่สำเร็จ");
+      toast.error("บันทึกไม่สำเร็จ");
       setLoading(false); // Manually stop loading on network/exception
       }
   };
@@ -174,17 +179,18 @@ export default function WarehouseDetailsContent({
       setIsDeleteModalOpen(false);
       setItemToDelete(null);
       await fetchData(inboundId); // Reload data after deletion
+      toast.success("ลบข้อมูลสำเร็จ");
     } catch (err) {
       console.error("Failed to delete item:", err);
-      alert("ลบข้อมูลไม่สำเร็จ");
+      toast.error("ลบข้อมูลไม่สำเร็จ");
       setLoading(false); // Stop loading on error
     }
   };
 
   return (
-    <div className="space-y-6">
-      {/* --- 1. HEADER --- */}
-      <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
+    <div className="flex h-[calc(100vh-65px)] flex-col overflow-hidden bg-[#f8fafc] font-sans text-slate-800">
+      {/* --- 1. TOP HEADER BAR (sticky within this container) --- */}
+      <div className="sticky top-0 z-30 flex shrink-0 flex-col items-center justify-between gap-4 border-b border-slate-200 bg-white px-6 py-5 shadow-sm md:flex-row lg:px-8">
         <div className="flex items-center space-x-3">
           <span className="text-indigo-600 dark:text-indigo-400">
             <Database size={24} />
@@ -215,6 +221,7 @@ export default function WarehouseDetailsContent({
         </div>
       </div>
 
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 overflow-y-auto no-scrollbar p-6 pb-20 lg:p-8 lg:pb-20">
       {/* --- 2. TABLE CONTENT --- */}
       <div className={dt.wrapper}>
         <div className={dt.scrollArea}>
@@ -303,7 +310,9 @@ export default function WarehouseDetailsContent({
                       >
                         {rowSum}
                       </td>
-                      <td className={`${dt.tdCenter} text-gray-400`}>-</td>
+                      <td className={`${dt.tdCenter} text-gray-400 font-bold`}>
+                        {row.remainderQty || "-"}
+                      </td>
                       <td className={`${dt.tdCenter} text-slate-600`}>
                         {row.qtyPerBox}
                       </td>
@@ -349,7 +358,10 @@ export default function WarehouseDetailsContent({
                   <td className="px-2 py-4 text-center text-base font-black text-indigo-700 dark:text-indigo-400">
                     {grandTotals.qty.toLocaleString()}
                   </td>
-                  <td colSpan={2}></td>
+                  <td className="px-2 py-4 text-center text-base font-black text-gray-500">
+                    {grandTotals.remainder.toLocaleString()}
+                  </td>
+                  <td></td>
                   <td className="bg-blue-100/50 px-2 py-4 text-center text-lg font-black text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
                     {grandTotals.pcs.toLocaleString()}
                   </td>
@@ -360,6 +372,7 @@ export default function WarehouseDetailsContent({
           </table>
         </div>
       </div>
+      </main>
 
       {/* --- ADD / EDIT MODAL COMPONENT --- */}
       {showModal && (
@@ -368,6 +381,7 @@ export default function WarehouseDetailsContent({
           isOpen={showModal}
           onClose={() => setShowModal(false)}
           onSave={handleSave}
+          existingJobIds={details.map((d) => d.jobOrderId)}
           initialData={
             editingItem
               ? {
@@ -376,6 +390,7 @@ export default function WarehouseDetailsContent({
                   jobOrderId: editingItem.jobOrderId,
                   location: editingItem.location,
                   qtyPerBox: editingItem.qtyPerBox,
+                  remainderQty: editingItem.remainderQty ?? "",
                   slots: editingItem.slots,
                 }
               : undefined

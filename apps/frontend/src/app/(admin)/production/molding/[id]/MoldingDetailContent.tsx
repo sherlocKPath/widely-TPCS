@@ -16,6 +16,7 @@ import {
   Maximize2,
   Edit3,
   Package,
+  Save,
 } from "lucide-react";
 import { productionService } from "@/services/productionService";
 import Badge from "@/components/ui/badge/Badge";
@@ -26,6 +27,11 @@ import type {
 } from "@/types/molding";
 import EditCardModal from "./components/EditCardModal";
 import AddRollModal from "./components/AddRollModal";
+import HeightRecord from "./components/HeightRecord";
+import IssuesRecord from "./components/IssuesRecord";
+import GeneralIssuesRecord from "./components/GeneralIssuesRecord";
+import { btn } from "@/styles/button";
+import { dt } from "@/styles/dataTable";
 
 interface MoldingDetailContentProps {
   id: string;
@@ -195,16 +201,22 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
         <div className="flex items-center space-x-3">
           <button
             onClick={handleBack}
-            className="flex items-center space-x-2 rounded-xl border border-slate-200 bg-white px-6 py-2 text-xs font-bold uppercase text-slate-600 shadow-sm transition-all hover:bg-slate-50 active:scale-95"
+            className={`${btn.base} ${btn.secondary} ${btn.sm} uppercase`}
           >
             <ChevronLeft size={16} /> <span>Back To List</span>
+          </button>
+          <button
+            onClick={handleBack}
+            className={`${btn.base} ${btn.primary} ${btn.sm} uppercase`}
+          >
+            <Save size={16} /> <span>Save & Exit</span>
           </button>
         </div>
       </div>
 
       <main className="mx-auto max-w-7xl flex-1 overflow-y-auto no-scrollbar p-6 pb-20 lg:p-8 lg:pb-20">
         {/* --- 2. SUMMARY CARDS --- */}
-        <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-3">
+        <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           <InfoCard
             title="Production Details"
             icon={<ClipboardList size={18} className="text-blue-600" />}
@@ -319,29 +331,30 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
             </div>
             <button
               onClick={() => setShowAddModal(true)}
-              className="flex items-center space-x-2 rounded-2xl border-b-4 border-blue-900 bg-brand-500 px-6 py-3 text-xs font-black text-white shadow-xl hover:bg-blue-800"
+              className={`${btn.base} ${btn.primary} ${btn.md}`}
             >
               <Plus size={18} /> <span>เพิ่มข้อมูลม้วนใหม่</span>
             </button>
           </div>
 
-          <div className="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-2xl">
-            <table className="w-full border-collapse text-left">
-              <thead className="border-b border-slate-300 bg-[#f1f3f5]">
-                <tr className="divide-x divide-slate-200 text-[10px] font-black tracking-widest text-slate-600">
-                  <th className="w-28 px-6 py-4 text-center">Tool</th>
-                  <th className="w-20 px-4 py-4 text-center">ม้วนที่</th>
-                  <th className="px-6 py-4">Lot No. / Seq</th>
-                  <th className="px-6 py-4 text-center">นน.ม้วน (kg)</th>
-                  <th className="px-6 py-4 text-center">หนาก่อน/หลัง VAC</th>
-                  <th className="px-6 py-4 text-center">วันที่ผลิต</th>
-                  <th className="px-6 py-4 text-center">ผลผลิต A</th>
-                  <th className="px-6 py-4 text-center">ผลผลิต B</th>
-                  <th className="px-6 py-4 text-center">เสีย</th>
-                  <th className="px-6 py-4 text-center">รวม (Pcs)</th>
+          <div className={dt.wrapper}>
+            <div className={dt.scrollArea}>
+              <table className={`${dt.table} min-w-[1000px]`}>
+              <thead className={dt.thead}>
+                <tr className="divide-x divide-slate-200">
+                  <th className={dt.thCenter}>Tool</th>
+                  <th className={dt.thCenter}>ม้วนที่</th>
+                  <th className={dt.th}>Lot No. / Seq</th>
+                  <th className={dt.thCenter}>นน.ม้วน (kg)</th>
+                  <th className={dt.thCenter}>หนาก่อน/หลัง VAC</th>
+                  <th className={dt.thCenter}>วันที่ผลิต</th>
+                  <th className={dt.thCenter}>ผลผลิต A</th>
+                  <th className={dt.thCenter}>ผลผลิต B</th>
+                  <th className={dt.thCenter}>เสีย</th>
+                  <th className={dt.thCenter}>รวม (Pcs)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 text-sm">
+              <tbody className={dt.tbody}>
                 {groupedRecords.length === 0 ? (
                   <tr>
                     <td colSpan={10} className="px-6 py-12 text-center italic text-slate-400">
@@ -400,7 +413,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                                         onClick={() =>
                                           setExpandedRoll(expandedRoll === rec.id ? null : rec.id)
                                         }
-                                        className="rounded-lg border border-slate-100 bg-white p-2 text-slate-400 shadow-sm hover:text-indigo-600"
+                                        className={`${btn.base} ${btn.icon} border border-slate-200 bg-white text-slate-500 hover:text-indigo-600`}
                                       >
                                         {expandedRoll === rec.id ? (
                                           <ChevronUp size={16} />
@@ -408,7 +421,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                                           <Maximize2 size={16} />
                                         )}
                                       </button>
-                                      <button className="rounded-lg bg-blue-50 p-2 text-blue-600 transition-all hover:bg-blue-600 hover:text-white active:scale-90">
+                                      <button className={`${btn.base} ${btn.icon} ${btn.iconPrimary}`}>
                                         <Edit2 size={14} />
                                       </button>
                                     </div>
@@ -447,33 +460,11 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
 
                                 {/* QC Details */}
                                 {expandedRoll === rec.id && (
-                                  <tr>
-                                    <td
-                                      colSpan={10}
-                                      className="border-y border-indigo-100 bg-slate-50/80 px-10 py-6"
-                                    >
-                                      <div>
-                                        <h4 className="mb-4 flex items-center text-xs font-black uppercase text-indigo-700">
-                                          <AlertTriangle size={14} className="mr-2" />
-                                          ปัญหาที่พบระหว่างกระบวนการ (QC Check) ม้วน #{idx + 1}
-                                        </h4>
-                                        <div className="grid grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-7">
-                                          {QC_FLAGS.map((flag) => (
-                                            <QCBadge
-                                              key={flag.key}
-                                              label={flag.label}
-                                              checked={Boolean(rec[flag.key])}
-                                            />
-                                          ))}
-                                        </div>
-                                        {rec.defectRemark && (
-                                          <div className="mt-4 rounded-xl border border-yellow-200 bg-yellow-50 p-3 text-sm italic text-slate-600">
-                                            หมายเหตุ: {rec.defectRemark}
-                                          </div>
-                                        )}
-                                      </div>
-                                    </td>
-                                  </tr>
+                                  <IssuesRecord
+                                    idx={idx}
+                                    rec={rec}
+                                    QC_FLAGS={QC_FLAGS}
+                                  />
                                 )}
                               </React.Fragment>
                             ))}
@@ -540,59 +531,25 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                   </tr>
                 </tfoot>
               )}
-            </table>
+              </table>
+            </div>
           </div>
         </div>
 
         {/* --- 4. PRODUCTION HEIGHT LOG --- */}
-        {detail && detail.rollHeights.length > 0 && (
-          <div className="mb-8 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/50 px-10 py-6">
-              <div className="flex items-center space-x-3 text-sm font-black uppercase tracking-tight text-slate-800">
-                <Clock size={20} className="text-blue-600" />
-                <span>บันทึกความสูงของตั้งงาน (Every 100 Frames)</span>
-              </div>
-            </div>
-            <div className="space-y-8 p-10">
-              <div className="grid grid-cols-5 gap-3 md:grid-cols-10">
-                {detail.rollHeights.map((h) => (
-                  <div
-                    key={h.id}
-                    className="flex flex-col items-center rounded-2xl border border-slate-100 bg-gray-50 p-3 shadow-sm"
-                  >
-                    <span className="mb-1 text-[9px] font-black uppercase text-slate-400">
-                      Set {h.indexNo ?? "?"}
-                    </span>
-                    <span className="text-sm font-black text-blue-600">{h.height ?? 0}</span>
-                  </div>
-                ))}
-              </div>
+        <HeightRecord
+          productionOrderId={detail?.id || ""}
+          rollHeights={detail ? detail.rollHeights || [] : []}
+          heightStats={heightStats}
+          onSaved={loadDetail}
+        />
 
-              <div className="grid grid-cols-2 gap-4 border-t border-slate-100 pt-8 text-center md:grid-cols-4">
-                <HeightStatItem
-                  label="รวมทั้งหมด"
-                  value={heightStats.total}
-                  color="bg-slate-800 text-white"
-                />
-                <HeightStatItem
-                  label="ต่ำสุด (Min)"
-                  value={heightStats.min}
-                  color="bg-red-50 border border-red-100 text-red-600"
-                />
-                <HeightStatItem
-                  label="สูงสุด (Max)"
-                  value={heightStats.max}
-                  color="bg-emerald-50 border border-emerald-100 text-emerald-600"
-                />
-                <HeightStatItem
-                  label="เฉลี่ย (Avg)"
-                  value={heightStats.avg}
-                  color="bg-blue-600 text-white shadow-lg shadow-blue-100"
-                />
-              </div>
-            </div>
-          </div>
-        )}
+        {/* --- 5. PRODUCTION ISSUES (TEXT BLOCK) --- */}
+        <GeneralIssuesRecord
+          productionOrderId={detail?.id || ""}
+          remark={detail?.remark || null}
+          onSaved={loadDetail}
+        />
       </main>
 
       {/* --- Modals (อยู่นอก main เพื่อไม่ให้ถูก sticky header ทับ) --- */}
@@ -635,7 +592,7 @@ const InfoCard: React.FC<InfoCardProps> = ({ title, icon, children, onEdit }) =>
       {onEdit && (
         <button
           onClick={onEdit}
-          className="rounded-lg bg-blue-600 p-1.5 text-white shadow-md transition-all hover:bg-blue-700 active:scale-90"
+          className={`${btn.base} ${btn.iconPrimary} ${btn.icon} !p-1.5`}
         >
           <Edit3 size={14} />
         </button>
@@ -668,39 +625,4 @@ const DetailRow: React.FC<DetailRowProps> = ({
   </div>
 );
 
-interface HeightStatItemProps {
-  label: string;
-  value: string | number;
-  color: string;
-}
 
-const HeightStatItem: React.FC<HeightStatItemProps> = ({ label, value, color }) => (
-  <div className={`flex flex-col items-center justify-center rounded-2xl p-4 ${color}`}>
-    <span className="mb-0.5 text-[10px] font-black uppercase tracking-widest opacity-70">
-      {label}
-    </span>
-    <span className="text-xl font-black">{value}</span>
-  </div>
-);
-
-interface QCBadgeProps {
-  label: string;
-  checked: boolean;
-}
-
-const QCBadge: React.FC<QCBadgeProps> = ({ label, checked }) => (
-  <div
-    className={`flex items-center justify-between rounded-xl border px-3 py-2 text-[11px] font-bold ${
-      checked
-        ? "border-red-200 bg-red-50 text-red-700"
-        : "border-slate-100 bg-slate-50 text-slate-400"
-    }`}
-  >
-    {label}
-    <div
-      className={`h-2 w-2 rounded-full ${
-        checked ? "animate-pulse bg-red-500" : "bg-slate-300"
-      }`}
-    ></div>
-  </div>
-);

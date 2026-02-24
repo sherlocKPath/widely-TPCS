@@ -17,6 +17,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
+import { toast } from "sonner";
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm";
@@ -73,6 +74,8 @@ export default function WarehouseContent() {
   // Modal State
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedDate, setSelectedDate] = useState("");
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [itemToDelete, setItemToDelete] = useState<WarehouseDailySummaryItem | null>(null);
 
   const fetchSummary = useCallback(
     async (filters: typeof EMPTY_SEARCH, page: number) => {
@@ -141,20 +144,31 @@ export default function WarehouseContent() {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (selectedDate) {
+      // 1. Validate: ตรวจสอบว่ามีวันที่นี้อยู่ใน summaryData แล้วหรือยัง (เช็คที่ Client-side เบื้องต้น)
+      const isDuplicateDate = summaryData.some(
+        (item) => item.date.split("T")[0] === selectedDate,
+      );
+
+      if (isDuplicateDate) {
+        toast.error("มีรายการของวันนี้อยู่แล้ว กรุณาเลือกวันที่อื่น หรือไปแก้ไขรายการเดิม");
+        return;
+      }
+
       try {
         setIsLoading(true); // แสดงสถานะกำลังโหลด
         // เรียก API เพื่อสร้างใบรับของว่างๆ
         const res = await warehouseService.createEmptyInbound(selectedDate);
         
         if (res.data.success && res.data.data) {
+          toast.success("สร้างรายการสำเร็จ");
           const newId = res.data.data; // ID ใหม่ที่ได้จาก Backend
           router.push(`/warehouse/${newId}`); // ส่งต่อไปยังหน้ารายละเอียดด้วย ID ใหม่
         } else {
-          alert(`ไม่สามารถสร้างรายการได้: ${res.data.message}`);
+          toast.error(`ไม่สามารถสร้างรายการได้: ${res.data.message}`);
         }
       } catch (error) {
         console.error("Failed to create inbound receipt:", error);
-        alert("เกิดข้อผิดพลาดในการสร้างรายการ");
+        toast.error("เกิดข้อผิดพลาดในการสร้างรายการ");
       } finally {
         setShowCreateModal(false);
         setIsLoading(false);
@@ -169,6 +183,38 @@ export default function WarehouseContent() {
     const idToUse = (item as any).id || item.date;
     const finalId = idToUse.includes("T") ? idToUse.split("T")[0] : idToUse;
     router.push(`/warehouse/${encodeURIComponent(finalId)}`);
+  };
+
+  const handleDeleteClick = (item: WarehouseDailySummaryItem) => {
+    setItemToDelete(item);
+    setShowDeleteModal(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!itemToDelete) return;
+
+    try {
+      setIsLoading(true);
+      const idToUse = (itemToDelete as any).id || itemToDelete.date;
+      const finalId = idToUse.includes("T") ? idToUse.split("T")[0] : idToUse;
+      
+      const res = await warehouseService.deleteInbound(finalId);
+      
+      if (res.data.success) {
+        // Refresh data
+        await fetchSummary(searchParams, currentPage);
+        toast.success("ลบข้อมูลสำเร็จ");
+      } else {
+        toast.error(`เกิดข้อผิดพลาด: ${res.data.message}`);
+      }
+    } catch (err) {
+      console.error("Failed to delete inbound:", err);
+      toast.error("เกิดข้อผิดพลาดในการลบข้อมูล");
+    } finally {
+      setIsLoading(false);
+      setShowDeleteModal(false);
+      setItemToDelete(null);
+    }
   };
 
   const indexOfFirst = (currentPage - 1) * PAGE_SIZE;
@@ -335,6 +381,7 @@ export default function WarehouseContent() {
                           <Edit2 size={14} />
                         </button>
                         <button
+                          onClick={() => handleDeleteClick(item)}
                           className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-500 transition-all hover:bg-red-600 hover:text-white active:scale-90"
                           title="Delete"
                         >
@@ -396,50 +443,98 @@ export default function WarehouseContent() {
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
         showCloseButton={false}
-        className="max-w-md"
+        className="max-w-md overflow-hidden p-0"
       >
-        <div className="flex items-center justify-between p-8 pb-4">
-          <h3 className="text-xl font-black tracking-tight text-slate-800 uppercase">
-            วันที่ส่งเข้าคลัง
-          </h3>
+        {/* Modal Header */}
+        <div className="bg-brand-500 flex items-center justify-between border-b border-slate-100 p-6 text-white">
+          <div className="flex items-center space-x-3">
+            <Plus size={24} />
+            <h3 className="text-lg font-black tracking-tight uppercase">
+              สร้างใบรับสินค้าใหม่
+            </h3>
+          </div>
           <button
             onClick={() => setShowCreateModal(false)}
-            className="p-2 text-slate-300 transition-colors hover:text-slate-500"
+            className="rounded-full p-2 transition-colors hover:bg-white/10"
           >
             <X size={24} />
           </button>
         </div>
 
-        <form onSubmit={handleCreate} className="space-y-6 p-8 pt-0">
-          <div className="space-y-2">
-            <label className="ml-1 text-[10px] font-black tracking-widest text-slate-400 uppercase">
-              เลือกวันที่ (Date Selection)
-            </label>
-            <input
-              required
-              type="date"
-              value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
-              className="w-full rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center text-lg font-bold text-blue-700 transition-all outline-none focus:ring-2 focus:ring-blue-500"
-            />
+        {/* Modal Body */}
+        <form onSubmit={handleCreate} className="flex flex-col">
+          <div className="space-y-6 p-8">
+            <div className={form.field}>
+              <label className={form.label}>เลือกวันที่ (Date Selection)</label>
+              <input
+                required
+                type="date"
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                className={`${form.input} text-center font-bold text-slate-700 w-full`}
+              />
+            </div>
           </div>
 
-          <div className="flex space-x-3 pt-4">
+          {/* Modal Footer */}
+          <div className="flex justify-end space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
             <button
               type="button"
               onClick={() => setShowCreateModal(false)}
-              className={`${btn.ghost} flex-1 rounded-2xl py-4 font-black tracking-widest uppercase`}
+              className={`${btn.base} ${btn.md} ${btn.secondary} tracking-widest uppercase`}
             >
               ยกเลิก
             </button>
             <button
               type="submit"
-              className={`${btn.base} ${btn.primary} flex-1 rounded-2xl py-4 font-black uppercase shadow-xl shadow-blue-100`}
+              className={`${btn.base} ${btn.md} ${btn.primary} px-8 uppercase`}
             >
-              <span>สร้าง</span> <ArrowRight size={18} />
+              <Plus size={18} />
+              <span>สร้างรายการ</span>
             </button>
           </div>
         </form>
+      </Modal>
+
+      {/* --- MODAL: ยืนยันการลบข้อมูล --- */}
+      <Modal
+        isOpen={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        showCloseButton={false}
+        className="max-w-md"
+      >
+        <div className="p-8 pb-4 text-center">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-100 mb-4">
+            <Trash2 className="h-8 w-8 text-red-600" />
+          </div>
+          <h3 className="text-xl font-black tracking-tight text-slate-800 mb-2">
+            ยืนยันการลบข้อมูล
+          </h3>
+          <p className="text-sm text-slate-500">
+            คุณต้องการลบข้อมูลการรับเข้าของวันที่{" "}
+            <span className="font-bold text-red-600">
+              {itemToDelete ? formatDate(itemToDelete.date) : ""}
+            </span>{" "}
+            ใช่หรือไม่? ข้อมูลนี้จะไม่สามารถกู้คืนได้
+          </p>
+        </div>
+
+        <div className="flex space-x-3 p-8 pt-4">
+          <button
+            onClick={() => setShowDeleteModal(false)}
+            className={`${btn.ghost} flex-1 rounded-2xl py-4 font-black tracking-widest uppercase text-slate-500`}
+            disabled={isLoading}
+          >
+            ยกเลิก
+          </button>
+          <button
+            onClick={confirmDelete}
+            disabled={isLoading}
+            className={`${btn.base} flex-1 rounded-2xl py-4 font-black uppercase text-white shadow-xl shadow-red-100 bg-red-500 hover:bg-red-600`}
+          >
+            <span>{isLoading ? "กำลังลบ..." : "ลบข้อมูล"}</span>
+          </button>
+        </div>
       </Modal>
     </div>
   );

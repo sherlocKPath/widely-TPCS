@@ -42,4 +42,24 @@ public class ProductionController : ControllerBase
             return NotFound(ApiResponse<object>.Fail("ไม่พบข้อมูล Job Order"));
         return Ok(ApiResponse<ProductionOrderDetailDto>.Ok(result));
     }
+
+    [HttpPost("roll-heights")]
+    public async Task<IActionResult> SaveRollHeights([FromBody] SaveProductionRollHeightRequest request)
+    {
+        var result = await _productionOrderService.SaveRollHeightsAsync(request);
+        if (!result)
+            return NotFound(ApiResponse<object>.Fail("ไม่พบข้อมูล Production Order หรือบันทึกไม่สำเร็จ"));
+        
+        return Ok(ApiResponse<bool>.Ok(true, "บันทึกความสูงเรียบร้อยแล้ว"));
+    }
+
+    [HttpPost("remarks")]
+    public async Task<IActionResult> SaveRemark([FromBody] SaveProductionRemarkRequest request)
+    {
+        var result = await _productionOrderService.SaveRemarkAsync(request);
+        if (!result)
+            return NotFound(ApiResponse<object>.Fail("ไม่พบข้อมูล Production Order หรือบันทึกไม่สำเร็จ"));
+        
+        return Ok(ApiResponse<bool>.Ok(true, "บันทึกข้อมูลเรียบร้อยแล้ว"));
+    }
 }
