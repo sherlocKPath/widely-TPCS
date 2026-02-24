@@ -1,0 +1,579 @@
+"use client";
+
+import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import { cuttingService } from "@/services/cuttingService";
+import type {
+  CuttingDetailDto,
+  CuttingItemDetailDto,
+  SaveCuttingRequest,
+} from "@/types/cutting";
+import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import AddJobModal from "./components/AddJobModal";
+import AddStaffModal from "./components/AddStaffModal";
+
+// ── Local state types ──
+interface LocalStaff {
+  staffId: string;
+  staffName: string;
+  performances: Record<string, { qtyA: number; qtyB: number }>;
+}
+
+interface CuttingDetailContentProps {
+  id: string;
+}
+
+export default function CuttingDetailContent({ id }: CuttingDetailContentProps) {
+  const router = useRouter();
+
+  // API data
+  const [detail, setDetail] = useState<CuttingDetailDto | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Local state for editing
+  const [localItems, setLocalItems] = useState<CuttingItemDetailDto[]>([]);
+  const [localStaffs, setLocalStaffs] = useState<LocalStaff[]>([]);
+  const [remark, setRemark] = useState("");
+  const [startTime, setStartTime] = useState("");
+  const [endTime, setEndTime] = useState("");
+
+  // Modals
+  const [isJobModalOpen, setIsJobModalOpen] = useState(false);
+  const [isStaffModalOpen, setIsStaffModalOpen] = useState(false);
+
+  // Confirm dialog
+  const [confirmDialog, setConfirmDialog] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    onConfirm: () => void;
+  }>({ isOpen: false, title: "", message: "", onConfirm: () => {} });
+
+  // Saving
+  const [isSaving, setIsSaving] = useState(false);
+
+  // ── Load detail ──
+  useEffect(() => {
+    const loadDetail = async () => {
+      try {
+        setIsLoading(true);
+        const res = await cuttingService.getDetail(id);
+        if (res.data.success && res.data.data) {
+          const d = res.data.data;
+          setDetail(d);
+          setLocalItems(d.items);
+          setStartTime(d.startTime ?? "");
+          setEndTime(d.endTime ?? "");
+          setRemark(d.remark ?? "");
+
+          // Build local staffs from API data
+          const staffs: LocalStaff[] = d.staffs.map((s) => {
+            const perfs: Record<string, { qtyA: number; qtyB: number }> = {};
+            s.performances.forEach((p) => {
+              perfs[p.cuttingItemId] = {
+                qtyA: p.qtyA ?? 0,
+                qtyB: p.qtyB ?? 0,
+              };
+            });
+            return { staffId: s.staffId, staffName: s.staffName, performances: perfs };
+          });
+          setLocalStaffs(staffs);
+        }
+      } catch {
+        // If API fails, keep empty state
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    loadDetail();
+  }, [id]);
+
+  // ── Handlers ──
+  const handlePerfChange = useCallback(
+    (staffIdx: number, itemId: string, field: "qtyA" | "qtyB", value: string) => {
+      const num = value === "" ? 0 : parseInt(value, 10);
+      if (isNaN(num)) return;
+      setLocalStaffs((prev) => {
+        const next = [...prev];
+        const staff = { ...next[staffIdx] };
+        staff.performances = { ...staff.performances };
+        staff.performances[itemId] = {
+          ...staff.performances[itemId],
+          [field]: num,
+        };
+        next[staffIdx] = staff;
+        return next;
+      });
+    },
+    []
+  );
+
+  const handleAddJob = useCallback(
+    (job: {
+      jobOrderId: string;
+      jobNo: string;
+      productCode: string;
+      productShortName: string | null;
+      machineCode: string;
+    }) => {
+      const tempId = `new-${Date.now()}`;
+      const newItem: CuttingItemDetailDto = {
+        id: tempId,
+        jobOrderId: job.jobOrderId,
+        jobNo: job.jobNo,
+        productCode: job.productCode,
+        productShortName: job.productShortName,
+        machineCode: job.machineCode,
+      };
+      setLocalItems((prev) => [...prev, newItem]);
+
+      // Add empty performance for every existing staff
+      setLocalStaffs((prev) =>
+        prev.map((s) => ({
+          ...s,
+          performances: {
+            ...s.performances,
+            [tempId]: { qtyA: 0, qtyB: 0 },
+          },
+        }))
+      );
+    },
+    []
+  );
+
+  const handleAddStaff = useCallback(
+    (staff: { staffId: string; staffName: string }) => {
+      const perfs: Record<string, { qtyA: number; qtyB: number }> = {};
+      localItems.forEach((item) => {
+        perfs[item.id] = { qtyA: 0, qtyB: 0 };
+      });
+      setLocalStaffs((prev) => [
+        ...prev,
+        { staffId: staff.staffId, staffName: staff.staffName, performances: perfs },
+      ]);
+    },
+    [localItems]
+  );
+
+  const doRemoveJob = useCallback((itemId: string) => {
+    setLocalItems((prev) => prev.filter((i) => i.id !== itemId));
+    setLocalStaffs((prev) =>
+      prev.map((s) => {
+        const perfs = { ...s.performances };
+        delete perfs[itemId];
+        return { ...s, performances: perfs };
+      })
+    );
+  }, []);
+
+  const handleRemoveJob = useCallback(
+    (itemId: string, jobNo: string | null) => {
+      setConfirmDialog({
+        isOpen: true,
+        title: "ลบ Job ออกจากรายการ",
+        message: `ต้องการลบ Job "${jobNo ?? "-"}" และข้อมูลผลงานทั้งหมดที่เกี่ยวข้องหรือไม่?`,
+        onConfirm: () => doRemoveJob(itemId),
+      });
+    },
+    [doRemoveJob]
+  );
+
+  const doRemoveStaff = useCallback((staffIdx: number) => {
+    setLocalStaffs((prev) => prev.filter((_, i) => i !== staffIdx));
+  }, []);
+
+  const handleRemoveStaff = useCallback(
+    (staffIdx: number, staffName: string) => {
+      setConfirmDialog({
+        isOpen: true,
+        title: "ลบผู้ตัดออกจากรายการ",
+        message: `ต้องการลบ "${staffName}" และข้อมูลผลงานทั้งหมดที่เกี่ยวข้องหรือไม่?`,
+        onConfirm: () => doRemoveStaff(staffIdx),
+      });
+    },
+    [doRemoveStaff]
+  );
+
+  // ── Computed values ──
+  const columnTotals = useMemo(() => {
+    const totals: Record<string, { qtyA: number; qtyB: number }> = {};
+    localItems.forEach((item) => {
+      let sumA = 0;
+      let sumB = 0;
+      localStaffs.forEach((staff) => {
+        const p = staff.performances[item.id];
+        if (p) {
+          sumA += p.qtyA;
+          sumB += p.qtyB;
+        }
+      });
+      totals[item.id] = { qtyA: sumA, qtyB: sumB };
+    });
+    return totals;
+  }, [localItems, localStaffs]);
+
+  const staffRowTotals = useMemo(() => {
+    return localStaffs.map((staff) => {
+      let total = 0;
+      Object.values(staff.performances).forEach((p) => {
+        total += p.qtyA + p.qtyB;
+      });
+      return total;
+    });
+  }, [localStaffs]);
+
+  const grandTotalPacks = useMemo(() => {
+    return staffRowTotals.reduce((sum, v) => sum + v, 0);
+  }, [staffRowTotals]);
+
+  // ── Save ──
+  const handleSave = async () => {
+    try {
+      setIsSaving(true);
+      const payload: SaveCuttingRequest = {
+        startTime,
+        endTime,
+        remark: remark || undefined,
+        items: localItems.map((item) => ({
+          id: item.id.startsWith("new-") ? undefined : item.id,
+          jobOrderId: item.jobOrderId,
+          jobNo: item.jobNo ?? undefined,
+          productCode: item.productCode,
+          machineCode: item.machineCode,
+        })),
+        staffs: localStaffs.map((staff) => ({
+          staffId: staff.staffId,
+          performances: localItems.map((item, itemIndex) => {
+            const p = staff.performances[item.id] ?? { qtyA: 0, qtyB: 0 };
+            return {
+              itemIndex,
+              qtyA: p.qtyA || undefined,
+              qtyB: p.qtyB || undefined,
+            };
+          }),
+        })),
+      };
+      await cuttingService.save(id, payload);
+      toast.success("บันทึกข้อมูลสำเร็จ");
+    } catch {
+      toast.error("เกิดข้อผิดพลาดในการบันทึก");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // ── Format date ──
+  const formatDate = (dateStr?: string) => {
+    if (!dateStr) return "-";
+    try {
+      const d = new Date(dateStr);
+      return d.toLocaleDateString("th-TH", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      });
+    } catch {
+      return dateStr;
+    }
+  };
+
+  // ── Render ──
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center p-16">
+        <div className="text-center">
+          <div className="border-brand-500 mx-auto h-8 w-8 animate-spin rounded-full border-4 border-t-transparent" />
+          <p className="mt-3 text-sm text-gray-500">กำลังโหลดข้อมูล...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5 p-4 md:p-6">
+      {/* ── Header ── */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-lg font-bold text-gray-800 dark:text-white/90">
+            สรุปการตัดสินค้าประจำวันที่ : {formatDate(detail?.cuttingDate)}
+          </h2>
+          <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+            เวลา {startTime || "-"} - {endTime || "-"}
+            {detail?.createdBy && <span className="ml-3">สร้างโดย: {detail.createdBy}</span>}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <button
+            onClick={() => router.push("/production/cutting")}
+            className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-bold text-gray-600 shadow-sm transition hover:bg-gray-50 active:scale-95 dark:border-gray-700 dark:bg-white/[0.05] dark:text-gray-300"
+          >
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+            กลับ
+          </button>
+          <button
+            onClick={handleSave}
+            disabled={isSaving || localItems.length === 0}
+            className="bg-brand-500 hover:bg-brand-600 flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-white shadow-md transition active:scale-95 disabled:opacity-50"
+          >
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            {isSaving ? "กำลังบันทึก..." : "บันทึกข้อมูลทั้งหมด"}
+          </button>
+        </div>
+      </div>
+
+      {/* ── Pivot Table ── */}
+      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-sm">
+            {/* ── THEAD ── */}
+            <thead>
+              {/* Row 1: Job headers */}
+              <tr className="border-b border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-white/[0.04]">
+                <th
+                  rowSpan={2}
+                  className="sticky left-0 z-10 min-w-[140px] border-r border-gray-200 bg-gray-50 px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
+                >
+                  ผู้ตัด
+                </th>
+                {localItems.map((item) => (
+                  <th
+                    key={item.id}
+                    colSpan={2}
+                    className="border-r border-gray-200 px-3 py-2 text-center dark:border-gray-700"
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <div className="flex-1 text-left">
+                        <div className="text-xs font-bold text-blue-700 dark:text-blue-400">
+                          {item.jobNo ?? "-"}
+                        </div>
+                        <div className="text-[10px] text-gray-500 dark:text-gray-400">
+                          {item.productShortName ?? item.productCode}
+                        </div>
+                        <div className="text-[10px] font-black uppercase tracking-tight text-indigo-500 dark:text-indigo-400">
+                          {item.machineCode}
+                        </div>
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveJob(item.id, item.jobNo)}
+                          className="rounded-lg px-2 py-1 text-[10px] font-bold text-red-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20"
+                        >
+                          ✕ ลบ
+                        </button>
+                      </div>
+                    </div>
+                  </th>
+                ))}
+                {/* Add job button column */}
+                <th
+                  rowSpan={2}
+                  className="border-r border-gray-200 bg-gray-50 px-2 py-3 text-center dark:border-gray-700 dark:bg-gray-900"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setIsJobModalOpen(true)}
+                    className="bg-brand-50 text-brand-600 hover:bg-brand-100 dark:bg-brand-900/20 dark:text-brand-400 rounded-lg px-3 py-2 text-xs font-bold transition active:scale-95"
+                  >
+                    + เพิ่ม Job
+                  </button>
+                </th>
+                {/* Total column */}
+                <th
+                  rowSpan={2}
+                  className="min-w-[100px] bg-gray-50 px-4 py-3 text-center text-xs font-bold uppercase tracking-wider text-gray-600 dark:bg-gray-900 dark:text-gray-300"
+                >
+                  รวมผลงาน
+                  <br />
+                  แต่ละคน
+                </th>
+              </tr>
+              {/* Row 2: A/B sub-headers */}
+              <tr className="border-b border-gray-300 bg-gray-100/50 dark:border-gray-600 dark:bg-white/[0.06]">
+                {localItems.map((item) => (
+                  <React.Fragment key={item.id}>
+                    <th className="min-w-[70px] border-r border-gray-200 px-2 py-2 text-center text-xs font-bold text-gray-500 dark:border-gray-700 dark:text-gray-400">
+                      A
+                    </th>
+                    <th className="min-w-[70px] border-r border-gray-200 px-2 py-2 text-center text-xs font-bold text-gray-500 dark:border-gray-700 dark:text-gray-400">
+                      B
+                    </th>
+                  </React.Fragment>
+                ))}
+              </tr>
+            </thead>
+
+            {/* ── TBODY ── */}
+            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+              {localStaffs.length === 0 && localItems.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="px-6 py-16 text-center">
+                    <div className="mx-auto max-w-xs">
+                      <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800">
+                        <svg className="h-6 w-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+                        </svg>
+                      </div>
+                      <p className="text-sm font-bold text-gray-600 dark:text-gray-300">ยังไม่มีข้อมูล</p>
+                      <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
+                        กดปุ่ม &quot;เพิ่ม Job&quot; และ &quot;เพิ่มพนักงาน&quot; เพื่อเริ่มบันทึกผลงาน
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              )}
+
+              {localStaffs.map((staff, staffIdx) => (
+                <tr
+                  key={staff.staffId}
+                  className="transition hover:bg-gray-50/50 dark:hover:bg-white/[0.02]"
+                >
+                  {/* Staff name cell */}
+                  <td className="sticky left-0 z-10 border-r border-gray-200 bg-white px-4 py-2.5 dark:border-gray-700 dark:bg-gray-900">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-bold text-gray-700 dark:text-gray-200">
+                        {staff.staffName}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveStaff(staffIdx, staff.staffName)}
+                        className="shrink-0 rounded-md p-1 text-gray-300 transition hover:bg-red-50 hover:text-red-500 dark:text-gray-600 dark:hover:bg-red-900/20 dark:hover:text-red-400"
+                        title="ลบพนักงาน"
+                      >
+                        <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                      </button>
+                    </div>
+                  </td>
+
+                  {/* Performance inputs */}
+                  {localItems.map((item) => {
+                    const perf = staff.performances[item.id] ?? { qtyA: 0, qtyB: 0 };
+                    return (
+                      <React.Fragment key={item.id}>
+                        <td className="border-r border-gray-100 px-1 py-1.5 dark:border-gray-800">
+                          <input
+                            type="number"
+                            min={0}
+                            value={perf.qtyA || ""}
+                            onChange={(e) => handlePerfChange(staffIdx, item.id, "qtyA", e.target.value)}
+                            className="w-full rounded-lg border border-gray-200 bg-white px-2 py-2 text-center text-sm font-semibold text-gray-800 outline-none transition focus:border-brand-400 focus:ring-1 focus:ring-brand-400 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                          />
+                        </td>
+                        <td className="border-r border-gray-200 px-1 py-1.5 dark:border-gray-700">
+                          <input
+                            type="number"
+                            min={0}
+                            value={perf.qtyB || ""}
+                            onChange={(e) => handlePerfChange(staffIdx, item.id, "qtyB", e.target.value)}
+                            className="w-full rounded-lg border border-gray-200 bg-white px-2 py-2 text-center text-sm font-semibold text-gray-800 outline-none transition focus:border-brand-400 focus:ring-1 focus:ring-brand-400 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                          />
+                        </td>
+                      </React.Fragment>
+                    );
+                  })}
+
+                  {/* Add job spacer */}
+                  <td className="border-r border-gray-200 dark:border-gray-700" />
+
+                  {/* Row total */}
+                  <td className="px-4 py-2.5 text-center">
+                    <span className="text-sm font-bold text-brand-600 dark:text-brand-400">
+                      {staffRowTotals[staffIdx] || 0}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+
+            {/* ── TFOOT ── */}
+            {localItems.length > 0 && (
+              <tfoot>
+                {/* รวมห่อ */}
+                <tr className="border-t-2 border-gray-300 bg-gray-50 dark:border-gray-600 dark:bg-white/[0.04]">
+                  <td className="sticky left-0 z-10 border-r border-gray-200 bg-gray-50 px-4 py-3 text-xs font-bold uppercase tracking-wider text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
+                    รวม
+                  </td>
+                  {localItems.map((item) => {
+                    const ct = columnTotals[item.id] ?? { qtyA: 0, qtyB: 0 };
+                    return (
+                      <React.Fragment key={item.id}>
+                        <td className="border-r border-gray-200 px-2 py-3 text-center text-sm font-bold text-gray-700 dark:border-gray-700 dark:text-gray-200">
+                          {ct.qtyA}
+                        </td>
+                        <td className="border-r border-gray-200 px-2 py-3 text-center text-sm font-bold text-gray-700 dark:border-gray-700 dark:text-gray-200">
+                          {ct.qtyB}
+                        </td>
+                      </React.Fragment>
+                    );
+                  })}
+                  <td className="border-r border-gray-200 dark:border-gray-700" />
+                  <td className="px-4 py-3 text-center text-sm font-bold text-brand-600 dark:text-brand-400">
+                    {grandTotalPacks}
+                  </td>
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </div>
+
+        {/* Add staff button — below table */}
+        <div className="border-t border-gray-200 bg-gray-50/50 px-4 py-3 dark:border-gray-800 dark:bg-white/[0.02]">
+          <button
+            type="button"
+            onClick={() => setIsStaffModalOpen(true)}
+            className="flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-2.5 text-sm font-bold text-emerald-600 transition hover:bg-emerald-100 active:scale-95 dark:bg-emerald-900/20 dark:text-emerald-400 dark:hover:bg-emerald-900/30"
+          >
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21c-2.331 0-4.512-.645-6.374-1.766Z" />
+            </svg>
+            เพิ่มรายชื่อพนักงานผู้ตัดสินค้า
+          </button>
+        </div>
+      </div>
+
+      {/* ── Remark ── */}
+      <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
+        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+          หมายเหตุ
+        </label>
+        <input
+          type="text"
+          value={remark}
+          onChange={(e) => setRemark(e.target.value)}
+          placeholder="หมายเหตุ (ถ้ามี)"
+          className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-800 outline-none transition focus:border-brand-500 focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+        />
+      </div>
+
+      {/* ── Modals ── */}
+      <AddJobModal
+        isOpen={isJobModalOpen}
+        onClose={() => setIsJobModalOpen(false)}
+        onConfirm={handleAddJob}
+        existingJobOrderIds={localItems.map((i) => i.jobOrderId)}
+      />
+      <AddStaffModal
+        isOpen={isStaffModalOpen}
+        onClose={() => setIsStaffModalOpen(false)}
+        onConfirm={handleAddStaff}
+        existingStaffIds={localStaffs.map((s) => s.staffId)}
+      />
+      <ConfirmDialog
+        isOpen={confirmDialog.isOpen}
+        onClose={() => setConfirmDialog((prev) => ({ ...prev, isOpen: false }))}
+        onConfirm={confirmDialog.onConfirm}
+        title={confirmDialog.title}
+        message={confirmDialog.message}
+        confirmLabel="ลบ"
+        variant="danger"
+      />
+    </div>
+  );
+}
