@@ -35,8 +35,6 @@ const EMPTY_FORM: CreateMachineRequest = {
 };
 
 export default function MachinesContent() {
-  const { toasts, showToast, removeToast } = useToast();
-
   const [machineList, setMachineList] = useState<MachineListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
@@ -129,13 +127,13 @@ export default function MachinesContent() {
         setShowCreateModal(false);
         setNewMachine(EMPTY_FORM);
         fetchMachines();
-        showToast("success", "เพิ่มเครื่องจักรสำเร็จ");
+        toast.success( "เพิ่มเครื่องจักรสำเร็จ");
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: ApiResponse<object> } };
       const msg = axiosErr.response?.data?.message || "เกิดข้อผิดพลาดในการบันทึกข้อมูล";
       setCreateError(msg);
-      showToast("error", msg);
+      toast.error( msg);
     } finally {
       setCreateLoading(false);
     }
@@ -159,13 +157,13 @@ export default function MachinesContent() {
         setShowEditModal(false);
         setEditTarget(null);
         fetchMachines();
-        showToast("success", "แก้ไขข้อมูลเครื่องจักรสำเร็จ");
+        toast.success( "แก้ไขข้อมูลเครื่องจักรสำเร็จ");
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: ApiResponse<object> } };
       const msg = axiosErr.response?.data?.message || "เกิดข้อผิดพลาดในการแก้ไขข้อมูล";
       setEditError(msg);
-      showToast("error", msg);
+      toast.error( msg);
     } finally {
       setEditLoading(false);
     }
@@ -188,13 +186,13 @@ export default function MachinesContent() {
         setShowDeleteModal(false);
         setDeleteTarget(null);
         fetchMachines();
-        showToast("success", "ลบเครื่องจักรสำเร็จ");
+        toast.success( "ลบเครื่องจักรสำเร็จ");
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: ApiResponse<object> } };
       const msg = axiosErr.response?.data?.message || "เกิดข้อผิดพลาดในการลบ";
       setDeleteError(msg);
-      showToast("error", msg);
+      toast.error( msg);
     } finally {
       setDeleteLoading(false);
     }
@@ -576,8 +574,6 @@ export default function MachinesContent() {
         </div>
       </Modal>
 
-      {/* ── Toast Notifications ── */}
-      <ToastContainer toasts={toasts} onRemove={removeToast} />
     </div>
   );
 }

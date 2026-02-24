@@ -33,8 +33,6 @@ const EMPTY_FORM: CreateStaffRequest = {
 };
 
 export default function StaffContent() {
-  const { toasts, showToast, removeToast } = useToast();
-
   const [staffList, setStaffList] = useState<StaffListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
@@ -138,13 +136,13 @@ export default function StaffContent() {
         setShowCreateModal(false);
         setNewStaff(EMPTY_FORM);
         fetchStaff();
-        showToast("success", "เพิ่มพนักงานสำเร็จ");
+        toast.success( "เพิ่มพนักงานสำเร็จ");
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: ApiResponse<object> } };
       const msg = axiosErr.response?.data?.message || "เกิดข้อผิดพลาดในการบันทึกข้อมูล";
       setCreateError(msg);
-      showToast("error", msg);
+      toast.error( msg);
     } finally {
       setCreateLoading(false);
     }
@@ -171,13 +169,13 @@ export default function StaffContent() {
         setShowEditModal(false);
         setEditTarget(null);
         fetchStaff();
-        showToast("success", "แก้ไขข้อมูลพนักงานสำเร็จ");
+        toast.success( "แก้ไขข้อมูลพนักงานสำเร็จ");
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: ApiResponse<object> } };
       const msg = axiosErr.response?.data?.message || "เกิดข้อผิดพลาดในการแก้ไขข้อมูล";
       setEditError(msg);
-      showToast("error", msg);
+      toast.error( msg);
     } finally {
       setEditLoading(false);
     }
@@ -200,13 +198,13 @@ export default function StaffContent() {
         setShowDeleteModal(false);
         setDeleteTarget(null);
         fetchStaff();
-        showToast("success", "ลบพนักงานสำเร็จ");
+        toast.success( "ลบพนักงานสำเร็จ");
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: ApiResponse<object> } };
       const msg = axiosErr.response?.data?.message || "เกิดข้อผิดพลาดในการลบ";
       setDeleteError(msg);
-      showToast("error", msg);
+      toast.error( msg);
     } finally {
       setDeleteLoading(false);
     }
@@ -666,8 +664,6 @@ export default function StaffContent() {
         </div>
       </Modal>
 
-      {/* ── Toast Notifications ── */}
-      <ToastContainer toasts={toasts} onRemove={removeToast} />
     </div>
   );
 }
