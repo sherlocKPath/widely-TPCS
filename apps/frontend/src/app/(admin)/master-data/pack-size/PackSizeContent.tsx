@@ -36,8 +36,7 @@ import type {
   CreatePackSizeRequest,
   UpdatePackSizeRequest,
 } from "@/types/packSize";
-import { useToast } from "@/hooks/useToast";
-import { ToastContainer } from "@/components/ui/toast/ToastContainer";
+import { toast } from "sonner";
 
 const ITEMS_PER_PAGE = 8;
 
@@ -49,8 +48,6 @@ const EMPTY_FORM: CreatePackSizeRequest = {
 };
 
 export default function PackSizeContent() {
-  const { toasts, showToast, removeToast } = useToast();
-
   const [packSizeList, setPackSizeList] = useState<PackSizeListItem[]>([]);
   const [products, setProducts] = useState<ProductOption[]>([]);
   const [loading, setLoading] = useState(true);
@@ -169,13 +166,13 @@ export default function PackSizeContent() {
         setShowCreateModal(false);
         setNewPackSize(EMPTY_FORM);
         fetchPackSizes();
-        showToast("success", "เพิ่ม Pack Size สำเร็จ");
+        toast.success( "เพิ่ม Pack Size สำเร็จ");
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: ApiResponse<object> } };
       const msg = axiosErr.response?.data?.message || "เกิดข้อผิดพลาดในการบันทึกข้อมูล";
       setCreateError(msg);
-      showToast("error", msg);
+      toast.error( msg);
     } finally {
       setCreateLoading(false);
     }
@@ -203,13 +200,13 @@ export default function PackSizeContent() {
         setShowEditModal(false);
         setEditTarget(null);
         fetchPackSizes();
-        showToast("success", "แก้ไขข้อมูล Pack Size สำเร็จ");
+        toast.success( "แก้ไขข้อมูล Pack Size สำเร็จ");
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: ApiResponse<object> } };
       const msg = axiosErr.response?.data?.message || "เกิดข้อผิดพลาดในการแก้ไขข้อมูล";
       setEditError(msg);
-      showToast("error", msg);
+      toast.error( msg);
     } finally {
       setEditLoading(false);
     }
@@ -232,13 +229,13 @@ export default function PackSizeContent() {
         setShowDeleteModal(false);
         setDeleteTarget(null);
         fetchPackSizes();
-        showToast("success", "ลบ Pack Size สำเร็จ");
+        toast.success( "ลบ Pack Size สำเร็จ");
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: ApiResponse<object> } };
       const msg = axiosErr.response?.data?.message || "เกิดข้อผิดพลาดในการลบ";
       setDeleteError(msg);
-      showToast("error", msg);
+      toast.error( msg);
     } finally {
       setDeleteLoading(false);
     }
@@ -772,8 +769,6 @@ export default function PackSizeContent() {
         </div>
       </Modal>
 
-      {/* ── Toast Notifications ── */}
-      <ToastContainer toasts={toasts} onRemove={removeToast} />
     </div>
   );
 }
