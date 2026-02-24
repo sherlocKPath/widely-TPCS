@@ -21,8 +21,7 @@ import type {
   CreateMachineRequest,
   UpdateMachineRequest,
 } from "@/types/machine";
-import { useToast } from "@/hooks/useToast";
-import { ToastContainer } from "@/components/ui/toast/ToastContainer";
+import { toast } from "sonner";
 
 const ITEMS_PER_PAGE = 8;
 

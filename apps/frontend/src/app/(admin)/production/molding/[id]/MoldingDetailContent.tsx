@@ -25,7 +25,10 @@ import type {
   ProductionRecordItem,
   ProductionRollHeightItem,
 } from "@/types/molding";
-import EditCardModal from "./components/EditCardModal";
+import EditCardModal, {
+  type UpdateProductionDetailsData,
+  type UpdateQualityStandardsData,
+} from "./components/EditCardModal";
 import AddRollModal from "./components/AddRollModal";
 import HeightRecord from "./components/HeightRecord";
 import IssuesRecord from "./components/IssuesRecord";
@@ -64,6 +67,9 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [activeModal, setActiveModal] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [editingRoll, setEditingRoll] = useState<ProductionRecordItem | null>(null);
+  const [pendingChanges, setPendingChanges] = useState<Partial<ProductionOrderDetail>>({});
+  const [isSaving, setIsSaving] = useState(false);
 
   const isCreateMode = detail?.mode === "create";
 
@@ -138,12 +144,57 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
     };
   }, [detail?.rollHeights]);
 
-  // Size display
+  // Merged display view (API data + pending unsaved changes)
+  const displayDetail = useMemo(
+    () => (detail ? { ...detail, ...pendingChanges } : null),
+    [detail, pendingChanges]
+  );
+
+  // Size display — uses displayDetail to reflect pending changes immediately
   const sizeDisplay = useMemo(() => {
-    if (!detail) return "-";
-    const parts = [detail.width, detail.length, detail.height].filter((v) => v != null);
+    if (!displayDetail) return "-";
+    const parts = [displayDetail.width, displayDetail.length, displayDetail.height].filter((v) => v != null);
     return parts.length > 0 ? parts.join(" x ") + " mm" : "-";
-  }, [detail]);
+  }, [displayDetail]);
+
+  const handleSaveProductionDetails = (data: UpdateProductionDetailsData) => {
+    setPendingChanges((prev) => ({ ...prev, ...data }));
+    setActiveModal(null);
+  };
+
+  const handleSaveQualityStandards = (data: UpdateQualityStandardsData) => {
+    setPendingChanges((prev) => ({ ...prev, ...data }));
+    setActiveModal(null);
+  };
+
+  const handleSaveAndExit = async () => {
+    if (!detail?.id || detail.id === "00000000-0000-0000-0000-000000000000" || Object.keys(pendingChanges).length === 0) {
+      handleBack();
+      return;
+    }
+    try {
+      setIsSaving(true);
+      const merged = { ...detail, ...pendingChanges };
+      await productionService.updateProductionDetails(detail.id, {
+        productionDate: merged.productionDate,
+        machineCode: merged.machineCode,
+        shift: merged.shift ?? null,
+        startTime: (merged.startTime ?? "").slice(0, 5),
+        endTime: (merged.endTime ?? "").slice(0, 5),
+        filmCode: merged.filmCode ?? null,
+        width: merged.width ?? null,
+        length: merged.length ?? null,
+        height: merged.height ?? null,
+        thickness: merged.thickness ?? null,
+        color: merged.color ?? null,
+      });
+      handleBack();
+    } catch {
+      // stay on page on error
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -206,10 +257,11 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
             <ChevronLeft size={16} /> <span>Back To List</span>
           </button>
           <button
-            onClick={handleBack}
-            className={`${btn.base} ${btn.primary} ${btn.sm} uppercase`}
+            onClick={handleSaveAndExit}
+            disabled={isSaving}
+            className={`${btn.base} ${btn.primary} ${btn.sm} uppercase disabled:opacity-60`}
           >
-            <Save size={16} /> <span>Save & Exit</span>
+            <Save size={16} /> <span>{isSaving ? "กำลังบันทึก..." : "Save & Exit"}</span>
           </button>
         </div>
       </div>
@@ -222,21 +274,21 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
             icon={<ClipboardList size={18} className="text-blue-600" />}
             onEdit={() => setActiveModal("production details")}
           >
-            <DetailRow label="วันที่ผลิต" value={detail?.productionDate ?? "-"} />
-            <DetailRow label="รหัสสินค้า" value={detail?.productCode ?? "-"} isStrong />
-            <DetailRow label="ชื่อสินค้า" value={detail?.productName ?? "-"} />
-            <DetailRow label="Job No." value={detail?.jobNo ?? "-"} isStrong />
-            <DetailRow label="จำนวนสั่งผลิต" value={detail?.orderQty ? `${detail.orderQty.toLocaleString()} ชิ้น` : "-"} isStrong />
+            <DetailRow label="วันที่ผลิต" value={displayDetail?.productionDate ?? "-"} />
+            <DetailRow label="รหัสสินค้า" value={displayDetail?.productCode ?? "-"} isStrong />
+            <DetailRow label="ชื่อสินค้า" value={displayDetail?.productName ?? "-"} />
+            <DetailRow label="Job No." value={displayDetail?.jobNo ?? "-"} isStrong />
+            <DetailRow label="จำนวนสั่งผลิต" value={displayDetail?.orderQty ? `${displayDetail.orderQty.toLocaleString()} ชิ้น` : "-"} isStrong />
             {!isCreateMode && (
               <>
                 <DetailRow
                   label="รหัสเครื่องจักร"
-                  value={`${detail?.machineCode ?? "-"} (${detail?.machineName ?? ""})`}
+                  value={`${displayDetail?.machineCode ?? "-"} (${displayDetail?.machineName ?? ""})`}
                   color="text-indigo-600"
                   isStrong
                 />
-                <DetailRow label="กะผลิต" value={detail?.shift ? `กะ ${detail.shift}` : "-"} />
-                <DetailRow label="เวลา" value={`${detail?.startTime ?? ""} - ${detail?.endTime ?? ""} น.`} />
+                <DetailRow label="กะผลิต" value={displayDetail?.shift ? `กะ ${displayDetail.shift}` : "-"} />
+                <DetailRow label="เวลา" value={`${displayDetail?.startTime ?? ""} - ${displayDetail?.endTime ?? ""} น.`} />
               </>
             )}
           </InfoCard>
@@ -257,11 +309,11 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                 <DetailRow label="ขนาด (กxยxส)" value={sizeDisplay} />
                 <DetailRow
                   label="ความหนา"
-                  value={detail?.thickness != null ? `${detail.thickness} micron` : "-"}
+                  value={displayDetail?.thickness != null ? `${displayDetail.thickness} micron` : "-"}
                   isStrong
                 />
-                <DetailRow label="สีสินค้า" value={detail?.color ?? "-"} />
-                <DetailRow label="รหัสฟิล์ม" value={detail?.filmCode ?? "-"} />
+                <DetailRow label="สีสินค้า" value={displayDetail?.color ?? "-"} />
+                <DetailRow label="รหัสฟิล์ม" value={displayDetail?.filmCode ?? "-"} />
               </>
             )}
           </InfoCard>
@@ -331,7 +383,8 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
             </div>
             <button
               onClick={() => setShowAddModal(true)}
-              className={`${btn.base} ${btn.primary} ${btn.md}`}
+              disabled={isCreateMode}
+              className={`${btn.base} ${btn.primary} ${btn.md} disabled:opacity-40 disabled:cursor-not-allowed`}
             >
               <Plus size={18} /> <span>เพิ่มข้อมูลม้วนใหม่</span>
             </button>
@@ -421,7 +474,10 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                                           <Maximize2 size={16} />
                                         )}
                                       </button>
-                                      <button className={`${btn.base} ${btn.icon} ${btn.iconPrimary}`}>
+                                      <button
+                                        onClick={() => setEditingRoll(rec)}
+                                        className={`${btn.base} ${btn.icon} ${btn.iconPrimary}`}
+                                      >
                                         <Edit2 size={14} />
                                       </button>
                                     </div>
@@ -556,15 +612,29 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
       {activeModal && (
         <EditCardModal
           activeModal={activeModal}
-          detail={detail}
+          displayDetail={displayDetail}
           sizeDisplay={sizeDisplay}
           onClose={() => setActiveModal(null)}
+          onSaveProductionDetails={handleSaveProductionDetails}
+          onSaveQualityStandards={handleSaveQualityStandards}
         />
       )}
       {showAddModal && (
         <AddRollModal
+          productionOrderId={detail?.id || ""}
           rollNumber={(detail?.records.length ?? 0) + 1}
           onClose={() => setShowAddModal(false)}
+          onSaved={loadDetail}
+        />
+      )}
+      {editingRoll && (
+        <AddRollModal
+          productionOrderId={detail?.id || ""}
+          rollNumber={editingRoll.seq ?? 0}
+          recordId={editingRoll.id}
+          initialData={editingRoll}
+          onClose={() => setEditingRoll(null)}
+          onSaved={loadDetail}
         />
       )}
     </div>

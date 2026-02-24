@@ -1,155 +1,353 @@
 "use client";
 
-import React, { useState } from "react";
-import { Plus, Save } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { Edit2, Plus, Save } from "lucide-react";
+import { toast } from "sonner";
 import { Modal } from "@/components/ui/modal";
 import ModalInput from "./ModalInput";
 import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm";
+import { productionService } from "@/services/productionService";
+import type { ProductionRecordItem } from "@/types/molding";
 
 interface AddRollModalProps {
+  productionOrderId: string;
   rollNumber: number;
   onClose: () => void;
+  onSaved: () => void;
+  initialData?: ProductionRecordItem | null;
+  recordId?: string | null;
 }
 
-const QC_ISSUES = [
-  "กล่องไม่มีรู",
-  "กล่องร่องพับไม่ได้",
-  "กรอบ",
-  "นิ่ม",
-  "หน้ากว้างไม่เท่า",
-  "เป็นรอยยับ",
-  "ม้วนโฟมติด",
-  "สีมีปัญหา",
-  "ฟิล์มเคลือบไม่ติด",
-  "ฟิล์มมีรอยยับ",
-  "ฟิล์มเคลือบไม่ตรง",
-  "การปิดฝาได้",
-  "พบสิ่งแปลกปลอม",
+const QC_ISSUES: { label: string; key: keyof QcFlags }[] = [
+  { label: "กล่องไม่มีรู", key: "isBoxNoHole" },
+  { label: "กล่องร่องพับไม่ได้", key: "isBoxNotFoldable" },
+  { label: "กรอบ", key: "isBrittle" },
+  { label: "นิ่ม", key: "isSoft" },
+  { label: "หน้ากว้างไม่เท่า", key: "isUnevenWidth" },
+  { label: "เป็นรอยยับ", key: "isWrinkled" },
+  { label: "ม้วนโฟมติด", key: "isFoamStuck" },
+  { label: "สีมีปัญหา", key: "isColorDefect" },
+  { label: "ฟิล์มเคลือบไม่ติด", key: "isFilmNotAdhered" },
+  { label: "ฟิล์มมีรอยยับ", key: "isFilmWrinkled" },
+  { label: "ฟิล์มเคลือบไม่ตรง", key: "isFilmMisaligned" },
+  { label: "การปิดฝาได้", key: "isLidClosable" },
+  { label: "พบสิ่งแปลกปลอม", key: "isForeignObject" },
 ];
 
-export default function AddRollModal({ rollNumber, onClose }: AddRollModalProps) {
-  const [formData, setFormData] = useState({ yieldA: 0, yieldB: 0 });
+interface QcFlags {
+  isBoxNoHole: boolean;
+  isBoxNotFoldable: boolean;
+  isBrittle: boolean;
+  isSoft: boolean;
+  isUnevenWidth: boolean;
+  isWrinkled: boolean;
+  isFoamStuck: boolean;
+  isColorDefect: boolean;
+  isFilmNotAdhered: boolean;
+  isFilmWrinkled: boolean;
+  isFilmMisaligned: boolean;
+  isLidClosable: boolean;
+  isForeignObject: boolean;
+}
+
+const EMPTY_QC_FLAGS: QcFlags = {
+  isBoxNoHole: false,
+  isBoxNotFoldable: false,
+  isBrittle: false,
+  isSoft: false,
+  isUnevenWidth: false,
+  isWrinkled: false,
+  isFoamStuck: false,
+  isColorDefect: false,
+  isFilmNotAdhered: false,
+  isFilmWrinkled: false,
+  isFilmMisaligned: false,
+  isLidClosable: false,
+  isForeignObject: false,
+};
+
+export default function AddRollModal({
+  productionOrderId,
+  rollNumber,
+  onClose,
+  onSaved,
+  initialData,
+  recordId,
+}: AddRollModalProps) {
+  const isEditMode = !!recordId;
+
+  const [lotNo, setLotNo] = useState("");
+  const [seq, setSeq] = useState("");
+  const [productionDate, setProductionDate] = useState("");
+  const [shift, setShift] = useState("");
+  const [weight, setWeight] = useState("");
+  const [thicknessBeforeVac, setThicknessBeforeVac] = useState("");
+  const [thicknessAfterVac, setThicknessAfterVac] = useState("");
+  const [qtyA, setQtyA] = useState("");
+  const [qtyB, setQtyB] = useState("");
+  const [qtyDefect, setQtyDefect] = useState("");
+  const [defectRemark, setDefectRemark] = useState("");
+  const [qcFlags, setQcFlags] = useState<QcFlags>(EMPTY_QC_FLAGS);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Pre-fill form in edit mode
+  useEffect(() => {
+    if (initialData) {
+      setLotNo(initialData.lotNo ?? "");
+      setSeq(initialData.seq?.toString() ?? "");
+      setProductionDate(initialData.productionDate ?? "");
+      setShift(initialData.shift ?? "");
+      setWeight(initialData.weight?.toString() ?? "");
+      setThicknessBeforeVac(initialData.thicknessBeforeVac?.toString() ?? "");
+      setThicknessAfterVac(initialData.thicknessAfterVac?.toString() ?? "");
+      setQtyA(initialData.qtyA?.toString() ?? "");
+      setQtyB(initialData.qtyB?.toString() ?? "");
+      setQtyDefect(initialData.qtyDefect?.toString() ?? "");
+      setDefectRemark(initialData.defectRemark ?? "");
+      setQcFlags({
+        isBoxNoHole: initialData.isBoxNoHole ?? false,
+        isBoxNotFoldable: initialData.isBoxNotFoldable ?? false,
+        isBrittle: initialData.isBrittle ?? false,
+        isSoft: initialData.isSoft ?? false,
+        isUnevenWidth: initialData.isUnevenWidth ?? false,
+        isWrinkled: initialData.isWrinkled ?? false,
+        isFoamStuck: initialData.isFoamStuck ?? false,
+        isColorDefect: initialData.isColorDefect ?? false,
+        isFilmNotAdhered: initialData.isFilmNotAdhered ?? false,
+        isFilmWrinkled: initialData.isFilmWrinkled ?? false,
+        isFilmMisaligned: initialData.isFilmMisaligned ?? false,
+        isLidClosable: initialData.isLidClosable ?? false,
+        isForeignObject: initialData.isForeignObject ?? false,
+      });
+    }
+  }, [initialData]);
+
+  const handleSave = async () => {
+    setIsSaving(true);
+    try {
+      const payload = {
+        lotNo: lotNo || null,
+        seq: seq !== "" ? Number(seq) : null,
+        productionDate: productionDate || null,
+        shift: shift || null,
+        weight: weight !== "" ? Number(weight) : null,
+        thicknessBeforeVac: thicknessBeforeVac !== "" ? Number(thicknessBeforeVac) : null,
+        thicknessAfterVac: thicknessAfterVac !== "" ? Number(thicknessAfterVac) : null,
+        qtyA: qtyA !== "" ? Number(qtyA) : null,
+        qtyB: qtyB !== "" ? Number(qtyB) : null,
+        qtyDefect: qtyDefect !== "" ? Number(qtyDefect) : null,
+        defectRemark: defectRemark || null,
+        ...qcFlags,
+      };
+
+      let res;
+      if (isEditMode && recordId) {
+        res = await productionService.updateProductionRecord(recordId, payload);
+      } else {
+        res = await productionService.createProductionRecord(productionOrderId, payload);
+      }
+
+      if (res.data.success) {
+        toast.success(isEditMode ? "แก้ไขข้อมูลม้วนเรียบร้อยแล้ว" : "บันทึกข้อมูลม้วนเรียบร้อยแล้ว");
+        onSaved();
+        onClose();
+      } else {
+        toast.error(res.data.message || "เกิดข้อผิดพลาด");
+      }
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      toast.error(axiosErr?.response?.data?.message || "ระบบขัดข้อง");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const totalQty = (Number(qtyA) || 0) + (Number(qtyB) || 0);
 
   return (
     <Modal isOpen={true} onClose={onClose} showCloseButton={false} className="max-w-4xl border-none !p-0">
-        {/* Header */}
-        <div className="flex items-center justify-between bg-brand-500 p-6 text-white rounded-t-[20px]">
-          <div className="flex items-center space-x-3">
+      {/* Header */}
+      <div className="flex items-center justify-between bg-brand-500 p-6 text-white rounded-t-[20px]">
+        <div className="flex items-center space-x-3">
+          {isEditMode ? (
+            <Edit2 className="rounded-lg bg-white/20 p-1.5" />
+          ) : (
             <Plus className="rounded-lg bg-white/20 p-1.5" />
-            <h3 className="font-black uppercase tracking-tight">
-              บันทึกข้อมูลม้วนที่ {rollNumber}
-            </h3>
+          )}
+          <h3 className="font-black uppercase tracking-tight">
+            {isEditMode ? `แก้ไขข้อมูลม้วนที่ ${rollNumber}` : `บันทึกข้อมูลม้วนที่ ${rollNumber}`}
+          </h3>
+        </div>
+      </div>
+
+      {/* Body */}
+      <div className="grid max-h-[75vh] grid-cols-1 gap-8 overflow-y-auto p-10 md:grid-cols-3">
+        {/* Column 1: วัตถุดิบและสเปค */}
+        <div className="space-y-5">
+          <h4 className="border-b pb-2 text-sm font-black uppercase text-blue-700">
+            วัตถุดิบและสเปค
+          </h4>
+          <ModalInput
+            label="Lot No."
+            value={lotNo}
+            onChange={(e) => setLotNo(e.target.value)}
+          />
+          <ModalInput
+            label="SEQ (ลำดับ)"
+            type="number"
+            value={seq}
+            onChange={(e) => setSeq(e.target.value)}
+          />
+          <ModalInput
+            label="วันที่ผลิต"
+            type="date"
+            value={productionDate}
+            onChange={(e) => setProductionDate(e.target.value)}
+          />
+          <div className={form.field}>
+            <label className={form.label}>กะผลิต</label>
+            <select
+              className={form.select}
+              value={shift}
+              onChange={(e) => setShift(e.target.value)}
+            >
+              <option value="">-- เลือกกะ --</option>
+              <option value="A">กะ A</option>
+              <option value="B">กะ B</option>
+              <option value="C">กะ C</option>
+            </select>
+          </div>
+          <ModalInput
+            label="น้ำหนักม้วน (KG)"
+            type="number"
+            value={weight}
+            onChange={(e) => setWeight(e.target.value)}
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <ModalInput
+              label="ความหนาก่อน VAC"
+              type="number"
+              value={thicknessBeforeVac}
+              onChange={(e) => setThicknessBeforeVac(e.target.value)}
+            />
+            <ModalInput
+              label="ความหนาหลัง VAC"
+              type="number"
+              value={thicknessAfterVac}
+              onChange={(e) => setThicknessAfterVac(e.target.value)}
+            />
           </div>
         </div>
 
-        {/* Body */}
-        <div className="grid max-h-[75vh] grid-cols-1 gap-8 overflow-y-auto p-10 md:grid-cols-3">
-          {/* Column 1: วัตถุดิบและสเปค */}
-          <div className="space-y-5">
-            <h4 className="border-b pb-2 text-sm font-black uppercase text-blue-700">
-              วัตถุดิบและสเปค
-            </h4>
-            <ModalInput label="Lot No." defaultValue="" />
-            <ModalInput label="SEQ (ลำดับ)" type="number" defaultValue="" />
-            <ModalInput label="วันที่ผลิต" type="date" defaultValue="" />
-            <ModalInput label="น้ำหนักม้วน (KG)" type="number" defaultValue="" />
-            <div className="grid grid-cols-2 gap-3">
-              <ModalInput label="ความหนาก่อน VAC" type="number" defaultValue="" />
-              <ModalInput label="ความหนาหลัง VAC" type="number" defaultValue="" />
-            </div>
-          </div>
-
-          {/* Column 2: ปัญหาที่พบ (QC) */}
-          <div className="space-y-4">
-            <h4 className="border-b pb-2 text-sm font-black uppercase text-red-600">
-              ปัญหาที่พบ (QC)
-            </h4>
-            <div className="grid grid-cols-1 gap-2">
-              {QC_ISSUES.map((issue) => (
-                <label
-                  key={issue}
-                  className="flex cursor-pointer items-center space-x-3 rounded-xl border border-transparent bg-slate-50 p-2.5 transition-all hover:border-red-200"
-                >
-                  <input
-                    type="checkbox"
-                    className="h-4 w-4 rounded border-slate-300 text-red-600 focus:ring-red-500"
-                  />
-                  <span className="text-[11px] font-bold uppercase tracking-tighter text-slate-600">
-                    {issue}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          {/* Column 3: สรุปยอดม้วน */}
-          <div className="h-fit space-y-6 rounded-[2rem] border border-slate-200 bg-slate-50 p-6 shadow-inner">
-            <h4 className="border-b border-slate-200 pb-3 text-center text-xs font-black uppercase tracking-widest text-slate-800">
-              สรุปผลผลิตม้วนนี้
-            </h4>
-
-            <div className="space-y-4">
-              <div className={form.field}>
-                <label className={form.label}>ผลผลิต A</label>
+        {/* Column 2: ปัญหาที่พบ (QC) */}
+        <div className="space-y-4">
+          <h4 className="border-b pb-2 text-sm font-black uppercase text-red-600">
+            ปัญหาที่พบ (QC)
+          </h4>
+          <div className="grid grid-cols-1 gap-2">
+            {QC_ISSUES.map(({ label, key }) => (
+              <label
+                key={key}
+                className={`flex cursor-pointer items-center space-x-3 rounded-xl border p-2.5 transition-all ${
+                  qcFlags[key]
+                    ? "border-red-300 bg-red-50"
+                    : "border-transparent bg-slate-50 hover:border-red-200"
+                }`}
+              >
                 <input
-                  type="number"
-                  className={form.input}
-                  value={formData.yieldA}
+                  type="checkbox"
+                  className="h-4 w-4 rounded border-slate-300 text-red-600 focus:ring-red-500"
+                  checked={qcFlags[key]}
                   onChange={(e) =>
-                    setFormData({ ...formData, yieldA: Number(e.target.value) })
+                    setQcFlags((prev) => ({ ...prev, [key]: e.target.checked }))
                   }
                 />
-              </div>
-              <div className={form.field}>
-                <label className={form.label}>ผลผลิต B</label>
-                <input
-                  type="number"
-                  className={form.input}
-                  value={formData.yieldB}
-                  onChange={(e) =>
-                    setFormData({ ...formData, yieldB: Number(e.target.value) })
-                  }
-                />
-              </div>
-              <ModalInput label="เสีย (SCRAP)" type="number" defaultValue="" />
-            </div>
-
-            {/* ผลรวมอัตโนมัติ */}
-            <div className="border-t border-slate-200 pt-6">
-              <label className="ml-1 text-[10px] font-black uppercase tracking-[0.15em] text-indigo-500">
-                ผลผลิตรวม TOTAL (A+B)
+                <span className="text-[11px] font-bold uppercase tracking-tighter text-slate-600">
+                  {label}
+                </span>
               </label>
-              <div className="group relative mt-2">
-                <input
-                  readOnly
-                  type="text"
-                  className="w-full cursor-default rounded-3xl border-none bg-indigo-600 p-5 text-center text-2xl font-black text-white shadow-lg shadow-indigo-100 outline-none"
-                  value={(
-                    Number(formData.yieldA || 0) +
-                    Number(formData.yieldB || 0)
-                  ).toLocaleString()}
-                />
-              </div>
-              <p className="mt-3 text-center text-[9px] font-bold uppercase italic tracking-tighter text-slate-400">
-                * ระบบจะคำนวณยอดรวมชิ้นงานให้อัตโนมัติ
-              </p>
-            </div>
+            ))}
           </div>
+          <ModalInput
+            label="หมายเหตุปัญหา"
+            value={defectRemark}
+            onChange={(e) => setDefectRemark(e.target.value)}
+          />
         </div>
 
-        {/* Footer */}
-        <div className="flex justify-end space-x-4 border-t border-slate-200 bg-slate-50 p-6 rounded-b-[20px]">
-          <button
-            onClick={onClose}
-            className={`${btn.base} ${btn.ghost} ${btn.md} uppercase tracking-widest`}
-          >
-            ยกเลิก
-          </button>
-          <button className={`${btn.base} ${btn.primary} ${btn.md} px-10`}>
-            <Save size={18} /> <span>ยืนยันบันทึกข้อมูล</span>
-          </button>
+        {/* Column 3: สรุปยอดม้วน */}
+        <div className="h-fit space-y-6 rounded-[2rem] border border-slate-200 bg-slate-50 p-6 shadow-inner">
+          <h4 className="border-b border-slate-200 pb-3 text-center text-xs font-black uppercase tracking-widest text-slate-800">
+            สรุปผลผลิตม้วนนี้
+          </h4>
+
+          <div className="space-y-4">
+            <div className={form.field}>
+              <label className={form.label}>ผลผลิต A</label>
+              <input
+                type="number"
+                className={form.input}
+                value={qtyA}
+                onChange={(e) => setQtyA(e.target.value)}
+              />
+            </div>
+            <div className={form.field}>
+              <label className={form.label}>ผลผลิต B</label>
+              <input
+                type="number"
+                className={form.input}
+                value={qtyB}
+                onChange={(e) => setQtyB(e.target.value)}
+              />
+            </div>
+            <div className={form.field}>
+              <label className={form.label}>เสีย (QtyDefect)</label>
+              <input
+                type="number"
+                className={form.input}
+                value={qtyDefect}
+                onChange={(e) => setQtyDefect(e.target.value)}
+              />
+            </div>
+          </div>
+
+          {/* ผลรวมอัตโนมัติ */}
+          <div className="border-t border-slate-200 pt-6">
+            <label className="ml-1 text-[10px] font-black uppercase tracking-[0.15em] text-indigo-500">
+              ผลผลิตรวม TOTAL (A+B)
+            </label>
+            <div className="group relative mt-2">
+              <input
+                readOnly
+                type="text"
+                className="w-full cursor-default rounded-3xl border-none bg-indigo-600 p-5 text-center text-2xl font-black text-white shadow-lg shadow-indigo-100 outline-none"
+                value={totalQty.toLocaleString()}
+              />
+            </div>
+            <p className="mt-3 text-center text-[9px] font-bold uppercase italic tracking-tighter text-slate-400">
+              * ระบบจะคำนวณยอดรวมชิ้นงานให้อัตโนมัติ
+            </p>
+          </div>
         </div>
+      </div>
+
+      {/* Footer */}
+      <div className="flex justify-end space-x-4 border-t border-slate-200 bg-slate-50 p-6 rounded-b-[20px]">
+        <button
+          onClick={onClose}
+          className={`${btn.base} ${btn.ghost} ${btn.md} uppercase tracking-widest`}
+        >
+          ยกเลิก
+        </button>
+        <button
+          onClick={handleSave}
+          disabled={isSaving}
+          className={`${btn.base} ${btn.primary} ${btn.md} px-10 disabled:opacity-60`}
+        >
+          <Save size={18} /> <span>{isSaving ? "กำลังบันทึก..." : "ยืนยันบันทึกข้อมูล"}</span>
+        </button>
+      </div>
     </Modal>
   );
 }

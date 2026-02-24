@@ -23,8 +23,7 @@ import type {
   UpdateStaffRequest,
 } from "@/types/staff";
 import { RotateCcw, Search } from "lucide-react";
-import { useToast } from "@/hooks/useToast";
-import { ToastContainer } from "@/components/ui/toast/ToastContainer";
+import { toast } from "sonner";
 
 const ITEMS_PER_PAGE = 8;
 
