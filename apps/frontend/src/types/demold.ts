@@ -100,7 +100,7 @@ export interface SaveDemoldStaffRequest {
 
 export interface SaveDemoldPerformanceRequest {
   id?: string;
-  demoldItemId: string;
+  itemIndex: number;    // Index ของ item ใน items[] array
   qtyA?: number;
   qtyB?: number;
 }

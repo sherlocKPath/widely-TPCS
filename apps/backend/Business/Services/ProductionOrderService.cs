@@ -263,4 +263,159 @@ public class ProductionOrderService : IProductionOrderService
             RollHeights    = [],
         };
     }
+
+    public async Task<bool> SaveRollHeightsAsync(SaveProductionRollHeightRequest request)
+    {
+        var order = await _unitOfWork.Repository<ProductionOrder>().Query()
+            .Include(p => p.ProductionRollHeights)
+            .FirstOrDefaultAsync(p => p.Id == request.ProductionOrderId);
+
+        if (order == null) return false;
+
+        // Clear existing heights
+        foreach (var height in order.ProductionRollHeights.ToList())
+        {
+            _unitOfWork.Repository<ProductionRollHeight>().Delete(height);
+        }
+
+        // Add new ones
+        var newHeights = request.Heights.Select(h => new ProductionRollHeight
+        {
+            Id = Guid.NewGuid(),
+            ProductionOrderId = order.Id,
+            IndexNo = h.IndexNo,
+            Height = h.Height
+        }).ToList();
+
+        foreach (var newHeight in newHeights)
+        {
+            await _unitOfWork.Repository<ProductionRollHeight>().AddAsync(newHeight);
+        }
+        await _unitOfWork.SaveChangesAsync();
+
+        return true;
+    }
+
+    public async Task<bool> SaveRemarkAsync(SaveProductionRemarkRequest request)
+    {
+        var order = await _unitOfWork.Repository<ProductionOrder>().Query()
+            .FirstOrDefaultAsync(p => p.Id == request.ProductionOrderId);
+
+        if (order == null) return false;
+
+        order.Remark = request.Remark;
+
+        _unitOfWork.Repository<ProductionOrder>().Update(order);
+        await _unitOfWork.SaveChangesAsync();
+
+        return true;
+    }
+
+    public async Task<bool> UpdateDetailsAsync(Guid id, UpdateProductionDetailsRequest request)
+    {
+        var order = await _unitOfWork.Repository<ProductionOrder>().Query()
+            .FirstOrDefaultAsync(p => p.Id == id);
+
+        if (order == null) return false;
+
+        order.ProductionDate = request.ProductionDate;
+        order.MachineCode = request.MachineCode;
+        order.Shift = request.Shift;
+        order.StartTime = request.StartTime;
+        order.EndTime = request.EndTime;
+        order.FilmCode = request.FilmCode;
+        order.Width = request.Width;
+        order.Length = request.Length;
+        order.Height = request.Height;
+        order.Thickness = request.Thickness;
+        order.Color = request.Color;
+
+        _unitOfWork.Repository<ProductionOrder>().Update(order);
+        await _unitOfWork.SaveChangesAsync();
+
+        return true;
+    }
+
+    public async Task<bool> CreateProductionRecordAsync(Guid productionOrderId, SaveProductionRecordRequest request)
+    {
+        var order = await _unitOfWork.Repository<ProductionOrder>().Query()
+            .FirstOrDefaultAsync(p => p.Id == productionOrderId);
+
+        if (order == null) return false;
+
+        var record = new ProductionRecord
+        {
+            Id = Guid.NewGuid(),
+            ProductionOrderId = productionOrderId,
+            LotNo = request.LotNo,
+            Seq = request.Seq,
+            ProductionDate = request.ProductionDate,
+            Shift = request.Shift,
+            Weight = request.Weight,
+            ThicknessBeforeVac = request.ThicknessBeforeVac,
+            ThicknessAfterVac = request.ThicknessAfterVac,
+            QtyA = request.QtyA,
+            QtyB = request.QtyB,
+            QtyDefect = request.QtyDefect,
+            IsBoxNoHole = request.IsBoxNoHole,
+            IsBoxNotFoldable = request.IsBoxNotFoldable,
+            IsBrittle = request.IsBrittle,
+            IsSoft = request.IsSoft,
+            IsUnevenWidth = request.IsUnevenWidth,
+            IsWrinkled = request.IsWrinkled,
+            IsFoamStuck = request.IsFoamStuck,
+            IsColorDefect = request.IsColorDefect,
+            IsFilmNotAdhered = request.IsFilmNotAdhered,
+            IsFilmWrinkled = request.IsFilmWrinkled,
+            IsFilmMisaligned = request.IsFilmMisaligned,
+            IsLidClosable = request.IsLidClosable,
+            IsForeignObject = request.IsForeignObject,
+            DefectRemark = request.DefectRemark,
+            CreatedAt = DateTime.UtcNow,
+        };
+
+        await _unitOfWork.Repository<ProductionRecord>().AddAsync(record);
+        await _unitOfWork.SaveChangesAsync();
+
+        return true;
+    }
+
+    public async Task<bool> UpdateProductionRecordAsync(Guid recordId, SaveProductionRecordRequest request)
+    {
+        var record = await _unitOfWork.Repository<ProductionRecord>().Query()
+            .FirstOrDefaultAsync(r => r.Id == recordId);
+
+        if (record == null) return false;
+
+        record.LotNo = request.LotNo;
+        record.Seq = request.Seq;
+        record.ProductionDate = request.ProductionDate;
+        record.Shift = request.Shift;
+        record.Weight = request.Weight;
+        record.ThicknessBeforeVac = request.ThicknessBeforeVac;
+        record.ThicknessAfterVac = request.ThicknessAfterVac;
+        record.QtyA = request.QtyA;
+        record.QtyB = request.QtyB;
+        record.QtyDefect = request.QtyDefect;
+        record.IsBoxNoHole = request.IsBoxNoHole;
+        record.IsBoxNotFoldable = request.IsBoxNotFoldable;
+        record.IsBrittle = request.IsBrittle;
+        record.IsSoft = request.IsSoft;
+        record.IsUnevenWidth = request.IsUnevenWidth;
+        record.IsWrinkled = request.IsWrinkled;
+        record.IsFoamStuck = request.IsFoamStuck;
+        record.IsColorDefect = request.IsColorDefect;
+        record.IsFilmNotAdhered = request.IsFilmNotAdhered;
+        record.IsFilmWrinkled = request.IsFilmWrinkled;
+        record.IsFilmMisaligned = request.IsFilmMisaligned;
+        record.IsLidClosable = request.IsLidClosable;
+        record.IsForeignObject = request.IsForeignObject;
+        record.DefectRemark = request.DefectRemark;
+        record.UpdatedAt = DateTime.UtcNow;
+
+        _unitOfWork.Repository<ProductionRecord>().Update(record);
+        await _unitOfWork.SaveChangesAsync();
+
+        return true;
+    }
 }

@@ -8,4 +8,9 @@ public interface IProductionOrderService
     Task<PaginatedResult<ProductionOrderListDto>> GetListAsync(ProductionOrderFilterRequest filter);
     Task<ProductionOrderDetailDto?> GetByIdAsync(Guid id);
     Task<ProductionOrderDetailDto?> GetByJobOrderIdAsync(Guid jobOrderId);
+    Task<bool> SaveRollHeightsAsync(SaveProductionRollHeightRequest request);
+    Task<bool> SaveRemarkAsync(SaveProductionRemarkRequest request);
+    Task<bool> UpdateDetailsAsync(Guid id, UpdateProductionDetailsRequest request);
+    Task<bool> CreateProductionRecordAsync(Guid productionOrderId, SaveProductionRecordRequest request);
+    Task<bool> UpdateProductionRecordAsync(Guid recordId, SaveProductionRecordRequest request);
 }

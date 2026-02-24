@@ -8,6 +8,8 @@ import type {
   DemoldItemDetailDto,
   SaveDemoldRequest,
 } from "@/types/demold";
+import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import AddJobModal from "./components/AddJobModal";
 import AddStaffModal from "./components/AddStaffModal";
 
@@ -40,6 +42,14 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
   // Modals
   const [isJobModalOpen, setIsJobModalOpen] = useState(false);
   const [isStaffModalOpen, setIsStaffModalOpen] = useState(false);
+
+  // Confirm dialog
+  const [confirmDialog, setConfirmDialog] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    onConfirm: () => void;
+  }>({ isOpen: false, title: "", message: "", onConfirm: () => {} });
 
   // Saving
   const [isSaving, setIsSaving] = useState(false);
@@ -149,7 +159,7 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
     [localItems]
   );
 
-  const handleRemoveJob = useCallback((itemId: string) => {
+  const doRemoveJob = useCallback((itemId: string) => {
     setLocalItems((prev) => prev.filter((i) => i.id !== itemId));
     setLocalStaffs((prev) =>
       prev.map((s) => {
@@ -165,9 +175,33 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
     });
   }, []);
 
-  const handleRemoveStaff = useCallback((staffIdx: number) => {
+  const handleRemoveJob = useCallback(
+    (itemId: string, jobNo: string | null) => {
+      setConfirmDialog({
+        isOpen: true,
+        title: "ลบ Job ออกจากรายการ",
+        message: `ต้องการลบ Job "${jobNo ?? "-"}" และข้อมูลผลงานทั้งหมดที่เกี่ยวข้องหรือไม่?`,
+        onConfirm: () => doRemoveJob(itemId),
+      });
+    },
+    [doRemoveJob]
+  );
+
+  const doRemoveStaff = useCallback((staffIdx: number) => {
     setLocalStaffs((prev) => prev.filter((_, i) => i !== staffIdx));
   }, []);
+
+  const handleRemoveStaff = useCallback(
+    (staffIdx: number, staffName: string) => {
+      setConfirmDialog({
+        isOpen: true,
+        title: "ลบผู้แกะออกจากรายการ",
+        message: `ต้องการลบ "${staffName}" และข้อมูลผลงานทั้งหมดที่เกี่ยวข้องหรือไม่?`,
+        onConfirm: () => doRemoveStaff(staffIdx),
+      });
+    },
+    [doRemoveStaff]
+  );
 
   const toggleFinished = useCallback((itemId: string) => {
     setFinishedItems((prev) => ({ ...prev, [itemId]: !prev[itemId] }));
@@ -234,10 +268,10 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
         })),
         staffs: localStaffs.map((staff) => ({
           staffId: staff.staffId,
-          performances: localItems.map((item) => {
+          performances: localItems.map((item, itemIndex) => {
             const p = staff.performances[item.id] ?? { qtyA: 0, qtyB: 0 };
             return {
-              demoldItemId: item.id,
+              itemIndex,
               qtyA: p.qtyA || undefined,
               qtyB: p.qtyB || undefined,
             };
@@ -245,9 +279,9 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
         })),
       };
       await demoldService.save(id, payload);
-      alert("บันทึกข้อมูลสำเร็จ");
+      toast.success("บันทึกข้อมูลสำเร็จ");
     } catch {
-      alert("เกิดข้อผิดพลาดในการบันทึก");
+      toast.error("เกิดข้อผิดพลาดในการบันทึก");
     } finally {
       setIsSaving(false);
     }
@@ -316,20 +350,6 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
         </div>
       </div>
 
-      {/* ── Remark ── */}
-      <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
-        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-          หมายเหตุ
-        </label>
-        <input
-          type="text"
-          value={remark}
-          onChange={(e) => setRemark(e.target.value)}
-          placeholder="หมายเหตุ (ถ้ามี)"
-          className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-800 outline-none transition focus:border-brand-500 focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-        />
-      </div>
-
       {/* ── Pivot Table ── */}
       <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
         <div className="overflow-x-auto">
@@ -377,7 +397,7 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleRemoveJob(item.id)}
+                          onClick={() => handleRemoveJob(item.id, item.jobNo)}
                           className="rounded-lg px-2 py-1 text-[10px] font-bold text-red-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20"
                         >
                           ✕ ลบ
@@ -457,7 +477,7 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
                       </span>
                       <button
                         type="button"
-                        onClick={() => handleRemoveStaff(staffIdx)}
+                        onClick={() => handleRemoveStaff(staffIdx, staff.staffName)}
                         className="shrink-0 rounded-md p-1 text-gray-300 transition hover:bg-red-50 hover:text-red-500 dark:text-gray-600 dark:hover:bg-red-900/20 dark:hover:text-red-400"
                         title="ลบพนักงาน"
                       >
@@ -581,6 +601,20 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
         </div>
       </div>
 
+      {/* ── Remark ── */}
+      <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
+        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+          หมายเหตุ
+        </label>
+        <input
+          type="text"
+          value={remark}
+          onChange={(e) => setRemark(e.target.value)}
+          placeholder="หมายเหตุ (ถ้ามี)"
+          className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-800 outline-none transition focus:border-brand-500 focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+        />
+      </div>
+
       {/* ── Modals ── */}
       <AddJobModal
         isOpen={isJobModalOpen}
@@ -593,6 +627,15 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
         onClose={() => setIsStaffModalOpen(false)}
         onConfirm={handleAddStaff}
         existingStaffIds={localStaffs.map((s) => s.staffId)}
+      />
+      <ConfirmDialog
+        isOpen={confirmDialog.isOpen}
+        onClose={() => setConfirmDialog((prev) => ({ ...prev, isOpen: false }))}
+        onConfirm={confirmDialog.onConfirm}
+        title={confirmDialog.title}
+        message={confirmDialog.message}
+        confirmLabel="ลบ"
+        variant="danger"
       />
     </div>
   );

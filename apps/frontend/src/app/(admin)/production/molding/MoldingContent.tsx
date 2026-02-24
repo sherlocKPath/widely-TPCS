@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { Layers } from "lucide-react";
+import { Layers, Plus, Edit2 } from "lucide-react";
 import { jobOrderService } from "@/services/jobOrderService";
 import Badge from "@/components/ui/badge/Badge";
 import { dt } from "@/styles/dataTable";
@@ -243,15 +243,23 @@ export default function MoldingContent() {
                     </td>
                     <td className={dt.td}>
                       <div className="flex items-center justify-center">
-                        <button
-                          title="บันทึกขึ้นรูป"
-                          onClick={() => handleEdit(order)}
-                          className="flex items-center justify-center rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-600 shadow-sm transition hover:border-blue-600 hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
-                        >
-                          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
-                          </svg>
-                        </button>
+                        {order.hasMoldingRecord ? (
+                          <button
+                            title="แก้ไขบันทึกขึ้นรูป"
+                            onClick={() => handleEdit(order)}
+                            className="flex items-center justify-center rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-600 shadow-sm transition hover:border-blue-600 hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
+                          >
+                            <Edit2 size={16} />
+                          </button>
+                        ) : (
+                          <button
+                            title="เพิ่มบันทึกขึ้นรูป"
+                            onClick={() => handleEdit(order)}
+                            className="flex items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-emerald-600 shadow-sm transition hover:border-emerald-600 hover:bg-emerald-600 hover:text-white active:scale-90 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400"
+                          >
+                            <Plus size={16} />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

@@ -30,7 +30,11 @@ export const warehouseService = {
       },
     ),
 
-  // เพิ่มฟังก์ชันใหม่สำหรับลบข้อมูล
+  // เพิ่มฟังก์ชันใหม่สำหรับลบข้อมูลย่อย
   deleteInboundItem: (itemId: string) =>
     api.delete<ApiResponse<string>>(`/warehouse/inbound/item/${itemId}`),
+
+  // เพิ่มฟังก์ชันสำหรับลบใบรับสินค้า (Goods Receipt) ทั้งใบ
+  deleteInbound: (idOrDate: string) =>
+    api.delete<ApiResponse<string>>(`/warehouse/inbound/${idOrDate}`),
 };

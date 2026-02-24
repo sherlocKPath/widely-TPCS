@@ -110,6 +110,7 @@ public class WarehouseService : IWarehouseService
                     JobNo = item.JobOrder != null ? item.JobOrder.JobNo : "",
                     Location = item.Location ?? string.Empty,
                     QtyPerBox = item.QtyPerBox ?? 0,
+                    RemainderQty = item.RemainderQty,
                     Slots = slots
                 };
             }).ToList()
@@ -184,6 +185,7 @@ public class WarehouseService : IWarehouseService
             item.JobOrderId = itemDto.JobOrderId;
             item.Location = itemDto.Location;
             item.QtyPerBox = itemDto.QtyPerBox;
+            item.RemainderQty = itemDto.RemainderQty;
             item.UpdatedAt = DateTime.UtcNow;
 
             if (item.GoodsReceiptSlots != null && item.GoodsReceiptSlots.Any())
@@ -226,9 +228,13 @@ public class WarehouseService : IWarehouseService
     public async Task<ApiResponse<string>> CreateEmptyInboundAsync(string date)
     {
         // แปลง string date เป็น DateTime
-        if (!DateTime.TryParse(date, out var receiptDateTime))
+        if (!DateTime.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var receiptDateTime))
         {
-            return ApiResponse<string>.Fail("Invalid date format.");
+            // ลองเผื่อ format อื่นๆ ด้วย TryParse ปกติ แต่บังคับ InvariantCulture
+            if (!DateTime.TryParse(date, CultureInfo.InvariantCulture, DateTimeStyles.None, out receiptDateTime))
+            {
+                return ApiResponse<string>.Fail("Invalid date format.");
+            }
         }
         var receiptDate = DateOnly.FromDateTime(receiptDateTime);
 
@@ -286,5 +292,77 @@ public class WarehouseService : IWarehouseService
 
         // 6. ส่งผลลัพธ์ว่าทำสำเร็จ
         return ApiResponse<string>.Ok(itemId.ToString(), "Item deleted successfully");
+    }
+
+    public async Task<ApiResponse<string>> DeleteInboundAsync(string date)
+    {
+        // 1. ตรวจสอบและแปลง Date
+        if (!DateTime.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var receiptDateTime))
+        {
+            if (!DateTime.TryParse(date, CultureInfo.InvariantCulture, DateTimeStyles.None, out receiptDateTime))
+            {
+                // ถ้า Date ไม่ถูก ฟอลแบ็คไปลองหาด้วย Guid เผื่อผู้ใช้ส่งเป็น ID ตรงๆ มา
+                if (!Guid.TryParse(date, out var inboundId))
+                {
+                    return ApiResponse<string>.Fail("Invalid date format or ID.");
+                }
+
+                var receiptById = await _context.GoodsReceipts
+                    .Include(r => r.GoodsReceiptItems)
+                    .ThenInclude(i => i.GoodsReceiptSlots)
+                    .FirstOrDefaultAsync(r => r.Id == inboundId);
+
+                if (receiptById == null) return ApiResponse<string>.Fail("Receipt not found");
+
+                // ลบ Slot -> Item -> Receipt
+                foreach (var item in receiptById.GoodsReceiptItems)
+                {
+                    if (item.GoodsReceiptSlots != null && item.GoodsReceiptSlots.Any())
+                    {
+                        _context.GoodsReceiptSlots.RemoveRange(item.GoodsReceiptSlots);
+                    }
+                }
+                _context.GoodsReceiptItems.RemoveRange(receiptById.GoodsReceiptItems);
+                _context.GoodsReceipts.Remove(receiptById);
+                
+                await _context.SaveChangesAsync();
+                return ApiResponse<string>.Ok(inboundId.ToString(), "Inbound deleted successfully");
+            }
+        }
+
+        var receiptDate = DateOnly.FromDateTime(receiptDateTime);
+
+        // 2. ค้นหาวันที่นั้น
+        var receipt = await _context.GoodsReceipts
+            .Include(r => r.GoodsReceiptItems)
+            .ThenInclude(i => i.GoodsReceiptSlots)
+            .FirstOrDefaultAsync(r => r.ReceiptDate == receiptDate);
+
+        if (receipt == null)
+        {
+            return ApiResponse<string>.Fail("Receipt not found for this date");
+        }
+
+        // 3. ลบข้อมูลลูก (Slots และ Items) ก่อนลบ Header
+        foreach (var item in receipt.GoodsReceiptItems)
+        {
+            if (item.GoodsReceiptSlots != null && item.GoodsReceiptSlots.Any())
+            {
+                _context.GoodsReceiptSlots.RemoveRange(item.GoodsReceiptSlots);
+            }
+        }
+        
+        if (receipt.GoodsReceiptItems != null && receipt.GoodsReceiptItems.Any())
+        {
+            _context.GoodsReceiptItems.RemoveRange(receipt.GoodsReceiptItems);
+        }
+
+        // 4. ลบ Header
+        _context.GoodsReceipts.Remove(receipt);
+
+        // 5. บันทึก
+        await _context.SaveChangesAsync();
+
+        return ApiResponse<string>.Ok(receipt.Id.ToString(), "Inbound deleted successfully");
     }
 }

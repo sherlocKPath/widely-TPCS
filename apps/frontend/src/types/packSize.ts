@@ -1,0 +1,28 @@
+export interface ProductOption {
+  productCode: string;
+  productName: string;
+  productShortName: string | null;
+}
+
+export interface PackSizeListItem {
+  id: string;
+  productCode: string;
+  productName: string | null;
+  productShortName: string | null;
+  packSizeCode: string | null;
+  packSizeDesc: string | null;
+  amount: number | null;
+}
+
+export interface CreatePackSizeRequest {
+  productCode: string;
+  packSizeCode: string;
+  packSizeDesc: string;
+  amount: number | null;
+}
+
+export interface UpdatePackSizeRequest {
+  packSizeCode?: string;
+  packSizeDesc?: string;
+  amount?: number | null;
+}

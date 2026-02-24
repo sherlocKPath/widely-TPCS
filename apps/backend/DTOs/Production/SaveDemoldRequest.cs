@@ -28,7 +28,7 @@ public class SaveDemoldStaffRequest
 public class SaveDemoldPerformanceRequest
 {
     public Guid? Id { get; set; }
-    public Guid DemoldItemId { get; set; }
+    public int ItemIndex { get; set; }    // Index ของ item ใน Items[] array
     public int? QtyA { get; set; }
     public int? QtyB { get; set; }
 }

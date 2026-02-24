@@ -24,6 +24,7 @@ import {
   PopoverTrigger,
   PopoverPortal,
 } from "@/components/ui/popover";
+import ConfirmationModal from "./ConfirmationModal";
 
 export interface InboundItemFormData {
   productCode: string;
@@ -31,6 +32,7 @@ export interface InboundItemFormData {
   jobOrderId: string;
   location: string;
   qtyPerBox: number | "";
+  remainderQty: number | "";
   slots: (number | null)[];
 }
 
@@ -40,6 +42,7 @@ interface AddInboundItemModalProps {
   onSave: (data: InboundItemFormData) => void;
   initialData?: Partial<InboundItemFormData>;
   isEditing?: boolean;
+  existingJobIds?: string[];
 }
 
 const emptyForm: InboundItemFormData = {
@@ -48,6 +51,7 @@ const emptyForm: InboundItemFormData = {
   jobOrderId: "",
   location: "",
   qtyPerBox: "",
+  remainderQty: "",
   slots: Array(17).fill(null),
 };
 
@@ -59,6 +63,7 @@ export default function AddInboundItemModal({
   onSave,
   initialData,
   isEditing = false,
+  existingJobIds = [],
 }: AddInboundItemModalProps) {
   const [formData, setFormData] = useState<InboundItemFormData>(() => {
     if (initialData) {
@@ -71,6 +76,10 @@ export default function AddInboundItemModal({
           initialData.qtyPerBox === undefined || initialData.qtyPerBox === null
             ? ""
             : initialData.qtyPerBox,
+        remainderQty:
+          initialData.remainderQty === undefined || initialData.remainderQty === null
+            ? ""
+            : initialData.remainderQty,
         slots: initialData.slots
           ? [...initialData.slots]
           : Array(17).fill(null),
@@ -84,6 +93,7 @@ export default function AddInboundItemModal({
   const [jobOrders, setJobOrders] = useState<JobOrderItem[]>([]);
   const [jobSearch, setJobSearch] = useState("");
   const [isLoadingJobs, setIsLoadingJobs] = useState(false);
+  const [showDuplicateWarning, setShowDuplicateWarning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // --- Load Job Options พร้อม Debounce ---
@@ -98,7 +108,7 @@ export default function AddInboundItemModal({
         setIsLoadingJobs(true);
       }
       jobOrderService
-        .getJobOrders({ search: jobSearch, pageSize: 20 }) // ส่งคำค้นหาไปด้วย
+        .getJobOrders({ search: jobSearch, pageSize: 20, status: "COMPLETED" }) // ส่งคำค้นหาและกรองเอาเฉพาะ COMPLETED
         .then((res) => {
           // [FIX-1] เพิ่ม isMounted check ก่อนอัปเดต state ของ jobOrders
           if (isMounted && res.data.success && res.data.data) {
@@ -129,7 +139,7 @@ export default function AddInboundItemModal({
     setFormData((prev) => ({
       ...prev,
       [name]:
-        name === "qtyPerBox" ? (value === "" ? "" : Number(value)) : value,
+        (name === "qtyPerBox" || name === "remainderQty") ? (value === "" ? "" : Number(value)) : value,
     }));
   };
 
@@ -145,6 +155,12 @@ export default function AddInboundItemModal({
       setError("กรุณาเลือก Job No.");
       return;
     }
+
+    if (!isEditing && existingJobIds.includes(formData.jobOrderId)) {
+      setShowDuplicateWarning(true);
+      return;
+    }
+
     if (!formData.qtyPerBox || Number(formData.qtyPerBox) <= 0) {
       setError("กรุณาระบุจำนวนต่อกล่อง (Qty/Box) ให้ถูกต้อง");
       return;
@@ -153,8 +169,14 @@ export default function AddInboundItemModal({
     onSave(formData);
   };
 
+  const handleConfirmSubmit = () => {
+    setShowDuplicateWarning(false);
+    onSave(formData);
+  };
+
   return (
-    <Modal
+    <>
+      <Modal
       isOpen={isOpen}
       onClose={onClose}
       showCloseButton={false}
@@ -297,8 +319,23 @@ export default function AddInboundItemModal({
                 name="qtyPerBox"
                 type="number"
                 className={`${form.input} text-center`}
-                placeholder="140"
+                placeholder="-"
                 value={formData.qtyPerBox}
+                onChange={handleInputChange}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            {/* เศษ */}
+            <div className={form.field}>
+              <label className={form.label}>เศษ (Remainder Qty)</label>
+              <input
+                name="remainderQty"
+                type="number"
+                className={`${form.input} text-center`}
+                placeholder="-"
+                value={formData.remainderQty}
                 onChange={handleInputChange}
               />
             </div>
@@ -346,5 +383,20 @@ export default function AddInboundItemModal({
         </button>
       </div>
     </Modal>
+
+    {showDuplicateWarning && (
+      <ConfirmationModal
+        isOpen={showDuplicateWarning}
+        onClose={() => setShowDuplicateWarning(false)}
+        onConfirm={handleConfirmSubmit}
+        title="พบรายการซ้ำ"
+        message={`Job Order นี้มีอยู่ในรายการรับเข้านี้แล้ว คุณแน่ใจหรือไม่ว่าต้องการเพิ่มรายการซ้ำอีกครั้ง?`}
+        confirmText="ยืนยันการเพิ่ม"
+        cancelText="ยกเลิก"
+        isLoading={false}
+        variant="warning"
+      />
+    )}
+    </>
   );
 }

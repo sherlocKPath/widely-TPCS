@@ -15,5 +15,6 @@ public class WarehouseInboundSaveItemDto
     public Guid? JobOrderId { get; set; }
     public string Location { get; set; }
     public int QtyPerBox { get; set; }
+    public int? RemainderQty { get; set; }
     public List<int?> Slots { get; set; } = new(); // Array 17 slots
 }

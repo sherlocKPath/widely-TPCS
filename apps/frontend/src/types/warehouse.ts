@@ -28,6 +28,7 @@ export interface WarehouseInboundDetailItem {
   jobNo: string;
   location: string;
   qtyPerBox: number;
+  remainderQty?: number | null;
   remark?: string;
   slots: (number | null)[]; // Array of 17 slots (backend sends list of nullable ints)
 }
@@ -44,5 +45,6 @@ export interface WarehouseInboundSaveRequestItem {
   jobOrderId: string;
   location: string;
   qtyPerBox: number;
+  remainderQty?: number | null;
   slots: (number | null)[]; // Array of 17 slots (frontend sends list of nullable ints)
 }
