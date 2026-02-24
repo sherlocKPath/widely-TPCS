@@ -183,25 +183,26 @@ public class DemoldService : IDemoldService
         var demoldItemRepo = _unitOfWork.Repository<DemoldItem>();
         var demoldStaffRepo = _unitOfWork.Repository<DemoldStaff>();
 
+        // Remove all existing staff entries first (will recreate from request)
+        var allExistingStaffs = demold.DemoldItems.SelectMany(di => di.DemoldStaffs).ToList();
+        foreach (var staff in allExistingStaffs)
+            demoldStaffRepo.Delete(staff);
+
         // Sync items — remove items not in request
         var requestItemIds = request.Items.Where(i => i.Id.HasValue).Select(i => i.Id!.Value).ToHashSet();
         var itemsToRemove = demold.DemoldItems.Where(di => !requestItemIds.Contains(di.Id)).ToList();
         foreach (var item in itemsToRemove)
-        {
-            // Remove child staff entries first
-            foreach (var staff in item.DemoldStaffs.ToList())
-                demoldStaffRepo.Delete(staff);
             demoldItemRepo.Delete(item);
-        }
 
-        // Map old item ids to new item entities for staff references
-        var itemIdMap = new Dictionary<Guid, Guid>();
+        // Build ordered list of item GUIDs (by index in request.Items)
+        // ใช้ index เพื่อ map กับ performances ของ staff
+        var resolvedItemIds = new List<Guid>();
 
         foreach (var reqItem in request.Items)
         {
             if (reqItem.Id.HasValue)
             {
-                // Update existing
+                // Update existing item
                 var existing = demold.DemoldItems.FirstOrDefault(di => di.Id == reqItem.Id.Value);
                 if (existing != null)
                 {
@@ -211,7 +212,7 @@ public class DemoldService : IDemoldService
                     existing.PackSizeId = reqItem.PackSizeId;
                     existing.PackSizeAmount = reqItem.PackSizeAmount;
                     existing.UpdatedAt = DateTime.UtcNow;
-                    itemIdMap[reqItem.Id.Value] = reqItem.Id.Value;
+                    resolvedItemIds.Add(existing.Id);
                 }
             }
             else
@@ -229,15 +230,11 @@ public class DemoldService : IDemoldService
                     CreatedAt = DateTime.UtcNow,
                 };
                 await demoldItemRepo.AddAsync(newItem);
+                resolvedItemIds.Add(newItem.Id);
             }
         }
 
-        // Remove all existing staff entries and recreate from request
-        var allExistingStaffs = demold.DemoldItems.SelectMany(di => di.DemoldStaffs).ToList();
-        foreach (var staff in allExistingStaffs)
-            demoldStaffRepo.Delete(staff);
-
-        // Create staff entries from request
+        // Create staff entries from request — ใช้ ItemIndex เพื่อ resolve เป็น real GUID
         foreach (var reqStaff in request.Staffs)
         {
             foreach (var perf in reqStaff.Performances)
@@ -245,11 +242,14 @@ public class DemoldService : IDemoldService
                 if ((perf.QtyA ?? 0) == 0 && (perf.QtyB ?? 0) == 0)
                     continue; // Skip empty entries
 
+                if (perf.ItemIndex < 0 || perf.ItemIndex >= resolvedItemIds.Count)
+                    continue; // Skip invalid index
+
                 var newStaff = new DemoldStaff
                 {
                     Id = Guid.NewGuid(),
                     DemoldId = id,
-                    DemoldItemId = perf.DemoldItemId,
+                    DemoldItemId = resolvedItemIds[perf.ItemIndex],
                     StaffId = reqStaff.StaffId,
                     QtyA = perf.QtyA,
                     QtyB = perf.QtyB,
