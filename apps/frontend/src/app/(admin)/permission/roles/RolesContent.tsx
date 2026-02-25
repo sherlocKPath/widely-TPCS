@@ -112,6 +112,7 @@ export default function RolesContent() {
         setShowDeleteModal(false);
         setDeleteTarget(null);
         fetchRoles(searchTerm || undefined);
+        toast.success("ลบ Role สำเร็จ");
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: ApiResponse<object> } };
