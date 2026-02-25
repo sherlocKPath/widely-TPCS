@@ -12,6 +12,7 @@ import {
   ChevronUpIcon,
   CloseIcon,
 } from "@/icons";
+import { toast } from "sonner";
 import { roleService } from "@/services/roleService";
 import type { ApiResponse } from "@/types/auth";
 import type { RoleListItem, CreateRoleRequest } from "@/types/role";
@@ -86,6 +87,7 @@ export default function RolesContent() {
         setShowAddModal(false);
         setNewRole({ code: "", description: "" });
         fetchRoles(searchTerm || undefined);
+        toast.success("เพิ่ม Role สำเร็จ");
       }
     } catch {
       // ignore

@@ -115,3 +115,8 @@ export interface MaterialRequisitionGroupDto {
   totalAmount: number;
   items: MaterialRequisitionItemDto[];
 }
+
+export interface MaterialLookupDto {
+  matCode: string;
+  matName: string;
+}

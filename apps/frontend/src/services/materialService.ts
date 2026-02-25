@@ -6,6 +6,7 @@ import type {
   MaterialRequisitionDetailDto,
   MaterialRequisitionSaveRequest,
   MaterialFilterParams,
+  MaterialLookupDto,
 } from "@/types/production";
 
 export const materialService = {
@@ -20,4 +21,9 @@ export const materialService = {
 
   update: (id: string, data: MaterialRequisitionSaveRequest) =>
     api.put<ApiResponse<object>>(`/production/materials/${id}`, data),
+
+  lookupMaterials: (search?: string) =>
+    api.get<ApiResponse<MaterialLookupDto[]>>("/production/materials/lookup/materials", {
+      params: search ? { search } : undefined,
+    }),
 };

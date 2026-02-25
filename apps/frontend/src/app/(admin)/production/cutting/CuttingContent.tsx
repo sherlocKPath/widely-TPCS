@@ -277,8 +277,9 @@ export default function CuttingContent() {
                     <td className={dt.td}>
                       <div className="flex items-center justify-center gap-1">
                         <button
-                          title="แก้ไข"
-                          className="flex items-center justify-center rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-600 shadow-sm transition hover:border-blue-600 hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
+                          disabled
+                          title="ยังไม่เปิดใช้งาน"
+                          className="flex items-center justify-center rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-600 opacity-40 cursor-not-allowed dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
                         >
                           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />

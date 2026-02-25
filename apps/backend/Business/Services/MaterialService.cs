@@ -251,4 +251,26 @@ public class MaterialService : IMaterialService
 
         await _unitOfWork.SaveChangesAsync();
     }
+
+    public async Task<List<MaterialLookupDto>> LookupMaterialsAsync(string? search)
+    {
+        var query = _unitOfWork.Repository<VwMaterial>().Query();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(m => m.MatCode.Contains(term) || m.MatName.Contains(term));
+        }
+
+        var materials = await query
+            .OrderBy(m => m.MatCode)
+            .Take(100)
+            .ToListAsync();
+
+        return materials.Select(m => new MaterialLookupDto
+        {
+            MatCode = m.MatCode,
+            MatName = m.MatName,
+        }).ToList();
+    }
 }

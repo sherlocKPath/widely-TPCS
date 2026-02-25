@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TPCS.Api.Business.Interfaces;
@@ -18,6 +19,8 @@ public class DemoldController : ControllerBase
         _demoldService = demoldService;
     }
 
+    private string? GetUsername() => User.FindFirst("username")?.Value;
+
     [HttpGet]
     public async Task<IActionResult> GetList([FromQuery] DemoldFilterRequest filter)
     {
@@ -30,7 +33,7 @@ public class DemoldController : ControllerBase
     {
         try
         {
-            var result = await _demoldService.CreateAsync(request);
+            var result = await _demoldService.CreateAsync(request, GetUsername());
             return Ok(ApiResponse<CreateDemoldResponse>.Ok(result, "สร้างบันทึกการแกะสำเร็จ"));
         }
         catch (InvalidOperationException ex)
@@ -53,7 +56,7 @@ public class DemoldController : ControllerBase
     {
         try
         {
-            await _demoldService.SaveAsync(id, request);
+            await _demoldService.SaveAsync(id, request, GetUsername());
             return Ok(ApiResponse<string>.Ok("", "บันทึกข้อมูลสำเร็จ"));
         }
         catch (InvalidOperationException ex)

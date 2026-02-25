@@ -40,24 +40,14 @@ export default function IssuesRecord({ idx, rec, QC_FLAGS }: MoldingIssuesRecord
               ปัญหาที่พบระหว่างกระบวนการ (QC Check) ของม้วน #{idx + 1}
             </h4>
 
-            {/* จัดเรียงเป็น Grid 2 แถว (แถวละประมาณ 6-7 รายการ) */}
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2">
-              {/* แถวที่ 1 */}
-              <QCBadge label="กล่องไม่มีรู" checked={true} />
-              <QCBadge label="กล่องร่องพับไม่ได้" checked={false} />
-              <QCBadge label="กรอบ" checked={false} />
-              <QCBadge label="นิ่ม" checked={true} />
-              <QCBadge label="หน้ากว้างไม่เท่า" checked={false} />
-              <QCBadge label="เป็นรอยยับ" checked={true} />
-              <QCBadge label="ม้วนโฟมติด" checked={false} />
-
-              {/* แถวที่ 2 */}
-              <QCBadge label="สีมีปัญหา" checked={false} />
-              <QCBadge label="ฟิล์มเคลือบไม่ติด" checked={false} />
-              <QCBadge label="ฟิล์มมีรอยยับ" checked={false} />
-              <QCBadge label="ฟิล์มเคลือบไม่ตรง" checked={false} />
-              <QCBadge label="การปิดฝาได้" checked={false} />
-              <QCBadge label="พบสิ่งแปลกปลอม" checked={true} />
+              {QC_FLAGS.map((flag) => (
+                <QCBadge
+                  key={flag.key}
+                  label={flag.label}
+                  checked={!!rec[flag.key as keyof ProductionRecordItem]}
+                />
+              ))}
             </div>
           </div>
         </div>

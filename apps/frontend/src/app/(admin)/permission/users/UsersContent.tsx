@@ -16,6 +16,7 @@ import {
   EyeIcon,
   EyeCloseIcon,
 } from "@/icons";
+import { toast } from "sonner";
 import { userService } from "@/services/userService";
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
@@ -193,6 +194,7 @@ export default function UsersContent() {
         });
         setShowPassword(false);
         fetchUsers();
+        toast.success("สร้างผู้ใช้งานสำเร็จ");
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: ApiResponse<object> } };
@@ -220,6 +222,7 @@ export default function UsersContent() {
         setShowDeleteModal(false);
         setDeleteTarget(null);
         fetchUsers();
+        toast.success("ลบผู้ใช้งานสำเร็จ");
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: ApiResponse<object> } };

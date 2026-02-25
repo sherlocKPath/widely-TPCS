@@ -24,6 +24,7 @@ import type {
   MaterialRequisitionDetailDto,
   MaterialRequisitionItemDto,
   MaterialRequisitionSaveRequest,
+  MaterialLookupDto,
 } from "@/types/production";
 
 interface MaterialDetailContentProps {
@@ -62,6 +63,9 @@ export default function MaterialDetailContent({
     [],
   );
 
+  // --- Material lookup options ---
+  const [materialOptions, setMaterialOptions] = useState<MaterialLookupDto[]>([]);
+
   // --- Modal state ---
   const [showFormModal, setShowFormModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -78,8 +82,6 @@ export default function MaterialDetailContent({
       setError(null);
       const res = await materialService.getDetail(id);
       if (res.data.success && res.data.data) {
-        console.log('mat details', res.data.data);
-        
         setDetail(res.data.data);
         setLocalItems(res.data.data.items ?? []);
       } else {
@@ -95,6 +97,12 @@ export default function MaterialDetailContent({
   useEffect(() => {
     loadDetail();
   }, [loadDetail]);
+
+  useEffect(() => {
+    materialService.lookupMaterials().then((res) => {
+      if (res.data.success && res.data.data) setMaterialOptions(res.data.data);
+    }).catch(() => {});
+  }, []);
 
   const handleBack = () => {
     router.push("/production/materials");
@@ -487,15 +495,12 @@ export default function MaterialDetailContent({
                     <option value="" disabled>
                       เลือกรายการรหัสวัตถุดิบ
                     </option>
-                    <option value="5B660055FB">5B660055FB</option>
-                    <option value="5T660055FT">5T660055FT</option>
-                    <option value="5A660055FA">5A660055FA</option>
-                    <option value="5C660055FC">5C660055FC</option>
-                    <option value="5D660055FD">5D660055FD</option>
+                    {materialOptions.map((m) => (
+                      <option key={m.matCode} value={m.matCode}>
+                        {m.matCode} — {m.matName}
+                      </option>
+                    ))}
                   </select>
-                  {/* <div className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-gray-400">
-                    <ChevronDown size={18} />
-                  </div> */}
                 </div>
               </div>
 

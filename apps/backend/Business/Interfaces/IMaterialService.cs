@@ -9,4 +9,5 @@ public interface IMaterialService
     Task<MaterialRequisitionDetailDto?> GetDetailAsync(Guid id);
     Task CreateAsync(MaterialRequisitionSaveRequest request);
     Task UpdateAsync(Guid jobOrderId, MaterialRequisitionSaveRequest request);
+    Task<List<MaterialLookupDto>> LookupMaterialsAsync(string? search);
 }

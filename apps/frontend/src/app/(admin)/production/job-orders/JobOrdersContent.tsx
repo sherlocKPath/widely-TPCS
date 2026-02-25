@@ -79,7 +79,6 @@ export default function JobOrdersContent() {
         if (filters.status) params.status = filters.status;
 
         const res = await jobOrderService.getJobOrders(params);
-        console.log("jobs res", res);
 
         if (res.data.success && res.data.data) {
           const paginated = res.data.data;

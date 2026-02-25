@@ -81,7 +81,7 @@ public class DemoldService : IDemoldService
         return new PaginatedResult<DemoldListDto>(items, totalCount, filter.Page, filter.PageSize);
     }
 
-    public async Task<CreateDemoldResponse> CreateAsync(CreateDemoldRequest request)
+    public async Task<CreateDemoldResponse> CreateAsync(CreateDemoldRequest request, string? username)
     {
         var demold = new Demold
         {
@@ -90,6 +90,7 @@ public class DemoldService : IDemoldService
             StartTime = request.StartTime,
             EndTime = request.EndTime,
             CreatedAt = DateTime.UtcNow,
+            CreatedBy = username,
         };
 
         await _unitOfWork.Repository<Demold>().AddAsync(demold);
@@ -166,7 +167,7 @@ public class DemoldService : IDemoldService
         };
     }
 
-    public async Task SaveAsync(Guid id, SaveDemoldRequest request)
+    public async Task SaveAsync(Guid id, SaveDemoldRequest request, string? username)
     {
         var demold = await _unitOfWork.Repository<Demold>().Query()
             .Include(d => d.DemoldItems)
@@ -179,6 +180,7 @@ public class DemoldService : IDemoldService
         demold.EndTime = request.EndTime;
         demold.Remark = request.Remark;
         demold.UpdatedAt = DateTime.UtcNow;
+        demold.UpdatedBy = username;
 
         var demoldItemRepo = _unitOfWork.Repository<DemoldItem>();
         var demoldStaffRepo = _unitOfWork.Repository<DemoldStaff>();
