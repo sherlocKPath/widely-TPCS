@@ -4,7 +4,7 @@ const getBaseURL = () => {
   if (typeof window !== "undefined") {
     return `http://${window.location.hostname}:5002/api`;
   }
-  return "http://localhost:5002/api";
+  return "http://192.168.1.63:5002/api";
 };
 
 const api = axios.create({
