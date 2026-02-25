@@ -7,6 +7,9 @@ using TPCS.Api.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// ✅ IMPORTANT: Bind to 0.0.0.0:5002 for LAN access
+builder.WebHost.UseUrls("http://0.0.0.0:5002");
+
 // --------------------
 // Controllers
 // --------------------
@@ -30,7 +33,7 @@ builder.Services.AddRepositories();
 builder.Services.AddBusinessServices();
 
 // --------------------
-// CORS (Production Ready)
+// CORS
 // --------------------
 builder.Services.AddCors(options =>
 {
@@ -42,7 +45,7 @@ builder.Services.AddCors(options =>
             )
             .AllowAnyHeader()
             .AllowAnyMethod()
-            .AllowCredentials(); // สำคัญ ถ้ามี JWT / Cookie
+            .AllowCredentials();
     });
 });
 
@@ -82,16 +85,14 @@ builder.Services.AddSwaggerGen();
 var app = builder.Build();
 
 // --------------------
-// Middleware Order (สำคัญมาก)
+// Middleware Order
 // --------------------
 
-// ต้องอยู่ก่อน MapControllers
 app.UseCors("AllowFrontend");
 
 app.UseAuthentication();
 app.UseAuthorization();
 
-// Swagger
 app.UseSwagger();
 app.UseSwaggerUI(options =>
 {
@@ -99,7 +100,6 @@ app.UseSwaggerUI(options =>
     options.RoutePrefix = "swagger";
 });
 
-// Health check
 app.MapGet("/", () => "TPCS API is running");
 
 app.MapControllers();
