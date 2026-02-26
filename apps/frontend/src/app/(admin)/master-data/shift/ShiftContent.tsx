@@ -1,0 +1,701 @@
+"use client";
+
+import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { Modal } from "@/components/ui/modal";
+import {
+  PlusIcon,
+  PencilIcon,
+  TrashBinIcon,
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  CloseIcon,
+} from "@/icons";
+import { Clock, RotateCcw, Search, ChevronUp } from "lucide-react";
+import { shiftService } from "@/services/shiftService";
+import { dt } from "@/styles/dataTable";
+import { btn } from "@/styles/button";
+import { form } from "@/styles/inputForm";
+import type { ApiResponse } from "@/types/auth";
+import type {
+  ShiftListItem,
+  CreateShiftRequest,
+  UpdateShiftRequest,
+} from "@/types/shift";
+import { toast } from "sonner";
+
+const ITEMS_PER_PAGE = 8;
+
+function formatTimeInput(raw: string): string {
+  const digits = raw.replace(/\D/g, "").slice(0, 4);
+  if (digits.length <= 2) return digits;
+  return `${digits.slice(0, 2)}:${digits.slice(2)}`;
+}
+
+const EMPTY_FORM: CreateShiftRequest = {
+  name: "",
+  startTime: "",
+  endTime: "",
+  isActive: true,
+  description: "",
+};
+
+export default function ShiftContent() {
+  const [shiftList, setShiftList] = useState<ShiftListItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  // Search
+  const [isSearchExpanded, setIsSearchExpanded] = useState(false);
+  const [searchText, setSearchText] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
+
+  // Create
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [newShift, setNewShift] = useState<CreateShiftRequest>(EMPTY_FORM);
+  const [createLoading, setCreateLoading] = useState(false);
+  const [createError, setCreateError] = useState("");
+
+  // Edit
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editTarget, setEditTarget] = useState<ShiftListItem | null>(null);
+  const [editForm, setEditForm] = useState<UpdateShiftRequest>({});
+  const [editLoading, setEditLoading] = useState(false);
+  const [editError, setEditError] = useState("");
+
+  // Delete
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<ShiftListItem | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+
+  // ---- Fetch ----
+  const fetchShifts = useCallback(async () => {
+    try {
+      setLoading(true);
+      const res = await shiftService.getAll();
+      if (res.data.success && res.data.data) {
+        setShiftList(res.data.data);
+      }
+    } catch {
+      // ignore
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchShifts();
+  }, [fetchShifts]);
+
+  // ---- Filter ----
+  const filteredList = useMemo(() => {
+    if (!appliedSearch) return shiftList;
+    const term = appliedSearch.toLowerCase();
+    return shiftList.filter(
+      (s) =>
+        s.name.toLowerCase().includes(term) ||
+        (s.description ?? "").toLowerCase().includes(term),
+    );
+  }, [shiftList, appliedSearch]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredList.length / ITEMS_PER_PAGE));
+  const paginatedList = filteredList.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE,
+  );
+
+  // ---- Search Handlers ----
+  const handleSearch = () => {
+    setAppliedSearch(searchText);
+    setCurrentPage(1);
+  };
+
+  const handleClearSearch = () => {
+    setSearchText("");
+    setAppliedSearch("");
+    setCurrentPage(1);
+  };
+
+  // ---- Create Handler ----
+  const handleCreate = async () => {
+    if (!newShift.name.trim()) {
+      setCreateError("กรุณาระบุชื่อกะ");
+      return;
+    }
+    if (!newShift.startTime) {
+      setCreateError("กรุณาระบุเวลาเริ่มกะ");
+      return;
+    }
+    if (!newShift.endTime) {
+      setCreateError("กรุณาระบุเวลาสิ้นสุดกะ");
+      return;
+    }
+    try {
+      setCreateLoading(true);
+      setCreateError("");
+      const res = await shiftService.create(newShift);
+      if (res.data.success) {
+        setShowCreateModal(false);
+        setNewShift(EMPTY_FORM);
+        fetchShifts();
+        toast.success("เพิ่มกะผลิตสำเร็จ");
+      }
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: ApiResponse<object> } };
+      const msg = axiosErr.response?.data?.message || "เกิดข้อผิดพลาดในการบันทึกข้อมูล";
+      setCreateError(msg);
+      toast.error(msg);
+    } finally {
+      setCreateLoading(false);
+    }
+  };
+
+  // ---- Edit Handlers ----
+  const handleEditClick = (item: ShiftListItem) => {
+    setEditTarget(item);
+    setEditForm({
+      name: item.name,
+      startTime: item.startTime,
+      endTime: item.endTime,
+      isActive: item.isActive,
+      description: item.description ?? "",
+    });
+    setEditError("");
+    setShowEditModal(true);
+  };
+
+  const handleEditSave = async () => {
+    if (!editTarget) return;
+    try {
+      setEditLoading(true);
+      setEditError("");
+      const res = await shiftService.update(editTarget.id, editForm);
+      if (res.data.success) {
+        setShowEditModal(false);
+        setEditTarget(null);
+        fetchShifts();
+        toast.success("แก้ไขข้อมูลกะผลิตสำเร็จ");
+      }
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: ApiResponse<object> } };
+      const msg = axiosErr.response?.data?.message || "เกิดข้อผิดพลาดในการแก้ไขข้อมูล";
+      setEditError(msg);
+      toast.error(msg);
+    } finally {
+      setEditLoading(false);
+    }
+  };
+
+  // ---- Delete Handlers ----
+  const handleDeleteClick = (item: ShiftListItem) => {
+    setDeleteTarget(item);
+    setDeleteError("");
+    setShowDeleteModal(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deleteTarget) return;
+    try {
+      setDeleteLoading(true);
+      setDeleteError("");
+      const res = await shiftService.delete(deleteTarget.id);
+      if (res.data.success) {
+        setShowDeleteModal(false);
+        setDeleteTarget(null);
+        fetchShifts();
+        toast.success("ลบกะผลิตสำเร็จ");
+      }
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: ApiResponse<object> } };
+      const msg = axiosErr.response?.data?.message || "เกิดข้อผิดพลาดในการลบ";
+      setDeleteError(msg);
+      toast.error(msg);
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4 p-4 md:p-6">
+      {/* Header */}
+      <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
+        <div className="flex items-center space-x-2">
+          <span className="text-brand-500">
+            <Clock className="h-6 w-6" />
+          </span>
+          <h1 className="text-xl font-semibold text-slate-700 dark:text-white/90">
+            จัดการข้อมูลกะผลิต (Shift)
+          </h1>
+        </div>
+        <button
+          onClick={() => {
+            setCreateError("");
+            setNewShift(EMPTY_FORM);
+            setShowCreateModal(true);
+          }}
+          className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
+        >
+          <PlusIcon />
+          <span>เพิ่มกะผลิต</span>
+        </button>
+      </div>
+
+      {/* Main Content */}
+      <div className={dt.wrapper}>
+        {/* Search Bar */}
+        <div
+          onClick={() => setIsSearchExpanded(!isSearchExpanded)}
+          className={dt.searchBar}
+        >
+          <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
+            <svg
+              className="h-4 w-4 text-brand-500"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+              />
+            </svg>
+            <span className="text-sm font-bold tracking-tight uppercase">
+              Search Shifts
+            </span>
+          </div>
+          {isSearchExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDownIcon />}
+        </div>
+
+        {/* Search Form */}
+        {isSearchExpanded && (
+          <div className={dt.searchForm}>
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              <div className={form.field}>
+                <label className={form.label}>ชื่อกะ / คำอธิบาย</label>
+                <input
+                  className={form.input}
+                  value={searchText}
+                  onChange={(e) => setSearchText(e.target.value)}
+                  placeholder="ระบุชื่อกะหรือคำอธิบาย"
+                  onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                />
+              </div>
+            </div>
+            <div className="mt-6 flex justify-end space-x-2">
+              <button
+                type="button"
+                onClick={handleClearSearch}
+                className={`${btn.base} ${btn.md} ${btn.secondary}`}
+              >
+                <RotateCcw className="h-4 w-4" />
+                <span>ล้างค่า</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleSearch}
+                className={`${btn.base} ${btn.md} ${btn.primary}`}
+              >
+                <Search className="h-4 w-4" />
+                <span>ค้นหา</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Table */}
+        <div className={dt.scrollArea}>
+          <table className={dt.table}>
+            <thead className={dt.thead}>
+              <tr>
+                <th className={`${dt.thCenter} w-16`}>#</th>
+                <th className={dt.th}>ชื่อกะ</th>
+                <th className={`${dt.thCenter} w-32`}>เวลาเริ่ม</th>
+                <th className={`${dt.thCenter} w-32`}>เวลาสิ้นสุด</th>
+                <th className={`${dt.thCenter} w-28`}>สถานะ</th>
+                <th className={dt.th}>คำอธิบาย</th>
+                <th className={`${dt.thCenter} w-24`}>จัดการ</th>
+              </tr>
+            </thead>
+            <tbody className={dt.tbody}>
+              {loading ? (
+                <tr>
+                  <td colSpan={7} className={dt.empty}>
+                    Loading...
+                  </td>
+                </tr>
+              ) : paginatedList.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className={dt.empty}>
+                    ไม่พบข้อมูลกะผลิต
+                  </td>
+                </tr>
+              ) : (
+                paginatedList.map((item, index) => (
+                  <tr key={item.id} className={dt.tr}>
+                    <td className={dt.tdCenter}>
+                      <span className="font-bold text-gray-400">
+                        #{(currentPage - 1) * ITEMS_PER_PAGE + index + 1}
+                      </span>
+                    </td>
+                    <td className={dt.td}>
+                      <div className="font-semibold text-slate-700 dark:text-slate-200">
+                        {item.name}
+                      </div>
+                    </td>
+                    <td className={dt.tdCenter}>
+                      <span className="font-mono text-sm text-blue-700 dark:text-blue-400">
+                        {item.startTime}
+                      </span>
+                    </td>
+                    <td className={dt.tdCenter}>
+                      <span className="font-mono text-sm text-blue-700 dark:text-blue-400">
+                        {item.endTime}
+                      </span>
+                    </td>
+                    <td className={dt.tdCenter}>
+                      {item.isActive ? (
+                        <span className="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-700 dark:bg-green-900/30 dark:text-green-400">
+                          ใช้งาน
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-500 dark:bg-gray-700 dark:text-gray-400">
+                          ปิดใช้
+                        </span>
+                      )}
+                    </td>
+                    <td className={dt.td}>
+                      <span className="text-sm text-gray-500 dark:text-gray-400">
+                        {item.description ?? "-"}
+                      </span>
+                    </td>
+                    <td className={dt.td}>
+                      <div className="flex justify-center space-x-2">
+                        <button
+                          onClick={() => handleEditClick(item)}
+                          className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-500 transition-all hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-700 dark:bg-blue-900/30"
+                          title="แก้ไขข้อมูลกะผลิต"
+                        >
+                          <PencilIcon />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteClick(item)}
+                          className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-500 transition-all hover:bg-red-600 hover:text-white active:scale-90 dark:border-red-700 dark:bg-red-900/30"
+                          title="ลบกะผลิต"
+                        >
+                          <TrashBinIcon />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Pagination */}
+        {filteredList.length > 0 && (
+          <div className={dt.footer}>
+            <div className={dt.footerText}>
+              Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}–
+              {Math.min(currentPage * ITEMS_PER_PAGE, filteredList.length)}{" "}
+              of {filteredList.length} entries
+            </div>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                disabled={currentPage <= 1}
+                className={dt.navBtn}
+              >
+                <ChevronLeftIcon />
+              </button>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                <button
+                  key={page}
+                  onClick={() => setCurrentPage(page)}
+                  className={currentPage === page ? dt.pageBtnActive : dt.pageBtn}
+                >
+                  {page}
+                </button>
+              ))}
+              <button
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                disabled={currentPage >= totalPages}
+                className={`${dt.navBtn} rotate-180`}
+              >
+                <ChevronLeftIcon />
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ── Create Modal ── */}
+      <Modal
+        isOpen={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        showCloseButton={false}
+        className="max-w-lg"
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
+          <div className="flex items-center space-x-3">
+            <Clock className="h-5 w-5" />
+            <h3 className="text-lg font-black tracking-tight uppercase">
+              เพิ่มกะผลิตใหม่ (Add Shift)
+            </h3>
+          </div>
+          <button
+            onClick={() => setShowCreateModal(false)}
+            className="rounded-full p-2 transition-colors hover:bg-white/20"
+          >
+            <CloseIcon />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="space-y-5 p-8">
+          <div className={form.field}>
+            <label className={form.label}>ชื่อกะ (Shift Name)*</label>
+            <input
+              type="text"
+              value={newShift.name}
+              onChange={(e) => setNewShift({ ...newShift, name: e.target.value })}
+              placeholder="ตัวอย่าง: กะเช้า"
+              className={form.input}
+              autoFocus
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className={form.field}>
+              <label className={form.label}>เวลาเริ่ม*</label>
+              <input
+                type="text"
+                value={newShift.startTime}
+                onChange={(e) => setNewShift({ ...newShift, startTime: formatTimeInput(e.target.value) })}
+                placeholder="HH:MM"
+                maxLength={5}
+                className={form.input}
+              />
+            </div>
+            <div className={form.field}>
+              <label className={form.label}>เวลาสิ้นสุด*</label>
+              <input
+                type="text"
+                value={newShift.endTime}
+                onChange={(e) => setNewShift({ ...newShift, endTime: formatTimeInput(e.target.value) })}
+                placeholder="HH:MM"
+                maxLength={5}
+                className={form.input}
+              />
+            </div>
+          </div>
+
+          <div className={form.field}>
+            <label className={form.label}>คำอธิบาย</label>
+            <input
+              type="text"
+              value={newShift.description}
+              onChange={(e) => setNewShift({ ...newShift, description: e.target.value })}
+              placeholder="ตัวอย่าง: กะเช้า 08:00-16:00"
+              className={form.input}
+            />
+          </div>
+
+          <div className="flex items-center gap-3">
+            <label className="relative inline-flex cursor-pointer items-center">
+              <input
+                type="checkbox"
+                checked={newShift.isActive}
+                onChange={(e) => setNewShift({ ...newShift, isActive: e.target.checked })}
+                className="peer sr-only"
+              />
+              <div className="peer h-6 w-11 rounded-full bg-gray-200 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all after:content-[''] peer-checked:bg-brand-500 peer-checked:after:translate-x-full dark:bg-gray-700" />
+            </label>
+            <span className={form.label}>
+              {newShift.isActive ? "ใช้งาน (Active)" : "ปิดใช้ (Inactive)"}
+            </span>
+          </div>
+
+          {createError && (
+            <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-bold text-red-600 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400">
+              {createError}
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="flex space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
+          <button
+            onClick={() => setShowCreateModal(false)}
+            className="flex-1 py-3.5 text-xs font-black tracking-widest text-slate-400 uppercase transition-all hover:text-slate-600"
+          >
+            ยกเลิก
+          </button>
+          <button
+            onClick={handleCreate}
+            disabled={createLoading}
+            className={`${btn.base} ${btn.md} ${btn.primary} flex-1 uppercase`}
+          >
+            <span>{createLoading ? "กำลังบันทึก..." : "บันทึกข้อมูล"}</span>
+          </button>
+        </div>
+      </Modal>
+
+      {/* ── Edit Modal ── */}
+      <Modal
+        isOpen={showEditModal}
+        onClose={() => setShowEditModal(false)}
+        showCloseButton={false}
+        className="max-w-lg"
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
+          <div className="flex items-center space-x-3">
+            <Clock className="h-5 w-5" />
+            <h3 className="text-lg font-black tracking-tight uppercase">
+              แก้ไขข้อมูลกะผลิต (Edit Shift)
+            </h3>
+          </div>
+          <button
+            onClick={() => setShowEditModal(false)}
+            className="rounded-full p-2 transition-colors hover:bg-white/20"
+          >
+            <CloseIcon />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="space-y-5 p-8">
+          <div className={form.field}>
+            <label className={form.label}>ชื่อกะ (Shift Name)*</label>
+            <input
+              type="text"
+              value={editForm.name ?? ""}
+              onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+              placeholder="ตัวอย่าง: กะเช้า"
+              className={form.input}
+              autoFocus
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className={form.field}>
+              <label className={form.label}>เวลาเริ่ม*</label>
+              <input
+                type="text"
+                value={editForm.startTime ?? ""}
+                onChange={(e) => setEditForm({ ...editForm, startTime: formatTimeInput(e.target.value) })}
+                placeholder="HH:MM"
+                maxLength={5}
+                className={form.input}
+              />
+            </div>
+            <div className={form.field}>
+              <label className={form.label}>เวลาสิ้นสุด*</label>
+              <input
+                type="text"
+                value={editForm.endTime ?? ""}
+                onChange={(e) => setEditForm({ ...editForm, endTime: formatTimeInput(e.target.value) })}
+                placeholder="HH:MM"
+                maxLength={5}
+                className={form.input}
+              />
+            </div>
+          </div>
+
+          <div className={form.field}>
+            <label className={form.label}>คำอธิบาย</label>
+            <input
+              type="text"
+              value={editForm.description ?? ""}
+              onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+              placeholder="ตัวอย่าง: กะเช้า 08:00-16:00"
+              className={form.input}
+            />
+          </div>
+
+          <div className="flex items-center gap-3">
+            <label className="relative inline-flex cursor-pointer items-center">
+              <input
+                type="checkbox"
+                checked={editForm.isActive ?? true}
+                onChange={(e) => setEditForm({ ...editForm, isActive: e.target.checked })}
+                className="peer sr-only"
+              />
+              <div className="peer h-6 w-11 rounded-full bg-gray-200 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all after:content-[''] peer-checked:bg-brand-500 peer-checked:after:translate-x-full dark:bg-gray-700" />
+            </label>
+            <span className={form.label}>
+              {editForm.isActive ? "ใช้งาน (Active)" : "ปิดใช้ (Inactive)"}
+            </span>
+          </div>
+
+          {editError && (
+            <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-bold text-red-600 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400">
+              {editError}
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="flex space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
+          <button
+            onClick={() => setShowEditModal(false)}
+            className="flex-1 py-3.5 text-xs font-black tracking-widest text-slate-400 uppercase transition-all hover:text-slate-600"
+          >
+            ยกเลิก
+          </button>
+          <button
+            onClick={handleEditSave}
+            disabled={editLoading}
+            className={`${btn.base} ${btn.md} ${btn.primary} flex-1 uppercase`}
+          >
+            <span>{editLoading ? "กำลังบันทึก..." : "บันทึกข้อมูล"}</span>
+          </button>
+        </div>
+      </Modal>
+
+      {/* ── Delete Modal ── */}
+      <Modal
+        isOpen={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        showCloseButton={false}
+        className="max-w-sm"
+      >
+        <div className="p-6">
+          <h3 className="mb-2 text-lg font-bold text-slate-800 dark:text-white">
+            ยืนยันการลบกะผลิต
+          </h3>
+          <p className="text-sm text-slate-500 dark:text-gray-400">
+            คุณต้องการลบกะผลิต{" "}
+            <span className="font-bold text-red-600">{deleteTarget?.name}</span>{" "}
+            หรือไม่?
+          </p>
+          {deleteError && (
+            <div className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400">
+              {deleteError}
+            </div>
+          )}
+          <div className="mt-6 flex space-x-3">
+            <button
+              onClick={() => setShowDeleteModal(false)}
+              className={`${btn.base} ${btn.md} ${btn.secondary} w-full`}
+            >
+              ยกเลิก
+            </button>
+            <button
+              onClick={handleDeleteConfirm}
+              disabled={deleteLoading}
+              className={`${btn.base} ${btn.md} ${btn.danger} w-full`}
+            >
+              {deleteLoading ? "กำลังลบ..." : "ลบ"}
+            </button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+}

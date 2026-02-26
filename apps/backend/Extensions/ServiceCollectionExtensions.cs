@@ -30,6 +30,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IStaffService, StaffService>();
         services.AddScoped<IMachinesService, MachinesService>();
         services.AddScoped<IPackSizeService, PackSizeService>();
+        services.AddScoped<IShiftService, ShiftService>();
         return services;
     }
 }

@@ -24,6 +24,7 @@ import {
   PlugInIcon,
   PieChartIcon,
   BoxIconLine,
+  TimeIcon,
 } from "../icons/index";
 import type { ModuleItem } from "@/types/auth";
 
@@ -46,6 +47,7 @@ const iconMap: Record<string, React.ReactNode> = {
   PlugInIcon: <PlugInIcon />,
   PieChartIcon: <PieChartIcon />,
   BoxIconLine: <BoxIconLine />,
+  TimeIcon: <TimeIcon />,
 };
 
 type NavItem = {
