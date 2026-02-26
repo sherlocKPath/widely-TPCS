@@ -24,4 +24,55 @@ public class CuttingController : ControllerBase
         var result = await _cuttingService.GetListAsync(filter);
         return Ok(ApiResponse<PaginatedResult<CuttingListDto>>.Ok(result));
     }
+
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody] CreateCuttingRequest request)
+    {
+        try
+        {
+            var result = await _cuttingService.CreateAsync(request);
+            return Ok(ApiResponse<CreateCuttingResponse>.Ok(result, "สร้างบันทึกการตัดสำเร็จ"));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ApiResponse<CreateCuttingResponse>.Fail(ex.Message));
+        }
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<IActionResult> GetDetail(Guid id)
+    {
+        var result = await _cuttingService.GetDetailAsync(id);
+        if (result == null)
+            return NotFound(ApiResponse<object>.Fail("ไม่พบข้อมูลบันทึกการตัด"));
+        return Ok(ApiResponse<CuttingDetailDto>.Ok(result));
+    }
+
+    [HttpPut("{id:guid}")]
+    public async Task<IActionResult> Save(Guid id, [FromBody] SaveCuttingRequest request)
+    {
+        try
+        {
+            await _cuttingService.SaveAsync(id, request);
+            return Ok(ApiResponse<string>.Ok("", "บันทึกข้อมูลสำเร็จ"));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ApiResponse<string>.Fail(ex.Message));
+        }
+    }
+
+    [HttpGet("lookup/job-orders")]
+    public async Task<IActionResult> LookupJobOrders([FromQuery] string? search)
+    {
+        var result = await _cuttingService.LookupJobOrdersAsync(search);
+        return Ok(ApiResponse<List<JobOrderLookupDto>>.Ok(result));
+    }
+
+    [HttpGet("lookup/machines")]
+    public async Task<IActionResult> LookupMachines()
+    {
+        var result = await _cuttingService.LookupMachinesAsync();
+        return Ok(ApiResponse<List<MachineLookupDto>>.Ok(result));
+    }
 }

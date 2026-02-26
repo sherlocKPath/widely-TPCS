@@ -33,6 +33,8 @@ public partial class JobOrder
 
     public string? UpdatedBy { get; set; }
 
+    public virtual ICollection<CuttingItem> CuttingItems { get; set; } = new List<CuttingItem>();
+
     public virtual ICollection<DemoldItem> DemoldItems { get; set; } = new List<DemoldItem>();
 
     public virtual ICollection<GoodsReceiptItem> GoodsReceiptItems { get; set; } = new List<GoodsReceiptItem>();

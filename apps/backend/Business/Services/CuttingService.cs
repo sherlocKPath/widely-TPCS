@@ -1,4 +1,8 @@
+using Microsoft.EntityFrameworkCore;
 using TPCS.Api.Business.Interfaces;
+using TPCS.Api.DataAccess.Context;
+using TPCS.Api.DataAccess.Entities;
+using TPCS.Api.DataAccess.Repositories.Interfaces;
 using TPCS.Api.DTOs.Common;
 using TPCS.Api.DTOs.Production;
 
@@ -6,121 +10,295 @@ namespace TPCS.Api.Business.Services;
 
 public class CuttingService : ICuttingService
 {
-    // Mockup data — จะเปลี่ยนเป็นดึงจาก DB ภายหลัง
-    private static readonly List<CuttingListDto> MockData =
-    [
-        new()
-        {
-            Id = "CUT-001",
-            JobNo = "J104/0868",
-            ProductCode = "TB-0000PL17-00",
-            ProductShortName = "PP-PL17 FB ถาด",
-            MachineCode = "MC 6, 6A",
-            MfgDate = new DateOnly(2026, 1, 1),
-            StartTime = "19:00",
-            EndTime = "04:00",
-            Shift = "B",
-            TotalA = 1070,
-            TotalB = 0,
-            CreatedBy = "admin_staff",
-            UpdatedBy = "supervisor_01",
-        },
-        new()
-        {
-            Id = "CUT-002",
-            JobNo = "J105/0868",
-            ProductCode = "TB-0000PL18-00",
-            ProductShortName = "PP-PL18 BK",
-            MachineCode = "MC 5",
-            MfgDate = new DateOnly(2026, 1, 2),
-            StartTime = "07:00",
-            EndTime = "19:00",
-            Shift = "A",
-            TotalA = 500,
-            TotalB = 12,
-            CreatedBy = "operator_02",
-            UpdatedBy = null,
-        },
-        new()
-        {
-            Id = "CUT-003",
-            JobNo = "J106/0868",
-            ProductCode = "TB-0000PL19-00",
-            ProductShortName = "PP-PL19 WH ฝา",
-            MachineCode = "MC 3",
-            MfgDate = new DateOnly(2026, 1, 3),
-            StartTime = "07:00",
-            EndTime = "19:00",
-            Shift = "A",
-            TotalA = 820,
-            TotalB = 5,
-            CreatedBy = "operator_03",
-            UpdatedBy = "admin_staff",
-        },
-        new()
-        {
-            Id = "CUT-004",
-            JobNo = "J107/0868",
-            ProductCode = "TB-0000PL20-00",
-            ProductShortName = "PP-PL20 CL",
-            MachineCode = "MC 2, 2A",
-            MfgDate = new DateOnly(2026, 1, 3),
-            StartTime = "19:00",
-            EndTime = "04:00",
-            Shift = "B",
-            TotalA = 640,
-            TotalB = 8,
-            CreatedBy = "admin_staff",
-            UpdatedBy = null,
-        },
-        new()
-        {
-            Id = "CUT-005",
-            JobNo = "J108/0868",
-            ProductCode = "TB-0000PL17-01",
-            ProductShortName = "PP-PL17 FB ฝา",
-            MachineCode = "MC 6",
-            MfgDate = new DateOnly(2026, 1, 4),
-            StartTime = "07:00",
-            EndTime = "19:00",
-            Shift = "A",
-            TotalA = 930,
-            TotalB = 0,
-            CreatedBy = "operator_02",
-            UpdatedBy = "supervisor_01",
-        },
-    ];
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly ThepvimolDbContext _thepvimolDb;
 
-    public Task<PaginatedResult<CuttingListDto>> GetListAsync(CuttingFilterRequest filter)
+    public CuttingService(IUnitOfWork unitOfWork, ThepvimolDbContext thepvimolDb)
     {
-        var query = MockData.AsEnumerable();
+        _unitOfWork = unitOfWork;
+        _thepvimolDb = thepvimolDb;
+    }
 
-        if (!string.IsNullOrWhiteSpace(filter.JobNo))
-            query = query.Where(x => x.JobNo.Contains(filter.JobNo, StringComparison.OrdinalIgnoreCase));
+    public async Task<PaginatedResult<CuttingListDto>> GetListAsync(CuttingFilterRequest filter)
+    {
+        var productLookup = await _thepvimolDb.VwProducts
+            .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
 
-        if (!string.IsNullOrWhiteSpace(filter.ProductCode))
-            query = query.Where(x =>
-                x.ProductCode.Contains(filter.ProductCode, StringComparison.OrdinalIgnoreCase) ||
-                (x.ProductShortName?.Contains(filter.ProductCode, StringComparison.OrdinalIgnoreCase) ?? false));
-
-        if (!string.IsNullOrWhiteSpace(filter.MachineCode))
-            query = query.Where(x => x.MachineCode.Contains(filter.MachineCode, StringComparison.OrdinalIgnoreCase));
-
-        if (!string.IsNullOrWhiteSpace(filter.Shift))
-            query = query.Where(x => x.Shift.Equals(filter.Shift, StringComparison.OrdinalIgnoreCase));
+        var query = _unitOfWork.Repository<Cutting>().Query()
+            .Include(c => c.CuttingItems)
+                .ThenInclude(ci => ci.CuttingStaffs)
+            .AsQueryable();
 
         if (filter.StartDate.HasValue)
-            query = query.Where(x => x.MfgDate >= DateOnly.FromDateTime(filter.StartDate.Value));
+            query = query.Where(c => c.CuttingDate >= DateOnly.FromDateTime(filter.StartDate.Value));
 
         if (filter.EndDate.HasValue)
-            query = query.Where(x => x.MfgDate <= DateOnly.FromDateTime(filter.EndDate.Value));
+            query = query.Where(c => c.CuttingDate <= DateOnly.FromDateTime(filter.EndDate.Value));
 
-        var list = query.OrderByDescending(x => x.MfgDate).ToList();
-        var items = list
+        if (!string.IsNullOrWhiteSpace(filter.JobNo))
+            query = query.Where(c => c.CuttingItems.Any(ci =>
+                ci.JobNo != null && ci.JobNo.Contains(filter.JobNo)));
+
+        if (!string.IsNullOrWhiteSpace(filter.ProductCode))
+            query = query.Where(c => c.CuttingItems.Any(ci =>
+                ci.ProductCode.Contains(filter.ProductCode)));
+
+        if (!string.IsNullOrWhiteSpace(filter.MachineCode))
+            query = query.Where(c => c.CuttingItems.Any(ci =>
+                ci.MachineCode.Contains(filter.MachineCode)));
+
+        var totalCount = await query.CountAsync();
+
+        var cuttings = await query
+            .OrderByDescending(c => c.CuttingDate)
+            .ThenByDescending(c => c.CreatedAt)
             .Skip((filter.Page - 1) * filter.PageSize)
             .Take(filter.PageSize)
+            .ToListAsync();
+
+        var items = cuttings.Select(c => new CuttingListDto
+        {
+            Id = c.Id,
+            CuttingDate = c.CuttingDate,
+            StartTime = c.StartTime,
+            EndTime = c.EndTime,
+            Remark = c.Remark,
+            CreatedBy = c.CreatedBy,
+            UpdatedBy = c.UpdatedBy,
+            ItemCount = c.CuttingItems.Count,
+            StaffCount = c.CuttingItems.SelectMany(ci => ci.CuttingStaffs).Select(s => s.StaffId).Distinct().Count(),
+            TotalQty = c.CuttingItems.SelectMany(ci => ci.CuttingStaffs).Sum(s => s.QtySum ?? 0),
+            Items = c.CuttingItems.Select(ci => new CuttingItemSummaryDto
+            {
+                Id = ci.Id,
+                JobNo = ci.JobNo,
+                ProductCode = ci.ProductCode,
+                ProductShortName = productLookup.TryGetValue(ci.ProductCode, out var sn) ? sn : ci.ProductCode,
+                MachineCode = ci.MachineCode,
+                TotalA = ci.CuttingStaffs.Sum(s => s.QtyA ?? 0),
+                TotalB = ci.CuttingStaffs.Sum(s => s.QtyB ?? 0),
+            }).ToList(),
+        }).ToList();
+
+        return new PaginatedResult<CuttingListDto>(items, totalCount, filter.Page, filter.PageSize);
+    }
+
+    public async Task<CreateCuttingResponse> CreateAsync(CreateCuttingRequest request)
+    {
+        var cutting = new Cutting
+        {
+            Id = Guid.NewGuid(),
+            CuttingDate = request.CuttingDate,
+            StartTime = request.StartTime,
+            EndTime = request.EndTime,
+            CreatedAt = DateTime.UtcNow,
+        };
+
+        await _unitOfWork.Repository<Cutting>().AddAsync(cutting);
+        await _unitOfWork.SaveChangesAsync();
+
+        return new CreateCuttingResponse { Id = cutting.Id };
+    }
+
+    public async Task<CuttingDetailDto?> GetDetailAsync(Guid id)
+    {
+        var cutting = await _unitOfWork.Repository<Cutting>().Query()
+            .Include(c => c.CuttingItems)
+                .ThenInclude(ci => ci.CuttingStaffs)
+                    .ThenInclude(cs => cs.Staff)
+            .FirstOrDefaultAsync(c => c.Id == id);
+
+        if (cutting == null) return null;
+
+        var productLookup = await _thepvimolDb.VwProducts
+            .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
+
+        // Build items (columns)
+        var items = cutting.CuttingItems.Select(ci => new CuttingItemDetailDto
+        {
+            Id = ci.Id,
+            JobOrderId = ci.JobOrderId,
+            JobNo = ci.JobNo,
+            ProductCode = ci.ProductCode,
+            ProductShortName = productLookup.TryGetValue(ci.ProductCode, out var sn) ? sn : ci.ProductCode,
+            MachineCode = ci.MachineCode,
+        }).ToList();
+
+        // Build staffs (rows) — collect unique staff across all items
+        var allStaffEntries = cutting.CuttingItems
+            .SelectMany(ci => ci.CuttingStaffs)
             .ToList();
 
-        return Task.FromResult(new PaginatedResult<CuttingListDto>(items, list.Count, filter.Page, filter.PageSize));
+        var uniqueStaffs = allStaffEntries
+            .Select(cs => new { cs.StaffId, cs.Staff.StaffName })
+            .DistinctBy(s => s.StaffId)
+            .ToList();
+
+        var staffs = uniqueStaffs.Select(s => new CuttingStaffDetailDto
+        {
+            StaffId = s.StaffId,
+            StaffName = s.StaffName,
+            Performances = cutting.CuttingItems.Select(ci =>
+            {
+                var entry = allStaffEntries.FirstOrDefault(cs =>
+                    cs.StaffId == s.StaffId && cs.CuttingItemId == ci.Id);
+                return new CuttingPerformanceDto
+                {
+                    Id = entry?.Id,
+                    CuttingItemId = ci.Id,
+                    QtyA = entry?.QtyA,
+                    QtyB = entry?.QtyB,
+                };
+            }).ToList(),
+        }).ToList();
+
+        return new CuttingDetailDto
+        {
+            Id = cutting.Id,
+            CuttingDate = cutting.CuttingDate,
+            StartTime = cutting.StartTime,
+            EndTime = cutting.EndTime,
+            Remark = cutting.Remark,
+            CreatedBy = cutting.CreatedBy,
+            Items = items,
+            Staffs = staffs,
+        };
+    }
+
+    public async Task SaveAsync(Guid id, SaveCuttingRequest request)
+    {
+        var cutting = await _unitOfWork.Repository<Cutting>().Query()
+            .Include(c => c.CuttingItems)
+                .ThenInclude(ci => ci.CuttingStaffs)
+            .FirstOrDefaultAsync(c => c.Id == id)
+            ?? throw new InvalidOperationException("ไม่พบข้อมูลบันทึกการตัด");
+
+        // Update header
+        cutting.StartTime = request.StartTime;
+        cutting.EndTime = request.EndTime;
+        cutting.Remark = request.Remark;
+        cutting.UpdatedAt = DateTime.UtcNow;
+
+        var cuttingItemRepo = _unitOfWork.Repository<CuttingItem>();
+        var cuttingStaffRepo = _unitOfWork.Repository<CuttingStaff>();
+
+        // Remove all existing staff entries first (will recreate from request)
+        var allExistingStaffs = cutting.CuttingItems.SelectMany(ci => ci.CuttingStaffs).ToList();
+        foreach (var staff in allExistingStaffs)
+            cuttingStaffRepo.Delete(staff);
+
+        // Sync items — remove items not in request
+        var requestItemIds = request.Items.Where(i => i.Id.HasValue).Select(i => i.Id!.Value).ToHashSet();
+        var itemsToRemove = cutting.CuttingItems.Where(ci => !requestItemIds.Contains(ci.Id)).ToList();
+        foreach (var item in itemsToRemove)
+            cuttingItemRepo.Delete(item);
+
+        // Build ordered list of item GUIDs (by index in request.Items)
+        var resolvedItemIds = new List<Guid>();
+
+        foreach (var reqItem in request.Items)
+        {
+            if (reqItem.Id.HasValue)
+            {
+                // Update existing item
+                var existing = cutting.CuttingItems.FirstOrDefault(ci => ci.Id == reqItem.Id.Value);
+                if (existing != null)
+                {
+                    existing.JobOrderId = reqItem.JobOrderId;
+                    existing.JobNo = reqItem.JobNo;
+                    existing.ProductCode = reqItem.ProductCode;
+                    existing.MachineCode = reqItem.MachineCode;
+                    existing.UpdatedAt = DateTime.UtcNow;
+                    resolvedItemIds.Add(existing.Id);
+                }
+            }
+            else
+            {
+                // Add new item
+                var newItem = new CuttingItem
+                {
+                    Id = Guid.NewGuid(),
+                    CuttingId = id,
+                    JobOrderId = reqItem.JobOrderId,
+                    JobNo = reqItem.JobNo,
+                    ProductCode = reqItem.ProductCode,
+                    MachineCode = reqItem.MachineCode,
+                    CreatedAt = DateTime.UtcNow,
+                };
+                await cuttingItemRepo.AddAsync(newItem);
+                resolvedItemIds.Add(newItem.Id);
+            }
+        }
+
+        // Create staff entries from request — ใช้ ItemIndex เพื่อ resolve เป็น real GUID
+        foreach (var reqStaff in request.Staffs)
+        {
+            foreach (var perf in reqStaff.Performances)
+            {
+                if ((perf.QtyA ?? 0) == 0 && (perf.QtyB ?? 0) == 0)
+                    continue; // Skip empty entries
+
+                if (perf.ItemIndex < 0 || perf.ItemIndex >= resolvedItemIds.Count)
+                    continue; // Skip invalid index
+
+                var newStaff = new CuttingStaff
+                {
+                    Id = Guid.NewGuid(),
+                    CuttingId = id,
+                    CuttingItemId = resolvedItemIds[perf.ItemIndex],
+                    StaffId = reqStaff.StaffId,
+                    QtyA = perf.QtyA,
+                    QtyB = perf.QtyB,
+                    QtySum = (perf.QtyA ?? 0) + (perf.QtyB ?? 0),
+                    CreatedAt = DateTime.UtcNow,
+                };
+                await cuttingStaffRepo.AddAsync(newStaff);
+            }
+        }
+
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    public async Task<List<JobOrderLookupDto>> LookupJobOrdersAsync(string? search)
+    {
+        var productLookup = await _thepvimolDb.VwProducts
+            .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
+
+        var query = _unitOfWork.Repository<JobOrder>().Query()
+            .Where(j => j.IsCancelled != true);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(j =>
+                (j.JobNo != null && j.JobNo.Contains(term)) ||
+                j.ProductCode.Contains(term));
+        }
+
+        var jobs = await query
+            .OrderByDescending(j => j.OrderDate)
+            .Take(50)
+            .ToListAsync();
+
+        return jobs.Select(j => new JobOrderLookupDto
+        {
+            Id = j.Id,
+            JobNo = j.JobNo ?? "",
+            ProductCode = j.ProductCode,
+            ProductShortName = productLookup.TryGetValue(j.ProductCode, out var sn) ? sn : null,
+        }).ToList();
+    }
+
+    public async Task<List<MachineLookupDto>> LookupMachinesAsync()
+    {
+        var machines = await _unitOfWork.Repository<Machine>().Query()
+            .OrderBy(m => m.MachineCode)
+            .ToListAsync();
+
+        return machines.Select(m => new MachineLookupDto
+        {
+            MachineCode = m.MachineCode,
+            MachineName = m.MachineName,
+        }).ToList();
     }
 }

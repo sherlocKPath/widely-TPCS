@@ -2,25 +2,112 @@ export interface CuttingFilterParams {
   jobNo?: string;
   productCode?: string;
   machineCode?: string;
-  shift?: string;
   startDate?: string;
   endDate?: string;
   page?: number;
   pageSize?: number;
 }
 
-export interface CuttingListDto {
+export interface CuttingItemSummaryDto {
   id: string;
-  jobNo: string;
+  jobNo: string | null;
   productCode: string;
   productShortName: string | null;
   machineCode: string;
-  mfgDate: string;
-  startTime: string;
-  endTime: string;
-  shift: string;
   totalA: number;
   totalB: number;
+}
+
+export interface CuttingListDto {
+  id: string;
+  cuttingDate: string;
+  startTime: string;
+  endTime: string;
+  remark: string | null;
   createdBy: string | null;
   updatedBy: string | null;
+  itemCount: number;
+  staffCount: number;
+  totalQty: number;
+  items: CuttingItemSummaryDto[];
+}
+
+// ── Create ──
+
+export interface CreateCuttingRequest {
+  cuttingDate: string;
+  startTime: string;
+  endTime: string;
+}
+
+// ── Detail Page Types ──
+
+export interface CuttingDetailDto {
+  id: string;
+  cuttingDate: string;
+  startTime: string;
+  endTime: string;
+  remark: string | null;
+  createdBy: string | null;
+  items: CuttingItemDetailDto[];
+  staffs: CuttingStaffDetailDto[];
+}
+
+export interface CuttingItemDetailDto {
+  id: string;
+  jobOrderId: string;
+  jobNo: string | null;
+  productCode: string;
+  productShortName: string | null;
+  machineCode: string;
+}
+
+export interface CuttingStaffDetailDto {
+  staffId: string;
+  staffName: string;
+  performances: CuttingPerformanceDto[];
+}
+
+export interface CuttingPerformanceDto {
+  id: string | null;
+  cuttingItemId: string;
+  qtyA: number | null;
+  qtyB: number | null;
+}
+
+// ── Save Request Types ──
+
+export interface SaveCuttingRequest {
+  startTime: string;
+  endTime: string;
+  remark?: string;
+  items: SaveCuttingItemRequest[];
+  staffs: SaveCuttingStaffRequest[];
+}
+
+export interface SaveCuttingItemRequest {
+  id?: string;
+  jobOrderId: string;
+  jobNo?: string;
+  productCode: string;
+  machineCode: string;
+}
+
+export interface SaveCuttingStaffRequest {
+  staffId: string;
+  performances: SaveCuttingPerformanceRequest[];
+}
+
+export interface SaveCuttingPerformanceRequest {
+  id?: string;
+  itemIndex: number;
+  qtyA?: number;
+  qtyB?: number;
+}
+
+// ── Lookup Types ──
+
+export interface MachineLookupDto {
+  machineCode: string;
+  machineName: string | null;
 }
