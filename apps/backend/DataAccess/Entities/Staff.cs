@@ -19,7 +19,5 @@ public partial class Staff
 
     public string? UpdatedBy { get; set; }
 
-    public virtual ICollection<CuttingStaff> CuttingStaffs { get; set; } = new List<CuttingStaff>();
-
     public virtual ICollection<DemoldStaff> DemoldStaffs { get; set; } = new List<DemoldStaff>();
 }

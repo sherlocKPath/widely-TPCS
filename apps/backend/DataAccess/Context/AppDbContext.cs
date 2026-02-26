@@ -20,12 +20,6 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<AppUser> AppUsers { get; set; }
 
-    public virtual DbSet<Cutting> Cuttings { get; set; }
-
-    public virtual DbSet<CuttingItem> CuttingItems { get; set; }
-
-    public virtual DbSet<CuttingStaff> CuttingStaffs { get; set; }
-
     public virtual DbSet<Demold> Demolds { get; set; }
 
     public virtual DbSet<DemoldItem> DemoldItems { get; set; }
@@ -54,24 +48,27 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<ProductionRollHeight> ProductionRollHeights { get; set; }
 
+    public virtual DbSet<Shift> Shifts { get; set; }
+
     public virtual DbSet<Staff> Staff { get; set; }
 
     public virtual DbSet<VwMaterial> VwMaterials { get; set; }
 
+    public virtual DbSet<VwOrder> VwOrders { get; set; }
+
+    public virtual DbSet<VwProduct> VwProducts { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder
-            .UseCollation("utf8mb3_general_ci")
-            .HasCharSet("utf8mb3");
+            .UseCollation("utf8mb4_unicode_ci")
+            .HasCharSet("utf8mb4");
 
         modelBuilder.Entity<AppModule>(entity =>
         {
             entity.HasKey(e => e.Code).HasName("PRIMARY");
 
-            entity
-                .ToTable("app_module")
-                .HasCharSet("utf8mb4")
-                .UseCollation("utf8mb4_unicode_ci");
+            entity.ToTable("app_module");
 
             entity.Property(e => e.Code)
                 .HasMaxLength(30)
@@ -104,10 +101,7 @@ public partial class AppDbContext : DbContext
         {
             entity.HasKey(e => e.Code).HasName("PRIMARY");
 
-            entity
-                .ToTable("app_role")
-                .HasCharSet("utf8mb4")
-                .UseCollation("utf8mb4_unicode_ci");
+            entity.ToTable("app_role");
 
             entity.Property(e => e.Code)
                 .HasMaxLength(30)
@@ -123,10 +117,7 @@ public partial class AppDbContext : DbContext
                 .HasName("PRIMARY")
                 .HasAnnotation("MySql:IndexPrefixLength", new[] { 0, 0 });
 
-            entity
-                .ToTable("app_role_module")
-                .HasCharSet("utf8mb4")
-                .UseCollation("utf8mb4_unicode_ci");
+            entity.ToTable("app_role_module");
 
             entity.HasIndex(e => e.AppModuleCode, "fk_commu_role_module_commu_module1_idx");
 
@@ -163,10 +154,7 @@ public partial class AppDbContext : DbContext
         {
             entity.HasKey(e => e.Id).HasName("PRIMARY");
 
-            entity
-                .ToTable("app_user")
-                .HasCharSet("utf8mb4")
-                .UseCollation("utf8mb4_unicode_ci");
+            entity.ToTable("app_user");
 
             entity.HasIndex(e => e.AppRoleCode, "fk_app_user_app_role1_idx");
 
@@ -226,155 +214,11 @@ public partial class AppDbContext : DbContext
                 .HasConstraintName("fk_app_user_app_role1");
         });
 
-        modelBuilder.Entity<Cutting>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("PRIMARY");
-
-            entity
-                .ToTable("cutting")
-                .HasCharSet("utf8mb4")
-                .UseCollation("utf8mb4_unicode_ci");
-
-            entity.Property(e => e.Id).HasColumnName("id");
-            entity.Property(e => e.CreatedAt)
-                .HasColumnType("datetime")
-                .HasColumnName("created_at");
-            entity.Property(e => e.CreatedBy)
-                .HasMaxLength(100)
-                .HasColumnName("created_by");
-            entity.Property(e => e.CuttingDate).HasColumnName("cutting_date");
-            entity.Property(e => e.EndTime)
-                .HasColumnType("time")
-                .HasColumnName("end_time");
-            entity.Property(e => e.Remark)
-                .HasColumnType("text")
-                .HasColumnName("remark");
-            entity.Property(e => e.StartTime)
-                .HasColumnType("time")
-                .HasColumnName("start_time");
-            entity.Property(e => e.UpdatedAt)
-                .HasColumnType("datetime")
-                .HasColumnName("updated_at");
-            entity.Property(e => e.UpdatedBy)
-                .HasMaxLength(100)
-                .HasColumnName("updated_by");
-        });
-
-        modelBuilder.Entity<CuttingItem>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("PRIMARY");
-
-            entity
-                .ToTable("cutting_item")
-                .HasCharSet("utf8mb4")
-                .UseCollation("utf8mb4_unicode_ci");
-
-            entity.HasIndex(e => e.CuttingId, "fk_cutting_item_cutting");
-
-            entity.HasIndex(e => e.JobOrderId, "fk_cutting_item_job");
-
-            entity.HasIndex(e => e.MachineCode, "fk_cutting_item_machine");
-
-            entity.Property(e => e.Id).HasColumnName("id");
-            entity.Property(e => e.CreatedAt)
-                .HasColumnType("datetime")
-                .HasColumnName("created_at");
-            entity.Property(e => e.CreatedBy)
-                .HasMaxLength(100)
-                .HasColumnName("created_by");
-            entity.Property(e => e.CuttingId).HasColumnName("cutting_id");
-            entity.Property(e => e.JobNo)
-                .HasMaxLength(20)
-                .HasColumnName("job_no");
-            entity.Property(e => e.JobOrderId).HasColumnName("job_order_id");
-            entity.Property(e => e.MachineCode)
-                .HasMaxLength(20)
-                .HasColumnName("machine_code");
-            entity.Property(e => e.ProductCode)
-                .HasMaxLength(50)
-                .HasColumnName("product_code");
-            entity.Property(e => e.UpdatedAt)
-                .HasColumnType("datetime")
-                .HasColumnName("updated_at");
-            entity.Property(e => e.UpdatedBy)
-                .HasMaxLength(100)
-                .HasColumnName("updated_by");
-
-            entity.HasOne(d => d.Cutting).WithMany(p => p.CuttingItems)
-                .HasForeignKey(d => d.CuttingId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_cutting_item_cutting");
-
-            entity.HasOne(d => d.JobOrder).WithMany(p => p.CuttingItems)
-                .HasForeignKey(d => d.JobOrderId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_cutting_item_job");
-
-            entity.HasOne(d => d.MachineCodeNavigation).WithMany(p => p.CuttingItems)
-                .HasForeignKey(d => d.MachineCode)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_cutting_item_machine");
-        });
-
-        modelBuilder.Entity<CuttingStaff>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("PRIMARY");
-
-            entity
-                .ToTable("cutting_staff")
-                .HasCharSet("utf8mb4")
-                .UseCollation("utf8mb4_unicode_ci");
-
-            entity.HasIndex(e => e.CuttingId, "fk_cutting_staff_cutting");
-
-            entity.HasIndex(e => e.CuttingItemId, "fk_cutting_staff_item");
-
-            entity.HasIndex(e => e.StaffId, "fk_cutting_staff_staff");
-
-            entity.Property(e => e.Id).HasColumnName("id");
-            entity.Property(e => e.CreatedAt)
-                .HasColumnType("datetime")
-                .HasColumnName("created_at");
-            entity.Property(e => e.CreatedBy)
-                .HasMaxLength(100)
-                .HasColumnName("created_by");
-            entity.Property(e => e.CuttingId).HasColumnName("cutting_id");
-            entity.Property(e => e.CuttingItemId).HasColumnName("cutting_item_id");
-            entity.Property(e => e.QtyA).HasColumnName("qty_a");
-            entity.Property(e => e.QtyB).HasColumnName("qty_b");
-            entity.Property(e => e.QtySum).HasColumnName("qty_sum");
-            entity.Property(e => e.StaffId).HasColumnName("staff_id");
-            entity.Property(e => e.UpdatedAt)
-                .HasColumnType("datetime")
-                .HasColumnName("updated_at");
-            entity.Property(e => e.UpdatedBy)
-                .HasMaxLength(100)
-                .HasColumnName("updated_by");
-
-            entity.HasOne(d => d.Cutting).WithMany(p => p.CuttingStaffs)
-                .HasForeignKey(d => d.CuttingId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_cutting_staff_cutting");
-
-            entity.HasOne(d => d.CuttingItem).WithMany(p => p.CuttingStaffs)
-                .HasForeignKey(d => d.CuttingItemId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_cutting_staff_item");
-
-            entity.HasOne(d => d.Staff).WithMany(p => p.CuttingStaffs)
-                .HasForeignKey(d => d.StaffId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_cutting_staff_staff");
-        });
-
         modelBuilder.Entity<Demold>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("PRIMARY");
 
-            entity
-                .ToTable("demold")
-                .HasCharSet("utf8mb4")
-                .UseCollation("utf8mb4_unicode_ci");
+            entity.ToTable("demold");
 
             entity.Property(e => e.Id).HasColumnName("id");
             entity.Property(e => e.CreatedAt)
@@ -405,10 +249,7 @@ public partial class AppDbContext : DbContext
         {
             entity.HasKey(e => e.Id).HasName("PRIMARY");
 
-            entity
-                .ToTable("demold_item")
-                .HasCharSet("utf8mb4")
-                .UseCollation("utf8mb4_unicode_ci");
+            entity.ToTable("demold_item");
 
             entity.HasIndex(e => e.DemoldId, "fk_demold_item_demold");
 
@@ -460,10 +301,7 @@ public partial class AppDbContext : DbContext
         {
             entity.HasKey(e => e.Id).HasName("PRIMARY");
 
-            entity
-                .ToTable("demold_staff")
-                .HasCharSet("utf8mb4")
-                .UseCollation("utf8mb4_unicode_ci");
+            entity.ToTable("demold_staff");
 
             entity.HasIndex(e => e.DemoldId, "fk_demold_staff_demold");
 
@@ -511,10 +349,7 @@ public partial class AppDbContext : DbContext
         {
             entity.HasKey(e => e.Id).HasName("PRIMARY");
 
-            entity
-                .ToTable("goods_receipt")
-                .HasCharSet("utf8mb4")
-                .UseCollation("utf8mb4_unicode_ci");
+            entity.ToTable("goods_receipt");
 
             entity.Property(e => e.Id).HasColumnName("id");
             entity.Property(e => e.CreatedAt)
@@ -539,10 +374,7 @@ public partial class AppDbContext : DbContext
         {
             entity.HasKey(e => e.Id).HasName("PRIMARY");
 
-            entity
-                .ToTable("goods_receipt_item")
-                .HasCharSet("utf8mb4")
-                .UseCollation("utf8mb4_unicode_ci");
+            entity.ToTable("goods_receipt_item");
 
             entity.HasIndex(e => e.JobOrderId, "fk_gr_item_job_order");
 
@@ -591,10 +423,7 @@ public partial class AppDbContext : DbContext
         {
             entity.HasKey(e => e.Id).HasName("PRIMARY");
 
-            entity
-                .ToTable("goods_receipt_slot")
-                .HasCharSet("utf8mb4")
-                .UseCollation("utf8mb4_unicode_ci");
+            entity.ToTable("goods_receipt_slot");
 
             entity.HasIndex(e => e.GoodsReceiptItemId, "fk_gr_slot_item");
 
@@ -613,13 +442,23 @@ public partial class AppDbContext : DbContext
         {
             entity.HasKey(e => e.Id).HasName("PRIMARY");
 
-            entity
-                .ToTable("item_pack_size")
-                .HasCharSet("utf8mb4")
-                .UseCollation("utf8mb4_unicode_ci");
+            entity.ToTable("item_pack_size");
 
             entity.Property(e => e.Id).HasColumnName("id");
             entity.Property(e => e.Amount).HasColumnName("amount");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("datetime")
+                .HasColumnName("created_at");
+            entity.Property(e => e.CreatedBy)
+                .HasMaxLength(100)
+                .HasColumnName("created_by");
+            entity.Property(e => e.Description)
+                .HasMaxLength(255)
+                .HasColumnName("description");
+            entity.Property(e => e.IsActive)
+                .HasDefaultValueSql("'1'")
+                .HasColumnName("is_active");
             entity.Property(e => e.PackSizeCode)
                 .HasMaxLength(50)
                 .HasColumnName("pack_size_code");
@@ -629,16 +468,21 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.ProductCode)
                 .HasMaxLength(50)
                 .HasColumnName("product_code");
+            entity.Property(e => e.UpdatedAt)
+                .ValueGeneratedOnAddOrUpdate()
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("datetime")
+                .HasColumnName("updated_at");
+            entity.Property(e => e.UpdatedBy)
+                .HasMaxLength(100)
+                .HasColumnName("updated_by");
         });
 
         modelBuilder.Entity<JobOrder>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("PRIMARY");
 
-            entity
-                .ToTable("job_order")
-                .HasCharSet("utf8mb4")
-                .UseCollation("utf8mb4_unicode_ci");
+            entity.ToTable("job_order");
 
             entity.HasIndex(e => e.JobStatus, "fk_job_order_status");
 
@@ -691,10 +535,7 @@ public partial class AppDbContext : DbContext
         {
             entity.HasKey(e => e.StatusCode).HasName("PRIMARY");
 
-            entity
-                .ToTable("job_status")
-                .HasCharSet("utf8mb4")
-                .UseCollation("utf8mb4_unicode_ci");
+            entity.ToTable("job_status");
 
             entity.Property(e => e.StatusCode)
                 .HasMaxLength(20)
@@ -711,29 +552,50 @@ public partial class AppDbContext : DbContext
 
         modelBuilder.Entity<Machine>(entity =>
         {
-            entity.HasKey(e => e.MachineCode).HasName("PRIMARY");
+            entity.HasKey(e => e.Id).HasName("PRIMARY");
 
-            entity
-                .ToTable("machine")
-                .HasCharSet("utf8mb4")
-                .UseCollation("utf8mb4_unicode_ci");
+            entity.ToTable("machine");
 
+            entity.HasIndex(e => e.MachineCode, "uk_machine_code").IsUnique();
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("datetime")
+                .HasColumnName("created_at");
+            entity.Property(e => e.CreatedBy)
+                .HasMaxLength(100)
+                .HasColumnName("created_by");
+            entity.Property(e => e.Description)
+                .HasMaxLength(255)
+                .HasColumnName("description");
+            entity.Property(e => e.IsActive)
+                .HasDefaultValueSql("'1'")
+                .HasColumnName("is_active");
             entity.Property(e => e.MachineCode)
                 .HasMaxLength(20)
                 .HasColumnName("machine_code");
             entity.Property(e => e.MachineName)
                 .HasMaxLength(100)
                 .HasColumnName("machine_name");
+            entity.Property(e => e.MachineType)
+                .HasMaxLength(100)
+                .HasColumnName("machine_type");
+            entity.Property(e => e.UpdatedAt)
+                .ValueGeneratedOnAddOrUpdate()
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("datetime")
+                .HasColumnName("updated_at");
+            entity.Property(e => e.UpdatedBy)
+                .HasMaxLength(100)
+                .HasColumnName("updated_by");
         });
 
         modelBuilder.Entity<MaterialRequisition>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("PRIMARY");
 
-            entity
-                .ToTable("material_requisition")
-                .HasCharSet("utf8mb4")
-                .UseCollation("utf8mb4_unicode_ci");
+            entity.ToTable("material_requisition");
 
             entity.HasIndex(e => e.JobOrderId, "fk_mat_req_job");
 
@@ -770,10 +632,7 @@ public partial class AppDbContext : DbContext
         {
             entity.HasKey(e => e.Id).HasName("PRIMARY");
 
-            entity
-                .ToTable("production_order")
-                .HasCharSet("utf8mb4")
-                .UseCollation("utf8mb4_unicode_ci");
+            entity.ToTable("production_order");
 
             entity.HasIndex(e => e.JobOrderId, "fk_prod_order_job");
 
@@ -824,6 +683,7 @@ public partial class AppDbContext : DbContext
                 .HasConstraintName("fk_prod_order_job");
 
             entity.HasOne(d => d.MachineCodeNavigation).WithMany(p => p.ProductionOrders)
+                .HasPrincipalKey(p => p.MachineCode)
                 .HasForeignKey(d => d.MachineCode)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_prod_order_machine");
@@ -833,10 +693,7 @@ public partial class AppDbContext : DbContext
         {
             entity.HasKey(e => e.Id).HasName("PRIMARY");
 
-            entity
-                .ToTable("production_record")
-                .HasCharSet("utf8mb4")
-                .UseCollation("utf8mb4_unicode_ci");
+            entity.ToTable("production_record");
 
             entity.HasIndex(e => e.ProductionOrderId, "fk_prod_record_order");
 
@@ -902,10 +759,7 @@ public partial class AppDbContext : DbContext
         {
             entity.HasKey(e => e.Id).HasName("PRIMARY");
 
-            entity
-                .ToTable("production_roll_height")
-                .HasCharSet("utf8mb4")
-                .UseCollation("utf8mb4_unicode_ci");
+            entity.ToTable("production_roll_height");
 
             entity.HasIndex(e => e.ProductionOrderId, "fk_roll_height_order");
 
@@ -922,14 +776,51 @@ public partial class AppDbContext : DbContext
                 .HasConstraintName("fk_roll_height_order");
         });
 
+        modelBuilder.Entity<Shift>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PRIMARY");
+
+            entity.ToTable("shifts");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("datetime")
+                .HasColumnName("created_at");
+            entity.Property(e => e.CreatedBy)
+                .HasMaxLength(100)
+                .HasColumnName("created_by");
+            entity.Property(e => e.Description)
+                .HasMaxLength(255)
+                .HasColumnName("description");
+            entity.Property(e => e.EndTime)
+                .HasColumnType("time")
+                .HasColumnName("end_time");
+            entity.Property(e => e.IsActive)
+                .IsRequired()
+                .HasDefaultValueSql("'1'")
+                .HasColumnName("is_active");
+            entity.Property(e => e.Name)
+                .HasMaxLength(50)
+                .HasColumnName("name");
+            entity.Property(e => e.StartTime)
+                .HasColumnType("time")
+                .HasColumnName("start_time");
+            entity.Property(e => e.UpdatedAt)
+                .ValueGeneratedOnAddOrUpdate()
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("datetime")
+                .HasColumnName("updated_at");
+            entity.Property(e => e.UpdatedBy)
+                .HasMaxLength(100)
+                .HasColumnName("updated_by");
+        });
+
         modelBuilder.Entity<Staff>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("PRIMARY");
 
-            entity
-                .ToTable("staff")
-                .HasCharSet("utf8mb4")
-                .UseCollation("utf8mb4_unicode_ci");
+            entity.ToTable("staff");
 
             entity.Property(e => e.Id).HasColumnName("id");
             entity.Property(e => e.CreatedAt)
@@ -957,10 +848,7 @@ public partial class AppDbContext : DbContext
         {
             entity.HasKey(e => e.MatCode).HasName("PRIMARY");
 
-            entity
-                .ToTable("vw_material")
-                .HasCharSet("utf8mb4")
-                .UseCollation("utf8mb4_unicode_ci");
+            entity.ToTable("vw_material");
 
             entity.Property(e => e.MatCode)
                 .HasMaxLength(50)
@@ -986,6 +874,44 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.Width)
                 .HasPrecision(10, 2)
                 .HasColumnName("width");
+        });
+
+        modelBuilder.Entity<VwOrder>(entity =>
+        {
+            entity.HasKey(e => e.JobNo).HasName("PRIMARY");
+
+            entity.ToTable("vw_order");
+
+            entity.Property(e => e.JobNo)
+                .HasMaxLength(20)
+                .HasColumnName("job_no");
+            entity.Property(e => e.MaterialCode)
+                .HasMaxLength(50)
+                .HasColumnName("material_code");
+            entity.Property(e => e.OrderDate).HasColumnName("order_date");
+            entity.Property(e => e.OrderQty)
+                .HasPrecision(10, 2)
+                .HasColumnName("order_qty");
+            entity.Property(e => e.ProductCode)
+                .HasMaxLength(50)
+                .HasColumnName("product_code");
+        });
+
+        modelBuilder.Entity<VwProduct>(entity =>
+        {
+            entity.HasKey(e => e.ProductCode).HasName("PRIMARY");
+
+            entity.ToTable("vw_product");
+
+            entity.Property(e => e.ProductCode)
+                .HasMaxLength(50)
+                .HasColumnName("product_code");
+            entity.Property(e => e.ProductName)
+                .HasMaxLength(100)
+                .HasColumnName("product_name");
+            entity.Property(e => e.ProductShortName)
+                .HasMaxLength(50)
+                .HasColumnName("product_short_name");
         });
 
         OnModelCreatingPartial(modelBuilder);

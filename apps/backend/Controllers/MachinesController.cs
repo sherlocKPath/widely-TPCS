@@ -41,27 +41,31 @@ namespace TPCS.Api.Controllers
             }
         }
 
-        [HttpPut("{machineCode}")]
+        [HttpPut("{id:int}")]
         public async Task<ActionResult<ApiResponse<MachineListDto>>> Update(
-            string machineCode, [FromBody] UpdateMachineRequest request)
+            int id, [FromBody] UpdateMachineRequest request)
         {
             try
             {
-                var machine = await _machinesService.UpdateMachineAsync(machineCode, request);
+                var machine = await _machinesService.UpdateMachineAsync(id, request);
                 return Ok(ApiResponse<MachineListDto>.Ok(machine, "แก้ไขข้อมูลเครื่องจักรสำเร็จ"));
             }
             catch (KeyNotFoundException ex)
             {
                 return NotFound(ApiResponse<MachineListDto>.Fail(ex.Message));
             }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ApiResponse<MachineListDto>.Fail(ex.Message));
+            }
         }
 
-        [HttpDelete("{machineCode}")]
-        public async Task<ActionResult<ApiResponse<object>>> Delete(string machineCode)
+        [HttpDelete("{id:int}")]
+        public async Task<ActionResult<ApiResponse<object>>> Delete(int id)
         {
             try
             {
-                await _machinesService.DeleteMachineAsync(machineCode);
+                await _machinesService.DeleteMachineAsync(id);
                 return Ok(ApiResponse<object>.Ok(null!, "ลบเครื่องจักรสำเร็จ"));
             }
             catch (KeyNotFoundException ex)

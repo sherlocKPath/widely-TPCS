@@ -6,7 +6,7 @@ namespace TPCS.Api.Business.Interfaces
     {
         Task<List<MachineListDto>> GetAllMachinesAsync(string? search);
         Task<MachineListDto> CreateMachineAsync(CreateMachineRequest request);
-        Task<MachineListDto> UpdateMachineAsync(string machineCode, UpdateMachineRequest request);
-        Task DeleteMachineAsync(string machineCode);
+        Task<MachineListDto> UpdateMachineAsync(int id, UpdateMachineRequest request);
+        Task DeleteMachineAsync(int id);
     }
 }

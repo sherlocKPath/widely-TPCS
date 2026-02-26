@@ -15,9 +15,9 @@ export const machineService = {
   create: (payload: CreateMachineRequest) =>
     api.post<ApiResponse<MachineListItem>>("/machines", payload),
 
-  update: (machineCode: string, payload: UpdateMachineRequest) =>
-    api.put<ApiResponse<MachineListItem>>(`/machines/${machineCode}`, payload),
+  update: (id: number, payload: UpdateMachineRequest) =>
+    api.put<ApiResponse<MachineListItem>>(`/machines/${id}`, payload),
 
-  delete: (machineCode: string) =>
-    api.delete<ApiResponse<object>>(`/machines/${machineCode}`),
+  delete: (id: number) =>
+    api.delete<ApiResponse<object>>(`/machines/${id}`),
 };
