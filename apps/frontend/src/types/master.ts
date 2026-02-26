@@ -4,3 +4,8 @@ export interface JobStatusOption {
   displayOrder: number;
   isActive: boolean;
 }
+
+export interface LocationOption {
+  locationCode: string;
+  locationName: string;
+}

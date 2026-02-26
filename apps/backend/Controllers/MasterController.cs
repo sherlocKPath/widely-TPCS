@@ -23,4 +23,11 @@ public class MasterController : ControllerBase
         var result = await _masterService.GetJobStatusesAsync();
         return Ok(ApiResponse<object>.Ok(result));
     }
+
+    [HttpGet("locations")]
+    public async Task<IActionResult> GetLocations()
+    {
+        var result = await _masterService.GetLocationsAsync();
+        return Ok(ApiResponse<object>.Ok(result));
+    }
 }
