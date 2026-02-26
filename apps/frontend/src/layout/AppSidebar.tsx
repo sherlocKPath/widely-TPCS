@@ -26,6 +26,10 @@ import {
   BoxIconLine,
   TimeIcon,
 } from "../icons/index";
+import {
+  Package, ClipboardList, Layers, Scissors, PackageOpen, Warehouse,
+  Users, UserCog, Shield, LayoutDashboard, Cpu, Truck, Box, Tags
+} from "lucide-react";
 import type { ModuleItem } from "@/types/auth";
 
 // Map icon name strings from DB to React icon components
@@ -54,21 +58,68 @@ type NavItem = {
   name: string;
   icon: React.ReactNode;
   path?: string;
-  subItems?: { name: string; path: string }[];
+  subItems?: { name: string; path: string; icon?: React.ReactNode }[];
 };
 
 function modulesToNavItems(modules: ModuleItem[]): NavItem[] {
   return modules.map((mod) => {
+    let icon = iconMap[mod.icon ?? ""] ?? <GridIcon />;
+
+    // Override warehouse icon to avoid duplication with production
+    if (mod.title === "Warehouse" || mod.title === "คลังสินค้า" || mod.code?.toLowerCase().includes("warehouse")) {
+      icon = <Warehouse />;
+    }
+
     const nav: NavItem = {
       name: mod.title ?? mod.code,
-      icon: iconMap[mod.icon ?? ""] ?? <GridIcon />,
+      icon,
     };
 
     if (mod.children.length > 0) {
-      nav.subItems = mod.children.map((child) => ({
-        name: child.title ?? child.code,
-        path: child.path ?? "/",
-      }));
+      nav.subItems = mod.children.map((child) => {
+        let childIcon = iconMap[child.icon ?? ""] ?? icon;
+
+        const title = (child.title || child.code || "").toLowerCase();
+
+        // Custom overrides for Production and related submenus
+        if (title.includes("job") || title.includes("สั่งผลิต")) {
+          childIcon = <Package />;
+        } else if (title.includes("material") || title.includes("วัตถุดิบ")) {
+          childIcon = <ClipboardList />;
+        } else if (title.includes("molding") || title.includes("ขึ้นรูป")) {
+          childIcon = <Layers />;
+        } else if (title.includes("cutting") || title.includes("ตัด")) {
+          childIcon = <Scissors />;
+        } else if (title.includes("demold") || title.includes("แกะพิมพ์")) {
+          childIcon = <PackageOpen />;
+        }
+        // Master Data overrides
+        else if (title.includes("product") || title.includes("สินค้า")) {
+          childIcon = <Box />;
+        } else if (title.includes("machine") || title.includes("เครื่องจักร")) {
+          childIcon = <Cpu />;
+        } else if (title.includes("vendor") || title.includes("ผู้จำหน่าย") || title.includes("supplier")) {
+          childIcon = <Truck />;
+        } else if (title.includes("staff") || title.includes("พนักงาน")) {
+          childIcon = <Users />;
+        } else if (title.includes("unit") || title.includes("หน่วย") || title.includes("pack") || title.includes("บรรจุ")) {
+          childIcon = <Tags />;
+        }
+        // Permission / Settings overrides
+        else if (title.includes("user") || title.includes("ผู้ใช้")) {
+          childIcon = <UserCog />;
+        } else if (title.includes("role") || title.includes("สิทธิ์") || title.includes("บทบาท")) {
+          childIcon = <Shield />;
+        } else if (title.includes("shift") || title.includes("กะ")) {
+          childIcon = <LayoutDashboard />;
+        }
+
+        return {
+          name: child.title ?? child.code,
+          path: child.path ?? "/",
+          icon: childIcon,
+        };
+      });
     } else {
       nav.path = mod.path ?? "/";
     }
@@ -110,25 +161,22 @@ const AppSidebar: React.FC = () => {
           {nav.subItems ? (
             <button
               onClick={() => handleSubmenuToggle(index, menuType)}
-              className={`menu-item group  ${
-                openSubmenu?.type === menuType && openSubmenu?.index === index
-                  ? "menu-item-active"
-                  : "menu-item-inactive"
-              } cursor-pointer ${
-                !isExpanded && !isHovered
+              className={`menu-item group  ${openSubmenu?.type === menuType && openSubmenu?.index === index
+                ? "menu-item-active"
+                : "menu-item-inactive"
+                } cursor-pointer ${!isExpanded && !isHovered
                   ? "lg:justify-center"
                   : "lg:justify-start"
-              }`}
+                }`}
             >
               {openSubmenu?.type === menuType && openSubmenu?.index === index && (
                 <span className="absolute left-0 h-6 w-1.5 rounded-r-full bg-yellow-400 shadow-[0_0_10px_#facc15]" />
               )}
               <span
-                className={` ${
-                  openSubmenu?.type === menuType && openSubmenu?.index === index
-                    ? "menu-item-icon-active"
-                    : "menu-item-icon-inactive"
-                }`}
+                className={` ${openSubmenu?.type === menuType && openSubmenu?.index === index
+                  ? "menu-item-icon-active"
+                  : "menu-item-icon-inactive"
+                  }`}
               >
                 {nav.icon}
               </span>
@@ -137,12 +185,11 @@ const AppSidebar: React.FC = () => {
               )}
               {(isExpanded || isHovered || isMobileOpen) && (
                 <ChevronDownIcon
-                  className={`ml-auto w-5 h-5 transition-transform duration-200  ${
-                    openSubmenu?.type === menuType &&
+                  className={`ml-auto w-5 h-5 transition-transform duration-200  ${openSubmenu?.type === menuType &&
                     openSubmenu?.index === index
-                      ? "rotate-180 text-brand-300"
-                      : ""
-                  }`}
+                    ? "rotate-180 text-brand-300"
+                    : ""
+                    }`}
                 />
               )}
             </button>
@@ -150,19 +197,17 @@ const AppSidebar: React.FC = () => {
             nav.path && (
               <Link
                 href={nav.path}
-                className={`menu-item group ${
-                  isActive(nav.path) ? "menu-item-active" : "menu-item-inactive"
-                }`}
+                className={`menu-item group ${isActive(nav.path) ? "menu-item-active" : "menu-item-inactive"
+                  }`}
               >
                 {isActive(nav.path) && (
                   <span className="absolute left-0 h-6 w-1.5 rounded-r-full bg-yellow-400 shadow-[0_0_10px_#facc15]" />
                 )}
                 <span
-                  className={`${
-                    isActive(nav.path)
-                      ? "menu-item-icon-active"
-                      : "menu-item-icon-inactive"
-                  }`}
+                  className={`${isActive(nav.path)
+                    ? "menu-item-icon-active"
+                    : "menu-item-icon-inactive"
+                    }`}
                 >
                   {nav.icon}
                 </span>
@@ -185,21 +230,25 @@ const AppSidebar: React.FC = () => {
                     : "0px",
               }}
             >
-              <ul className="mt-2 space-y-1 ml-9">
+              <ul className="mt-2 space-y-1 ml-7">
                 {nav.subItems.map((subItem) => (
                   <li key={subItem.name}>
                     <Link
                       href={subItem.path}
-                      className={`menu-dropdown-item ${
-                        isActive(subItem.path)
-                          ? "menu-dropdown-item-active"
-                          : "menu-dropdown-item-inactive"
-                      }`}
+                      className={`menu-dropdown-item flex items-center gap-3 ${isActive(subItem.path)
+                        ? "menu-dropdown-item-active"
+                        : "menu-dropdown-item-inactive"
+                        }`}
                     >
                       {isActive(subItem.path) && (
                         <span className="absolute left-0 ml-1 h-4 w-1 rounded-full bg-yellow-400" />
                       )}
-                      {subItem.name}
+                      {subItem.icon && (
+                        <span className="flex items-center justify-center w-4 h-4 opacity-70">
+                          {subItem.icon}
+                        </span>
+                      )}
+                      <span>{subItem.name}</span>
                     </Link>
                   </li>
                 ))}
@@ -277,10 +326,9 @@ const AppSidebar: React.FC = () => {
   return (
     <aside
       className={`fixed mt-16 flex flex-col lg:mt-0 top-0 left-0 bg-brand-900 text-white h-screen transition-all duration-300 ease-in-out z-50 border-r border-white/10
-        ${
-          isExpanded || isMobileOpen
-            ? "w-[290px]"
-            : isHovered
+        ${isExpanded || isMobileOpen
+          ? "w-[290px]"
+          : isHovered
             ? "w-[290px]"
             : "w-[90px]"
         }
@@ -291,9 +339,8 @@ const AppSidebar: React.FC = () => {
     >
       {/* Logo Section */}
       <div
-        className={`flex flex-col items-center border-b border-white/5 pt-8 pb-6 ${
-          !isExpanded && !isHovered && !isMobileOpen ? "px-4" : "px-6"
-        }`}
+        className={`flex flex-col items-center border-b border-white/5 pt-8 pb-6 ${!isExpanded && !isHovered && !isMobileOpen ? "px-4" : "px-6"
+          }`}
       >
         <Link href="/">
           {isExpanded || isHovered || isMobileOpen ? (
@@ -321,11 +368,10 @@ const AppSidebar: React.FC = () => {
             {navItems.length > 0 && (
               <div>
                 <h2
-                  className={`mb-4 text-xs uppercase flex leading-[20px] text-gray-400 ${
-                    !isExpanded && !isHovered
-                      ? "lg:justify-center"
-                      : "justify-start"
-                  }`}
+                  className={`mb-4 text-xs uppercase flex leading-[20px] text-gray-400 ${!isExpanded && !isHovered
+                    ? "lg:justify-center"
+                    : "justify-start"
+                    }`}
                 >
                   {isExpanded || isHovered || isMobileOpen ? (
                     "Menu"
@@ -340,11 +386,10 @@ const AppSidebar: React.FC = () => {
             {othersItems.length > 0 && (
               <div className="">
                 <h2
-                  className={`mb-4 text-xs uppercase flex leading-[20px] text-gray-400 ${
-                    !isExpanded && !isHovered
-                      ? "lg:justify-center"
-                      : "justify-start"
-                  }`}
+                  className={`mb-4 text-xs uppercase flex leading-[20px] text-gray-400 ${!isExpanded && !isHovered
+                    ? "lg:justify-center"
+                    : "justify-start"
+                    }`}
                 >
                   {isExpanded || isHovered || isMobileOpen ? (
                     "Settings"
