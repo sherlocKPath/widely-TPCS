@@ -6,16 +6,14 @@ import {
   Plus,
   Search,
   Calendar,
-  ChevronLeft,
-  ChevronRight,
   Edit2,
   Trash2,
   X,
   Database,
-  ArrowRight,
   ChevronDown,
   RotateCcw,
 } from "lucide-react";
+import Pagination from "@/components/ui/pagination/Pagination";
 import { Modal } from "@/components/ui/modal";
 import { toast } from "sonner";
 import { dt } from "@/styles/dataTable";
@@ -217,8 +215,6 @@ export default function WarehouseContent() {
     }
   };
 
-  const indexOfFirst = (currentPage - 1) * PAGE_SIZE;
-  const indexOfLast = Math.min(indexOfFirst + PAGE_SIZE, totalCount);
 
   return (
     <div className="space-y-4 p-4 md:p-6">
@@ -396,46 +392,14 @@ export default function WarehouseContent() {
           </table>
         </div>
 
-        {/* 3. Pagination */}
-        {totalCount > 0 && (
-          <div className={dt.footer}>
-            <div className={dt.footerText}>
-              Showing {indexOfFirst + 1}–{indexOfLast} of {totalCount} entries
-            </div>
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => handlePageChange(Math.max(currentPage - 1, 1))}
-                disabled={currentPage <= 1}
-                className={dt.navBtn}
-              >
-                <ChevronLeft size={16} />
-              </button>
-
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                (page) => (
-                  <button
-                    key={page}
-                    onClick={() => handlePageChange(page)}
-                    className={
-                      currentPage === page ? dt.pageBtnActive : dt.pageBtn
-                    }
-                  >
-                    {page}
-                  </button>
-                ),
-              )}
-              <button
-                onClick={() =>
-                  handlePageChange(Math.min(currentPage + 1, totalPages))
-                }
-                disabled={currentPage >= totalPages}
-                className={dt.navBtn}
-              >
-                <ChevronRight size={16} />
-              </button>
-            </div>
-          </div>
-        )}
+        {/* Pagination */}
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalCount={totalCount}
+          pageSize={PAGE_SIZE}
+          onPageChange={handlePageChange}
+        />
       </div>
 
       {/* --- MODAL: เลือกวันที่เพื่อสร้างข้อมูลใหม่ --- */}

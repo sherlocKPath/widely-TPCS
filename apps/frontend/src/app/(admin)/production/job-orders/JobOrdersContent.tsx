@@ -12,16 +12,15 @@ import {
   Search,
   Plus,
   Package,
-  ChevronLeft,
-  ChevronRight,
   ChevronDown,
   ChevronUp,
   RotateCcw,
   RefreshCw,
 } from "lucide-react";
+import Pagination from "@/components/ui/pagination/Pagination";
 import FlatpickrDateInput from "@/components/ui/datepicker/FlatpickrDateInput";
 
-const PAGE_SIZE = 7;
+const PAGE_SIZE = 10;
 
 const STATUS_BADGE: Record<
   string,
@@ -165,9 +164,6 @@ export default function JobOrdersContent() {
     setCurrentPage(page);
     fetchJobOrders(searchParams, page);
   };
-
-  const indexOfFirst = (currentPage - 1) * PAGE_SIZE;
-  const indexOfLast = Math.min(indexOfFirst + PAGE_SIZE, totalCount);
 
   return (
     <div className="space-y-4 p-4 md:p-6 ">
@@ -408,44 +404,13 @@ export default function JobOrdersContent() {
         </div>
 
         {/* Pagination */}
-        {totalCount > 0 && (
-          <div className={dt.footer}>
-            <span className={dt.footerText}>
-              Showing {indexOfFirst + 1}–{indexOfLast} of {totalCount} entries
-            </span>
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => handlePageChange(Math.max(currentPage - 1, 1))}
-                disabled={currentPage === 1}
-                className={dt.navBtn}
-              >
-                <ChevronLeft className="h-4 w-4 text-gray-600 dark:text-gray-400" />
-              </button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                (page) => (
-                  <button
-                    key={page}
-                    onClick={() => handlePageChange(page)}
-                    className={
-                      currentPage === page ? dt.pageBtnActive : dt.pageBtn
-                    }
-                  >
-                    {page}
-                  </button>
-                ),
-              )}
-              <button
-                onClick={() =>
-                  handlePageChange(Math.min(currentPage + 1, totalPages))
-                }
-                disabled={currentPage === totalPages}
-                className={dt.navBtn}
-              >
-                <ChevronRight className="h-4 w-4 text-gray-600 dark:text-gray-400" />
-              </button>
-            </div>
-          </div>
-        )}
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalCount={totalCount}
+          pageSize={PAGE_SIZE}
+          onPageChange={handlePageChange}
+        />
       </div>
     </div>
   );
