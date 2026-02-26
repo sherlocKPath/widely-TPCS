@@ -52,12 +52,6 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<Staff> Staff { get; set; }
 
-    public virtual DbSet<VwMaterial> VwMaterials { get; set; }
-
-    public virtual DbSet<VwOrder> VwOrders { get; set; }
-
-    public virtual DbSet<VwProduct> VwProducts { get; set; }
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder
@@ -842,76 +836,6 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.UpdatedBy)
                 .HasMaxLength(100)
                 .HasColumnName("updated_by");
-        });
-
-        modelBuilder.Entity<VwMaterial>(entity =>
-        {
-            entity.HasKey(e => e.MatCode).HasName("PRIMARY");
-
-            entity.ToTable("vw_material");
-
-            entity.Property(e => e.MatCode)
-                .HasMaxLength(50)
-                .HasColumnName("mat_code");
-            entity.Property(e => e.Color)
-                .HasMaxLength(50)
-                .HasColumnName("color");
-            entity.Property(e => e.FilmCode)
-                .HasMaxLength(50)
-                .HasColumnName("film_code");
-            entity.Property(e => e.Height)
-                .HasPrecision(10, 2)
-                .HasColumnName("height");
-            entity.Property(e => e.Length)
-                .HasPrecision(10, 2)
-                .HasColumnName("length");
-            entity.Property(e => e.MatName)
-                .HasMaxLength(100)
-                .HasColumnName("mat_name");
-            entity.Property(e => e.Thickness)
-                .HasPrecision(10, 2)
-                .HasColumnName("thickness");
-            entity.Property(e => e.Width)
-                .HasPrecision(10, 2)
-                .HasColumnName("width");
-        });
-
-        modelBuilder.Entity<VwOrder>(entity =>
-        {
-            entity.HasKey(e => e.JobNo).HasName("PRIMARY");
-
-            entity.ToTable("vw_order");
-
-            entity.Property(e => e.JobNo)
-                .HasMaxLength(20)
-                .HasColumnName("job_no");
-            entity.Property(e => e.MaterialCode)
-                .HasMaxLength(50)
-                .HasColumnName("material_code");
-            entity.Property(e => e.OrderDate).HasColumnName("order_date");
-            entity.Property(e => e.OrderQty)
-                .HasPrecision(10, 2)
-                .HasColumnName("order_qty");
-            entity.Property(e => e.ProductCode)
-                .HasMaxLength(50)
-                .HasColumnName("product_code");
-        });
-
-        modelBuilder.Entity<VwProduct>(entity =>
-        {
-            entity.HasKey(e => e.ProductCode).HasName("PRIMARY");
-
-            entity.ToTable("vw_product");
-
-            entity.Property(e => e.ProductCode)
-                .HasMaxLength(50)
-                .HasColumnName("product_code");
-            entity.Property(e => e.ProductName)
-                .HasMaxLength(100)
-                .HasColumnName("product_name");
-            entity.Property(e => e.ProductShortName)
-                .HasMaxLength(50)
-                .HasColumnName("product_short_name");
         });
 
         OnModelCreatingPartial(modelBuilder);
