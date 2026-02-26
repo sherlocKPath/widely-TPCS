@@ -18,6 +18,13 @@ namespace TPCS.Api.Controllers
             _machinesService = machinesService;
         }
 
+        [HttpGet("types")]
+        public ActionResult<ApiResponse<List<MachineTypeOption>>> GetTypes()
+        {
+            var types = _machinesService.GetMachineTypes();
+            return Ok(ApiResponse<List<MachineTypeOption>>.Ok(types));
+        }
+
         [HttpGet]
         public async Task<ActionResult<ApiResponse<List<MachineListDto>>>> GetAll(
             [FromQuery] string? search)

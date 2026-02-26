@@ -10,7 +10,7 @@ import {
   ChevronLeftIcon,
   CloseIcon,
 } from "@/icons";
-import { Package, RotateCcw, Search, ChevronUp, ChevronsUpDown } from "lucide-react";
+import { Package, RotateCcw, Search, ChevronUp, ChevronsUpDown, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -52,6 +52,7 @@ export default function PackSizeContent() {
   const [products, setProducts] = useState<ProductOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
+  const [expandedProducts, setExpandedProducts] = useState<Record<string, boolean>>({});
 
   // Search
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
@@ -133,11 +134,40 @@ export default function PackSizeContent() {
     return result;
   }, [packSizeList, appliedFilters]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredList.length / ITEMS_PER_PAGE));
-  const paginatedList = filteredList.slice(
+  const groupedList = useMemo(() => {
+    const groups: Record<string, PackSizeListItem[]> = {};
+    filteredList.forEach((item) => {
+      const key = item.productCode;
+      if (!groups[key]) {
+        groups[key] = [];
+      }
+      groups[key].push(item);
+    });
+
+    return Object.keys(groups).map((key) => {
+      const items = groups[key];
+      const firstItem = items[0];
+      return {
+        productCode: firstItem.productCode,
+        productName: firstItem.productName,
+        productShortName: firstItem.productShortName,
+        items,
+      };
+    });
+  }, [filteredList]);
+
+  const totalPages = Math.max(1, Math.ceil(groupedList.length / ITEMS_PER_PAGE));
+  const paginatedGroups = groupedList.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
     currentPage * ITEMS_PER_PAGE,
   );
+
+  const toggleExpand = (productCode: string) => {
+    setExpandedProducts((prev) => ({
+      ...prev,
+      [productCode]: !prev[productCode],
+    }));
+  };
 
   // ---- Search Handlers ----
   const handleSearch = () => {
@@ -166,13 +196,13 @@ export default function PackSizeContent() {
         setShowCreateModal(false);
         setNewPackSize(EMPTY_FORM);
         fetchPackSizes();
-        toast.success( "เพิ่ม Pack Size สำเร็จ");
+        toast.success("เพิ่ม Pack Size สำเร็จ");
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: ApiResponse<object> } };
       const msg = axiosErr.response?.data?.message || "เกิดข้อผิดพลาดในการบันทึกข้อมูล";
       setCreateError(msg);
-      toast.error( msg);
+      toast.error(msg);
     } finally {
       setCreateLoading(false);
     }
@@ -200,13 +230,13 @@ export default function PackSizeContent() {
         setShowEditModal(false);
         setEditTarget(null);
         fetchPackSizes();
-        toast.success( "แก้ไขข้อมูล Pack Size สำเร็จ");
+        toast.success("แก้ไขข้อมูล Pack Size สำเร็จ");
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: ApiResponse<object> } };
       const msg = axiosErr.response?.data?.message || "เกิดข้อผิดพลาดในการแก้ไขข้อมูล";
       setEditError(msg);
-      toast.error( msg);
+      toast.error(msg);
     } finally {
       setEditLoading(false);
     }
@@ -229,13 +259,13 @@ export default function PackSizeContent() {
         setShowDeleteModal(false);
         setDeleteTarget(null);
         fetchPackSizes();
-        toast.success( "ลบ Pack Size สำเร็จ");
+        toast.success("ลบ Pack Size สำเร็จ");
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: ApiResponse<object> } };
       const msg = axiosErr.response?.data?.message || "เกิดข้อผิดพลาดในการลบ";
       setDeleteError(msg);
-      toast.error( msg);
+      toast.error(msg);
     } finally {
       setDeleteLoading(false);
     }
@@ -349,85 +379,151 @@ export default function PackSizeContent() {
           <table className={dt.table}>
             <thead className={dt.thead}>
               <tr>
+                <th className={`${dt.thCenter} w-12`}></th>
                 <th className={`${dt.thCenter} w-16`}>#</th>
                 <th className={dt.th}>รหัสสินค้า / ชื่อสินค้า</th>
-                <th className={dt.th}>รหัส Pack</th>
-                <th className={dt.th}>คำอธิบาย</th>
-                <th className={`${dt.thCenter} w-36`}>จำนวน (ชิ้น/แพ็ค)</th>
-                <th className={`${dt.thCenter} w-24`}>จัดการ</th>
+                <th className={`${dt.thCenter}`}>จำนวน (รายการ)</th>
               </tr>
             </thead>
             <tbody className={dt.tbody}>
               {loading ? (
                 <tr>
-                  <td colSpan={6} className={dt.empty}>
+                  <td colSpan={4} className={dt.empty}>
                     Loading...
                   </td>
                 </tr>
-              ) : paginatedList.length === 0 ? (
+              ) : paginatedGroups.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className={dt.empty}>
+                  <td colSpan={4} className={dt.empty}>
                     ไม่พบข้อมูล Pack Size
                   </td>
                 </tr>
               ) : (
-                paginatedList.map((item, index) => (
-                  <tr key={item.id} className={dt.tr}>
-                    <td className={dt.tdCenter}>
-                      <span className="font-bold text-gray-400">
-                        #{(currentPage - 1) * ITEMS_PER_PAGE + index + 1}
-                      </span>
-                    </td>
-                    <td className={dt.td}>
-                      <div className="font-bold text-blue-700 dark:text-blue-400">
-                        {item.productCode}
-                      </div>
-                      {item.productName && item.productName !== item.productCode && (
-                        <div className="text-[11px] italic text-gray-500 dark:text-gray-400">
-                          {item.productName}
-                        </div>
+                paginatedGroups.map((group, index) => {
+                  const isExpanded = expandedProducts[group.productCode] ?? false;
+                  return (
+                    <React.Fragment key={group.productCode}>
+                      <tr className={`${dt.tr} ${isExpanded ? "bg-blue-50/50 dark:bg-blue-900/10" : ""}`}>
+                        <td className={dt.tdCenter}>
+                          <button
+                            onClick={() => toggleExpand(group.productCode)}
+                            className="rounded-lg border border-transparent p-1 shadow-sm transition-all hover:border-gray-200 hover:bg-white dark:hover:border-gray-600 dark:hover:bg-gray-800"
+                          >
+                            {isExpanded ? (
+                              <ChevronUp size={16} className="text-brand-600" />
+                            ) : (
+                              <ChevronDown size={16} className="text-gray-400" />
+                            )}
+                          </button>
+                        </td>
+                        <td className={dt.tdCenter}>
+                          <span className="font-bold text-gray-400">
+                            #{(currentPage - 1) * ITEMS_PER_PAGE + index + 1}
+                          </span>
+                        </td>
+                        <td className={dt.td}>
+                          <div className="font-bold text-blue-700 dark:text-blue-400">
+                            {group.productCode}
+                          </div>
+                          {group.productName && group.productName !== group.productCode && (
+                            <div className="text-[11px] italic text-gray-500 dark:text-gray-400">
+                              {group.productName}
+                            </div>
+                          )}
+                          {group.productShortName && (
+                            <div className="text-[10px] text-gray-400 dark:text-gray-500">
+                              ({group.productShortName})
+                            </div>
+                          )}
+                        </td>
+                        <td className={dt.tdCenter}>
+                          <span className="rounded-full border border-blue-100 bg-blue-50 px-3 py-1 font-bold text-blue-600 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-400">
+                            {group.items.length} รายการ
+                          </span>
+                        </td>
+                      </tr>
+
+                      {/* Expanded Detail Row */}
+                      {isExpanded && (
+                        <tr>
+                          <td colSpan={4} className="bg-gray-50/30 px-8 py-4 dark:bg-gray-900/20">
+                            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800/50">
+                              <table className="w-full border-collapse text-left text-xs">
+                                <thead className="bg-gray-900 text-white dark:bg-gray-950">
+                                  <tr>
+                                    <th className="w-24 px-6 py-2.5 text-center font-black uppercase">
+                                      ลำดับที่
+                                    </th>
+                                    <th className="px-6 py-2.5 font-black uppercase">
+                                      รหัส Pack
+                                    </th>
+                                    <th className="px-6 py-2.5 font-black uppercase">
+                                      คำอธิบาย
+                                    </th>
+                                    <th className="px-6 py-2.5 text-center font-black uppercase">
+                                      จำนวน (ชิ้น/แพ็ค)
+                                    </th>
+                                    <th className="w-24 px-6 py-2.5 text-center font-black uppercase">
+                                      จัดการ
+                                    </th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-100 font-medium text-gray-600 dark:divide-gray-700 dark:text-gray-300">
+                                  {group.items.map((item, idx) => (
+                                    <tr key={item.id} className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/30">
+                                      <td className="px-6 py-3 text-center font-bold text-gray-400 dark:text-gray-500">
+                                        {idx + 1}
+                                      </td>
+                                      <td className="px-6 py-3 font-bold text-gray-800 dark:text-white/90">
+                                        {item.packSizeCode ?? "-"}
+                                      </td>
+                                      <td className="px-6 py-3">
+                                        {item.packSizeDesc ?? "-"}
+                                      </td>
+                                      <td className="px-6 py-3 text-center font-black text-orange-600 dark:text-orange-400">
+                                        {item.amount ?? "-"}
+                                      </td>
+                                      <td className="px-6 py-3">
+                                        <div className="flex justify-center space-x-2">
+                                          <button
+                                            onClick={() => handleEditClick(item)}
+                                            className="rounded-lg border border-blue-200 bg-blue-50 p-1.5 text-blue-500 transition-all hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-700 dark:bg-blue-900/30"
+                                            title="แก้ไข"
+                                          >
+                                            <PencilIcon />
+                                          </button>
+                                          <button
+                                            onClick={() => handleDeleteClick(item)}
+                                            className="rounded-lg border border-red-200 bg-red-50 p-1.5 text-red-500 transition-all hover:bg-red-600 hover:text-white active:scale-90 dark:border-red-700 dark:bg-red-900/30"
+                                            title="ลบ"
+                                          >
+                                            <TrashBinIcon />
+                                          </button>
+                                        </div>
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          </td>
+                        </tr>
                       )}
-                      {item.productShortName && (
-                        <div className="text-[10px] text-gray-400 dark:text-gray-500">
-                          ({item.productShortName})
-                        </div>
-                      )}
-                    </td>
-                    <td className={dt.td}>{item.packSizeCode ?? "-"}</td>
-                    <td className={dt.td}>{item.packSizeDesc ?? "-"}</td>
-                    <td className={dt.tdCenter}>{item.amount ?? "-"}</td>
-                    <td className={dt.td}>
-                      <div className="flex justify-center space-x-2">
-                        <button
-                          onClick={() => handleEditClick(item)}
-                          className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-500 transition-all hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-700 dark:bg-blue-900/30"
-                          title="แก้ไขข้อมูล Pack Size"
-                        >
-                          <PencilIcon />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteClick(item)}
-                          className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-500 transition-all hover:bg-red-600 hover:text-white active:scale-90 dark:border-red-700 dark:bg-red-900/30"
-                          title="ลบ Pack Size"
-                        >
-                          <TrashBinIcon />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                    </React.Fragment>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
 
         {/* Pagination */}
-        {filteredList.length > 0 && (
+        {groupedList.length > 0 && (
           <div className={dt.footer}>
             <div className={dt.footerText}>
               Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}–
-              {Math.min(currentPage * ITEMS_PER_PAGE, filteredList.length)}{" "}
-              of {filteredList.length} entries
+              {Math.min(currentPage * ITEMS_PER_PAGE, groupedList.length)}{" "}
+              of {groupedList.length} entries
             </div>
             <div className="flex items-center gap-1">
               <button

@@ -17,6 +17,7 @@ import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm";
 import type { ApiResponse } from "@/types/auth";
 import type {
+  MachineTypeOption,
   MachineListItem,
   CreateMachineRequest,
   UpdateMachineRequest,
@@ -34,6 +35,7 @@ const EMPTY_FORM: CreateMachineRequest = {
 };
 
 export default function MachinesContent() {
+  const [machineTypes, setMachineTypes] = useState<MachineTypeOption[]>([]);
   const [machineList, setMachineList] = useState<MachineListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
@@ -41,7 +43,8 @@ export default function MachinesContent() {
   // Search
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [searchCode, setSearchCode] = useState("");
-  const [appliedFilters, setAppliedFilters] = useState({ code: "" });
+  const [searchType, setSearchType] = useState("");
+  const [appliedFilters, setAppliedFilters] = useState({ code: "", type: "" });
 
   // Create
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -77,9 +80,21 @@ export default function MachinesContent() {
     }
   }, []);
 
+  const fetchMachineTypes = useCallback(async () => {
+    try {
+      const res = await machineService.getTypes();
+      if (res.data.success && res.data.data) {
+        setMachineTypes(res.data.data);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
   useEffect(() => {
     fetchMachines();
-  }, [fetchMachines]);
+    fetchMachineTypes();
+  }, [fetchMachines, fetchMachineTypes]);
 
   // ---- Filter ----
   const filteredMachines = useMemo(() => {
@@ -89,9 +104,11 @@ export default function MachinesContent() {
       result = result.filter(
         (m) =>
           m.machineCode.toLowerCase().includes(t) ||
-          (m.machineName ?? "").toLowerCase().includes(t) ||
-          (m.machineType ?? "").toLowerCase().includes(t),
+          (m.machineName ?? "").toLowerCase().includes(t),
       );
+    }
+    if (appliedFilters.type) {
+      result = result.filter((m) => m.machineType === appliedFilters.type);
     }
     return result;
   }, [machineList, appliedFilters]);
@@ -104,13 +121,14 @@ export default function MachinesContent() {
 
   // ---- Search Handlers ----
   const handleSearch = () => {
-    setAppliedFilters({ code: searchCode });
+    setAppliedFilters({ code: searchCode, type: searchType });
     setCurrentPage(1);
   };
 
   const handleClearSearch = () => {
     setSearchCode("");
-    setAppliedFilters({ code: "" });
+    setSearchType("");
+    setAppliedFilters({ code: "", type: "" });
     setCurrentPage(1);
   };
 
@@ -263,14 +281,29 @@ export default function MachinesContent() {
           <div className={dt.searchForm}>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               <div className={form.field}>
-                <label className={form.label}>รหัส / ชื่อ / ประเภทเครื่องจักร</label>
+                <label className={form.label}>รหัส / ชื่อเครื่องจักร</label>
                 <input
                   className={form.input}
                   value={searchCode}
                   onChange={(e) => setSearchCode(e.target.value)}
-                  placeholder="ระบุรหัส ชื่อ หรือประเภทเครื่องจักร"
+                  placeholder="ระบุรหัสหรือชื่อเครื่องจักร"
                   onKeyDown={(e) => e.key === "Enter" && handleSearch()}
                 />
+              </div>
+              <div className={form.field}>
+                <label className={form.label}>ประเภทเครื่องจักร</label>
+                <select
+                  className={form.select}
+                  value={searchType}
+                  onChange={(e) => setSearchType(e.target.value)}
+                >
+                  <option value="">-- ทั้งหมด --</option>
+                  {machineTypes.map((t) => (
+                    <option key={t.value} value={t.value}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
             <div className="mt-6 flex justify-end space-x-2">
@@ -458,13 +491,18 @@ export default function MachinesContent() {
 
           <div className={form.field}>
             <label className={form.label}>ประเภทเครื่องจักร (Machine Type)</label>
-            <input
-              type="text"
+            <select
               value={newMachine.machineType}
               onChange={(e) => setNewMachine({ ...newMachine, machineType: e.target.value })}
-              placeholder="ตัวอย่าง: Vacuum Forming"
-              className={form.input}
-            />
+              className={form.select}
+            >
+              <option value="">-- เลือกประเภท --</option>
+              {machineTypes.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className={form.field}>
@@ -579,13 +617,18 @@ export default function MachinesContent() {
 
           <div className={form.field}>
             <label className={form.label}>ประเภทเครื่องจักร (Machine Type)</label>
-            <input
-              type="text"
+            <select
               value={editForm.machineType ?? ""}
               onChange={(e) => setEditForm({ ...editForm, machineType: e.target.value })}
-              placeholder="ระบุประเภทเครื่องจักร"
-              className={form.input}
-            />
+              className={form.select}
+            >
+              <option value="">-- เลือกประเภท --</option>
+              {machineTypes.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className={form.field}>

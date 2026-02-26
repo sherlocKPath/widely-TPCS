@@ -9,6 +9,8 @@ public partial class JobOrder
 
     public string JobNo { get; set; } = null!;
 
+    public uint? JobId { get; set; }
+
     public string ProductCode { get; set; } = null!;
 
     public string? ProductName { get; set; }
@@ -32,6 +34,8 @@ public partial class JobOrder
     public DateTime? UpdatedAt { get; set; }
 
     public string? UpdatedBy { get; set; }
+
+    public virtual ICollection<CuttingItem> CuttingItems { get; set; } = new List<CuttingItem>();
 
     public virtual ICollection<DemoldItem> DemoldItems { get; set; } = new List<DemoldItem>();
 

@@ -254,15 +254,15 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
             onClick={handleBack}
             className={`${btn.base} ${btn.secondary} ${btn.sm} uppercase`}
           >
-            <ChevronLeft size={16} /> <span>Back To List</span>
+            <ChevronLeft size={16} /> <span>กลับหน้าหลัก</span>
           </button>
-          <button
+          {/* <button
             onClick={handleSaveAndExit}
             disabled={isSaving}
             className={`${btn.base} ${btn.primary} ${btn.sm} uppercase disabled:opacity-60`}
           >
             <Save size={16} /> <span>{isSaving ? "กำลังบันทึก..." : "Save & Exit"}</span>
-          </button>
+          </button> */}
         </div>
       </div>
 
@@ -593,12 +593,12 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
         </div>
 
         {/* --- 4. PRODUCTION HEIGHT LOG --- */}
-        <HeightRecord
+        {/* <HeightRecord
           productionOrderId={detail?.id || ""}
           rollHeights={detail ? detail.rollHeights || [] : []}
           heightStats={heightStats}
           onSaved={loadDetail}
-        />
+        /> */}
 
         {/* --- 5. PRODUCTION ISSUES (TEXT BLOCK) --- */}
         <GeneralIssuesRecord
