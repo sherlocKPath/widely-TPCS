@@ -58,10 +58,6 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<VwMaterial> VwMaterials { get; set; }
 
-    public virtual DbSet<VwOrder> VwOrders { get; set; }
-
-    public virtual DbSet<VwProduct> VwProducts { get; set; }
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder
@@ -990,50 +986,6 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.Width)
                 .HasPrecision(10, 2)
                 .HasColumnName("width");
-        });
-
-        modelBuilder.Entity<VwOrder>(entity =>
-        {
-            entity.HasKey(e => e.JobNo).HasName("PRIMARY");
-
-            entity
-                .ToTable("vw_order")
-                .HasCharSet("utf8mb4")
-                .UseCollation("utf8mb4_unicode_ci");
-
-            entity.Property(e => e.JobNo)
-                .HasMaxLength(20)
-                .HasColumnName("job_no");
-            entity.Property(e => e.MaterialCode)
-                .HasMaxLength(50)
-                .HasColumnName("material_code");
-            entity.Property(e => e.OrderDate).HasColumnName("order_date");
-            entity.Property(e => e.OrderQty)
-                .HasPrecision(10, 2)
-                .HasColumnName("order_qty");
-            entity.Property(e => e.ProductCode)
-                .HasMaxLength(50)
-                .HasColumnName("product_code");
-        });
-
-        modelBuilder.Entity<VwProduct>(entity =>
-        {
-            entity.HasKey(e => e.ProductCode).HasName("PRIMARY");
-
-            entity
-                .ToTable("vw_product")
-                .HasCharSet("utf8mb4")
-                .UseCollation("utf8mb4_unicode_ci");
-
-            entity.Property(e => e.ProductCode)
-                .HasMaxLength(50)
-                .HasColumnName("product_code");
-            entity.Property(e => e.ProductName)
-                .HasMaxLength(100)
-                .HasColumnName("product_name");
-            entity.Property(e => e.ProductShortName)
-                .HasMaxLength(50)
-                .HasColumnName("product_short_name");
         });
 
         OnModelCreatingPartial(modelBuilder);

@@ -1,0 +1,95 @@
+using Microsoft.EntityFrameworkCore;
+using TPCS.Api.DataAccess.Entities;
+
+namespace TPCS.Api.DataAccess.Context;
+
+public class ThepvimolDbContext : DbContext
+{
+    public ThepvimolDbContext(DbContextOptions<ThepvimolDbContext> options)
+        : base(options)
+    {
+    }
+
+    public virtual DbSet<VwOrder> VwOrders { get; set; }
+
+    public virtual DbSet<VwProduct> VwProducts { get; set; }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<VwOrder>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+
+            entity.ToView("vw_order");
+
+            entity.Property(e => e.Id)
+                .HasColumnName("id");
+
+            entity.Property(e => e.JobNo)
+                .HasMaxLength(20)
+                .HasColumnName("job_no");
+
+            entity.Property(e => e.OrderDate)
+                .HasColumnName("order_date");
+
+            entity.Property(e => e.OrderQty)
+                .HasColumnName("order_qty");
+
+            entity.Property(e => e.ProductCode)
+                .HasMaxLength(20)
+                .HasColumnName("product_code");
+
+            entity.Property(e => e.FinishFlag)
+                .HasMaxLength(1)
+                .HasColumnName("finish_flag");
+
+            entity.Property(e => e.ConfirmFlag)
+                .HasMaxLength(1)
+                .HasColumnName("confirm_flag");
+
+            entity.Property(e => e.MaterialCode)
+                .HasMaxLength(20)
+                .HasColumnName("material_code");
+
+            entity.Property(e => e.MaterialLenght)
+                .HasColumnName("material_lenght");
+
+            entity.Property(e => e.MaterialPiece)
+                .HasColumnName("material_piece");
+        });
+
+        modelBuilder.Entity<VwProduct>(entity =>
+        {
+            entity.HasKey(e => e.ProductCode);
+
+            entity.ToView("vw_product");
+
+            entity.Property(e => e.ProductCode)
+                .HasMaxLength(20)
+                .HasColumnName("product_code");
+
+            entity.Property(e => e.ProductName)
+                .HasMaxLength(50)
+                .HasColumnName("product_name");
+
+            entity.Property(e => e.ProductShortName)
+                .HasMaxLength(20)
+                .HasColumnName("product_short_name");
+
+            entity.Property(e => e.Width)
+                .HasColumnName("width");
+
+            entity.Property(e => e.Length)
+                .HasColumnName("length");
+
+            entity.Property(e => e.Height)
+                .HasColumnName("height");
+
+            entity.Property(e => e.Thickness)
+                .HasColumnName("thickness");
+
+            entity.Property(e => e.Weight)
+                .HasColumnName("weight");
+        });
+    }
+}

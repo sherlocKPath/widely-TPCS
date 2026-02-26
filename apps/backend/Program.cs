@@ -19,6 +19,11 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 
+// Thepvimol remote database connection (vw_order)
+var thepvimolConnectionString = builder.Configuration.GetConnectionString("ThepvimolConnection");
+builder.Services.AddDbContext<ThepvimolDbContext>(options =>
+    options.UseMySql(thepvimolConnectionString, ServerVersion.AutoDetect(thepvimolConnectionString)));
+
 // Repository & Business layers
 builder.Services.AddRepositories();
 builder.Services.AddBusinessServices();

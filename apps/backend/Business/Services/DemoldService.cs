@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TPCS.Api.Business.Interfaces;
+using TPCS.Api.DataAccess.Context;
 using TPCS.Api.DataAccess.Entities;
 using TPCS.Api.DataAccess.Repositories.Interfaces;
 using TPCS.Api.DTOs.Common;
@@ -10,15 +11,17 @@ namespace TPCS.Api.Business.Services;
 public class DemoldService : IDemoldService
 {
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ThepvimolDbContext _thepvimolDb;
 
-    public DemoldService(IUnitOfWork unitOfWork)
+    public DemoldService(IUnitOfWork unitOfWork, ThepvimolDbContext thepvimolDb)
     {
         _unitOfWork = unitOfWork;
+        _thepvimolDb = thepvimolDb;
     }
 
     public async Task<PaginatedResult<DemoldListDto>> GetListAsync(DemoldFilterRequest filter)
     {
-        var productLookup = await _unitOfWork.Repository<VwProduct>().Query()
+        var productLookup = await _thepvimolDb.VwProducts
             .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
 
         var query = _unitOfWork.Repository<Demold>().Query()
@@ -110,7 +113,7 @@ public class DemoldService : IDemoldService
 
         if (demold == null) return null;
 
-        var productLookup = await _unitOfWork.Repository<VwProduct>().Query()
+        var productLookup = await _thepvimolDb.VwProducts
             .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
 
         // Build items (columns)
@@ -265,7 +268,7 @@ public class DemoldService : IDemoldService
 
     public async Task<List<JobOrderLookupDto>> LookupJobOrdersAsync(string? search)
     {
-        var productLookup = await _unitOfWork.Repository<VwProduct>().Query()
+        var productLookup = await _thepvimolDb.VwProducts
             .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
 
         var query = _unitOfWork.Repository<JobOrder>().Query()
