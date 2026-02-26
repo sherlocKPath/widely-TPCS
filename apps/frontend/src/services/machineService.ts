@@ -1,12 +1,16 @@
 import api from "@/lib/api";
 import type { ApiResponse } from "@/types/auth";
 import type {
+  MachineTypeOption,
   MachineListItem,
   CreateMachineRequest,
   UpdateMachineRequest,
 } from "@/types/machine";
 
 export const machineService = {
+  getTypes: () =>
+    api.get<ApiResponse<MachineTypeOption[]>>("/machines/types"),
+
   getAll: (search?: string) =>
     api.get<ApiResponse<MachineListItem[]>>("/machines", {
       params: search ? { search } : undefined,

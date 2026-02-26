@@ -1,3 +1,8 @@
+export interface MachineTypeOption {
+  value: string;
+  label: string;
+}
+
 export interface MachineListItem {
   id: number;
   machineCode: string;

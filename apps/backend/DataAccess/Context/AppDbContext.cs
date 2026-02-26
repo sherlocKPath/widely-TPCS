@@ -20,6 +20,12 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<AppUser> AppUsers { get; set; }
 
+    public virtual DbSet<Cutting> Cuttings { get; set; }
+
+    public virtual DbSet<CuttingItem> CuttingItems { get; set; }
+
+    public virtual DbSet<CuttingStaff> CuttingStaffs { get; set; }
+
     public virtual DbSet<Demold> Demolds { get; set; }
 
     public virtual DbSet<DemoldItem> DemoldItems { get; set; }
@@ -206,6 +212,139 @@ public partial class AppDbContext : DbContext
                 .HasForeignKey(d => d.AppRoleCode)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_app_user_app_role1");
+        });
+
+        modelBuilder.Entity<Cutting>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PRIMARY");
+
+            entity.ToTable("cutting");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("created_at");
+            entity.Property(e => e.CreatedBy)
+                .HasMaxLength(100)
+                .HasColumnName("created_by");
+            entity.Property(e => e.CuttingDate).HasColumnName("cutting_date");
+            entity.Property(e => e.EndTime)
+                .HasColumnType("time")
+                .HasColumnName("end_time");
+            entity.Property(e => e.Remark)
+                .HasColumnType("text")
+                .HasColumnName("remark");
+            entity.Property(e => e.StartTime)
+                .HasColumnType("time")
+                .HasColumnName("start_time");
+            entity.Property(e => e.UpdatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("updated_at");
+            entity.Property(e => e.UpdatedBy)
+                .HasMaxLength(100)
+                .HasColumnName("updated_by");
+        });
+
+        modelBuilder.Entity<CuttingItem>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PRIMARY");
+
+            entity.ToTable("cutting_item");
+
+            entity.HasIndex(e => e.CuttingId, "fk_cutting_item_cutting");
+
+            entity.HasIndex(e => e.JobOrderId, "fk_cutting_item_job");
+
+            entity.HasIndex(e => e.MachineCode, "fk_cutting_item_machine");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("created_at");
+            entity.Property(e => e.CreatedBy)
+                .HasMaxLength(100)
+                .HasColumnName("created_by");
+            entity.Property(e => e.CuttingId).HasColumnName("cutting_id");
+            entity.Property(e => e.JobNo)
+                .HasMaxLength(20)
+                .HasColumnName("job_no");
+            entity.Property(e => e.JobOrderId).HasColumnName("job_order_id");
+            entity.Property(e => e.MachineCode)
+                .HasMaxLength(20)
+                .HasColumnName("machine_code");
+            entity.Property(e => e.ProductCode)
+                .HasMaxLength(50)
+                .HasColumnName("product_code");
+            entity.Property(e => e.UpdatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("updated_at");
+            entity.Property(e => e.UpdatedBy)
+                .HasMaxLength(100)
+                .HasColumnName("updated_by");
+
+            entity.HasOne(d => d.Cutting).WithMany(p => p.CuttingItems)
+                .HasForeignKey(d => d.CuttingId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_cutting_item_cutting");
+
+            entity.HasOne(d => d.JobOrder).WithMany(p => p.CuttingItems)
+                .HasForeignKey(d => d.JobOrderId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_cutting_item_job");
+
+            entity.HasOne(d => d.MachineCodeNavigation).WithMany(p => p.CuttingItems)
+                .HasPrincipalKey(p => p.MachineCode)
+                .HasForeignKey(d => d.MachineCode)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_cutting_item_machine");
+        });
+
+        modelBuilder.Entity<CuttingStaff>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PRIMARY");
+
+            entity.ToTable("cutting_staff");
+
+            entity.HasIndex(e => e.CuttingId, "fk_cutting_staff_cutting");
+
+            entity.HasIndex(e => e.CuttingItemId, "fk_cutting_staff_item");
+
+            entity.HasIndex(e => e.StaffId, "fk_cutting_staff_staff");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("created_at");
+            entity.Property(e => e.CreatedBy)
+                .HasMaxLength(100)
+                .HasColumnName("created_by");
+            entity.Property(e => e.CuttingId).HasColumnName("cutting_id");
+            entity.Property(e => e.CuttingItemId).HasColumnName("cutting_item_id");
+            entity.Property(e => e.QtyA).HasColumnName("qty_a");
+            entity.Property(e => e.QtyB).HasColumnName("qty_b");
+            entity.Property(e => e.QtySum).HasColumnName("qty_sum");
+            entity.Property(e => e.StaffId).HasColumnName("staff_id");
+            entity.Property(e => e.UpdatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("updated_at");
+            entity.Property(e => e.UpdatedBy)
+                .HasMaxLength(100)
+                .HasColumnName("updated_by");
+
+            entity.HasOne(d => d.Cutting).WithMany(p => p.CuttingStaffs)
+                .HasForeignKey(d => d.CuttingId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_cutting_staff_cutting");
+
+            entity.HasOne(d => d.CuttingItem).WithMany(p => p.CuttingStaffs)
+                .HasForeignKey(d => d.CuttingItemId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_cutting_staff_item");
+
+            entity.HasOne(d => d.Staff).WithMany(p => p.CuttingStaffs)
+                .HasForeignKey(d => d.StaffId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_cutting_staff_staff");
         });
 
         modelBuilder.Entity<Demold>(entity =>
@@ -490,6 +629,7 @@ public partial class AppDbContext : DbContext
                 .HasMaxLength(100)
                 .HasColumnName("created_by");
             entity.Property(e => e.IsCancelled).HasColumnName("is_cancelled");
+            entity.Property(e => e.JobId).HasColumnName("job_id");
             entity.Property(e => e.JobNo)
                 .HasMaxLength(20)
                 .HasColumnName("job_no");

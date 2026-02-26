@@ -15,6 +15,14 @@ namespace TPCS.Api.Business.Services
             _unitOfWork = unitOfWork;
         }
 
+        private static readonly List<MachineTypeOption> _machineTypes =
+        [
+            new() { Value = "VAC", Label = "VAC" },
+            new() { Value = "CUT", Label = "CUT" },
+        ];
+
+        public List<MachineTypeOption> GetMachineTypes() => _machineTypes;
+
         public async Task<List<MachineListDto>> GetAllMachinesAsync(string? search)
         {
             var machineRepo = _unitOfWork.Repository<Machine>();

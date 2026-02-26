@@ -25,5 +25,7 @@ public partial class Machine
 
     public string? UpdatedBy { get; set; }
 
+    public virtual ICollection<CuttingItem> CuttingItems { get; set; } = new List<CuttingItem>();
+
     public virtual ICollection<ProductionOrder> ProductionOrders { get; set; } = new List<ProductionOrder>();
 }
