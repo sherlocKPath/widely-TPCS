@@ -25,6 +25,7 @@ import { toast } from "sonner";
 
 const ITEMS_PER_PAGE = 8;
 
+
 function formatTimeInput(raw: string): string {
   const digits = raw.replace(/\D/g, "").slice(0, 4);
   if (digits.length <= 2) return digits;
@@ -309,13 +310,13 @@ export default function ShiftContent() {
           <table className={dt.table}>
             <thead className={dt.thead}>
               <tr>
-                <th className={`${dt.thCenter} w-16`}>#</th>
-                <th className={dt.th}>ชื่อกะ</th>
-                <th className={`${dt.thCenter} w-32`}>เวลาเริ่ม</th>
-                <th className={`${dt.thCenter} w-32`}>เวลาสิ้นสุด</th>
-                <th className={`${dt.thCenter} w-28`}>สถานะ</th>
-                <th className={dt.th}>คำอธิบาย</th>
-                <th className={`${dt.thCenter} w-24`}>จัดการ</th>
+                <th className={`${dt.thCenter} w-12 border-r border-gray-200 dark:border-gray-700`}>#</th>
+                <th className={`${dt.th} w-40 border-r border-gray-200 dark:border-gray-700`}>ชื่อกะ</th>
+                <th className={`${dt.thCenter} w-32 border-r border-gray-200 dark:border-gray-700`}>เวลาเริ่ม</th>
+                <th className={`${dt.thCenter} w-32 border-r border-gray-200 dark:border-gray-700`}>เวลาสิ้นสุด</th>
+                <th className={`${dt.thCenter} w-28 border-r border-gray-200 dark:border-gray-700`}>สถานะ</th>
+                <th className={`${dt.th} border-r border-gray-200 dark:border-gray-700`}>คำอธิบาย</th>
+                <th className={`${dt.thCenter} w-28`}>จัดการ</th>
               </tr>
             </thead>
             <tbody className={dt.tbody}>
@@ -334,27 +335,27 @@ export default function ShiftContent() {
               ) : (
                 paginatedList.map((item, index) => (
                   <tr key={item.id} className={dt.tr}>
-                    <td className={dt.tdCenter}>
-                      <span className="font-bold text-gray-400">
-                        #{(currentPage - 1) * ITEMS_PER_PAGE + index + 1}
+                    <td className={`${dt.tdCenter} border-r border-gray-100 dark:border-gray-800`}>
+                      <span className="text-xs font-bold text-gray-400">
+                        {(currentPage - 1) * ITEMS_PER_PAGE + index + 1}
                       </span>
                     </td>
-                    <td className={dt.td}>
-                      <div className="font-semibold text-slate-700 dark:text-slate-200">
+                    <td className={`${dt.td} border-r border-gray-100 dark:border-gray-800`}>
+                      <span className="rounded-md border border-gray-200 bg-gray-50 px-2.5 py-1 text-sm font-semibold text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">
                         {item.name}
-                      </div>
+                      </span>
                     </td>
-                    <td className={dt.tdCenter}>
-                      <span className="font-mono text-sm text-blue-700 dark:text-blue-400">
+                    <td className={`${dt.tdCenter} border-r border-gray-100 dark:border-gray-800`}>
+                      <span className="font-mono text-sm font-semibold text-blue-700 dark:text-blue-400">
                         {item.startTime}
                       </span>
                     </td>
-                    <td className={dt.tdCenter}>
-                      <span className="font-mono text-sm text-blue-700 dark:text-blue-400">
+                    <td className={`${dt.tdCenter} border-r border-gray-100 dark:border-gray-800`}>
+                      <span className="font-mono text-sm font-semibold text-blue-700 dark:text-blue-400">
                         {item.endTime}
                       </span>
                     </td>
-                    <td className={dt.tdCenter}>
+                    <td className={`${dt.tdCenter} border-r border-gray-100 dark:border-gray-800`}>
                       {item.isActive ? (
                         <span className="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-700 dark:bg-green-900/30 dark:text-green-400">
                           ใช้งาน
@@ -365,7 +366,7 @@ export default function ShiftContent() {
                         </span>
                       )}
                     </td>
-                    <td className={dt.td}>
+                    <td className={`${dt.td} border-r border-gray-100 dark:border-gray-800`}>
                       <span className="text-sm text-gray-500 dark:text-gray-400">
                         {item.description ?? "-"}
                       </span>
