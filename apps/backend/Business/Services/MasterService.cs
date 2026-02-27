@@ -3,7 +3,6 @@ using TPCS.Api.Business.Interfaces;
 using TPCS.Api.DataAccess.Context;
 using TPCS.Api.DataAccess.Entities;
 using TPCS.Api.DataAccess.Repositories.Interfaces;
-using TPCS.Api.DataAccess.Context;
 using TPCS.Api.DTOs.Master;
 
 namespace TPCS.Api.Business.Services;
@@ -91,9 +90,13 @@ public class MasterService : IMasterService
                 LotNo = l.LotNo,
                 SeqNo = l.SeqNo,
                 CurrentStockQty = l.CurrentStockQty,
+            })
+            .ToListAsync();
+    }
+
     public async Task<List<LocationDto>> GetLocationsAsync()
     {
-        return await _thepvimolContext.VwStockLocations
+        return await _thepvimolDb.VwStockLocations
             .OrderBy(l => l.LocationCode)
             .Select(l => new LocationDto
             {
