@@ -11,6 +11,7 @@ import type {
   JobOrderItem,
   JobOrderFilterParams,
 } from "@/types/production";
+import CreateMoldingModal from "./components/CreateMoldingModal";
 
 const PAGE_SIZE = 10;
 
@@ -43,6 +44,7 @@ export default function MoldingContent() {
   const [tempSearch, setTempSearch] = useState(EMPTY_SEARCH);
   const [activeSearch, setActiveSearch] = useState(EMPTY_SEARCH);
   const [currentPage, setCurrentPage] = useState(1);
+  const [selectedJobOrder, setSelectedJobOrder] = useState<JobOrderItem | null>(null);
 
   const fetchList = useCallback(async (filters: typeof EMPTY_SEARCH, page: number) => {
     try {
@@ -119,7 +121,9 @@ export default function MoldingContent() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-800 dark:text-white/90">
-          <Layers className="h-5 w-5 text-blue-500" />
+          <span className="text-brand-500">
+            <Layers className="h-8 w-8" fill="currentColor" stroke="white" strokeWidth={1.5} />
+          </span>
           รายการบันทึกขึ้นรูปสินค้า (Molding)
         </h2>
       </div>
@@ -253,7 +257,7 @@ export default function MoldingContent() {
                         ) : (
                           <button
                             title="เพิ่มบันทึกขึ้นรูป"
-                            onClick={() => handleEdit(order)}
+                            onClick={() => setSelectedJobOrder(order)}
                             className="flex items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-emerald-600 shadow-sm transition hover:border-emerald-600 hover:bg-emerald-600 hover:text-white active:scale-90 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400"
                           >
                             <Plus size={16} />
@@ -279,6 +283,18 @@ export default function MoldingContent() {
           onPageChange={handlePageChange}
         />
       </div>
+
+      {/* Create Molding Modal */}
+      {selectedJobOrder && (
+        <CreateMoldingModal
+          jobOrder={selectedJobOrder}
+          onClose={() => setSelectedJobOrder(null)}
+          onCreated={(id) => {
+            setSelectedJobOrder(null);
+            router.push(`/production/molding/${id}`);
+          }}
+        />
+      )}
     </div>
   );
 }

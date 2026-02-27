@@ -18,6 +18,16 @@ public class ProductionController : ControllerBase
         _productionOrderService = productionOrderService;
     }
 
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody] CreateProductionOrderRequest request)
+    {
+        var id = await _productionOrderService.CreateAsync(request);
+        if (id == null)
+            return BadRequest(ApiResponse<object>.Fail("ไม่สามารถสร้าง Production Order ได้"));
+
+        return Ok(ApiResponse<Guid>.Ok(id.Value, "สร้าง Production Order เรียบร้อยแล้ว"));
+    }
+
     [HttpGet]
     public async Task<IActionResult> GetList([FromQuery] ProductionOrderFilterRequest filter)
     {

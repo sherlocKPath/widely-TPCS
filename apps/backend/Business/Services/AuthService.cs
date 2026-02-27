@@ -92,6 +92,7 @@ public class AuthService : IAuthService
     private async Task<List<ModuleDto>> GetUserModulesAsync(string roleCode)
     {
         var roleModuleRepo = _unitOfWork.Repository<AppRoleModule>();
+        var moduleRepo     = _unitOfWork.Repository<AppModule>();
 
         var roleModules = await roleModuleRepo.Query()
             .Include(rm => rm.AppModuleCodeNavigation)
@@ -117,6 +118,39 @@ public class AuthService : IAuthService
                 IsDelete = rm.IsDelete ?? false
             }
         }).ToList();
+
+        // Auto-include parent modules that are missing from the role's accessible list.
+        // This ensures child modules always nest correctly under their parent in the tree,
+        // even when the parent itself has no AppRoleModule entry.
+        var knownCodes = moduleDtos.Select(m => m.Code).ToHashSet();
+        var missingParentCodes = moduleDtos
+            .Where(m => !string.IsNullOrEmpty(m.ParentId) && !knownCodes.Contains(m.ParentId!))
+            .Select(m => m.ParentId!)
+            .Distinct()
+            .ToList();
+
+        if (missingParentCodes.Count > 0)
+        {
+            var parentModules = await moduleRepo.Query()
+                .Where(m => missingParentCodes.Contains(m.Code))
+                .ToListAsync();
+
+            foreach (var parent in parentModules)
+            {
+                moduleDtos.Add(new ModuleDto
+                {
+                    Code       = parent.Code,
+                    ParentId   = parent.ParentId,
+                    Title      = parent.Title,
+                    SubTitle   = parent.SubTitle,
+                    ModuleType = parent.ModuleType,
+                    Path       = parent.Path,
+                    Icon       = parent.Icon,
+                    Sort       = parent.Sort,
+                    Permissions = new ModulePermissions()
+                });
+            }
+        }
 
         return BuildModuleTree(moduleDtos);
     }

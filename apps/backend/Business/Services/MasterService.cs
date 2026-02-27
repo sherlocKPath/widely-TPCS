@@ -105,4 +105,33 @@ public class MasterService : IMasterService
             })
             .ToListAsync();
     }
+
+    public async Task<List<ShiftLookupDto>> GetShiftLookupAsync()
+    {
+        return await _unitOfWork.Repository<Shift>().Query()
+            .Where(s => s.IsActive == true)
+            .OrderBy(s => s.Name)
+            .Select(s => new ShiftLookupDto
+            {
+                Id = s.Id,
+                Name = s.Name,
+                StartTime = s.StartTime,
+                EndTime = s.EndTime,
+            })
+            .ToListAsync();
+    }
+
+    public async Task<List<MachineLookupDto>> GetMachineLookupAsync()
+    {
+        return await _unitOfWork.Repository<Machine>().Query()
+            .Where(m => m.IsActive == 1)
+            .OrderBy(m => m.MachineCode)
+            .Select(m => new MachineLookupDto
+            {
+                Id = m.Id,
+                MachineCode = m.MachineCode,
+                MachineName = m.MachineName,
+            })
+            .ToListAsync();
+    }
 }

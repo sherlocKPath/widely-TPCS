@@ -14,15 +14,15 @@ import {
 import { Modal } from "@/components/ui/modal";
 import ModalInput from "./ModalInput";
 import type { ProductionOrderDetail } from "@/types/molding";
-import type { MachineListItem } from "@/types/machine";
-import { machineService } from "@/services/machineService";
+import type { ShiftLookupItem, MachineLookupItem } from "@/types/master";
+import { masterService } from "@/services/masterService";
 import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm";
 
 export interface UpdateProductionDetailsData {
   productionDate: string;
-  machineCode: string;
-  shift: string | null;
+  machineId: number;
+  shiftId: number | null;
   startTime: string;
   endTime: string;
 }
@@ -55,11 +55,12 @@ export default function EditCardModal({
 }: EditCardModalProps) {
   // --- Production Details state ---
   const [prodDate, setProdDate] = useState("");
-  const [machineCode, setMachineCode] = useState("");
-  const [shift, setShift] = useState("");
+  const [machineId, setMachineId] = useState("");
+  const [shiftId, setShiftId] = useState("");
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
-  const [machines, setMachines] = useState<MachineListItem[]>([]);
+  const [machines, setMachines] = useState<MachineLookupItem[]>([]);
+  const [shifts, setShifts] = useState<ShiftLookupItem[]>([]);
 
   // --- Quality Standards state ---
   const [filmCode, setFilmCode] = useState("");
@@ -75,8 +76,8 @@ export default function EditCardModal({
 
     if (activeModal === "production details") {
       setProdDate(displayDetail.productionDate ?? "");
-      setMachineCode(displayDetail.machineCode ?? "");
-      setShift(displayDetail.shift ?? "");
+      setMachineId(displayDetail.machineId ? String(displayDetail.machineId) : "");
+      setShiftId(displayDetail.shiftId ? String(displayDetail.shiftId) : "");
       setStartTime((displayDetail.startTime ?? "").slice(0, 5));
       setEndTime((displayDetail.endTime ?? "").slice(0, 5));
     }
@@ -91,11 +92,15 @@ export default function EditCardModal({
     }
   }, [activeModal, displayDetail]);
 
-  // Load machines when production details modal opens
+  // Load machines and shifts when production details modal opens
   useEffect(() => {
     if (activeModal === "production details") {
-      machineService.getAll().then((res) => {
+      masterService.getMachines().then((res) => {
         if (res.data.success && res.data.data) setMachines(res.data.data);
+      }).catch(() => {});
+
+      masterService.getShifts().then((res) => {
+        if (res.data.success && res.data.data) setShifts(res.data.data);
       }).catch(() => {});
     }
   }, [activeModal]);
@@ -104,8 +109,8 @@ export default function EditCardModal({
     if (activeModal === "production details" && onSaveProductionDetails) {
       onSaveProductionDetails({
         productionDate: prodDate,
-        machineCode,
-        shift: shift || null,
+        machineId: Number(machineId),
+        shiftId: shiftId ? Number(shiftId) : null,
         startTime,
         endTime,
       });
@@ -166,12 +171,12 @@ export default function EditCardModal({
                 <label className={form.label}>เครื่องจักร</label>
                 <select
                   className={form.select}
-                  value={machineCode}
-                  onChange={(e) => setMachineCode(e.target.value)}
+                  value={machineId}
+                  onChange={(e) => setMachineId(e.target.value)}
                 >
                   <option value="">-- เลือกเครื่องจักร --</option>
                   {machines.map((m) => (
-                    <option key={m.machineCode} value={m.machineCode}>
+                    <option key={m.id} value={m.id}>
                       {m.machineCode}{m.machineName ? ` (${m.machineName})` : ""}
                     </option>
                   ))}
@@ -181,13 +186,15 @@ export default function EditCardModal({
                 <label className={form.label}>กะผลิต</label>
                 <select
                   className={form.select}
-                  value={shift}
-                  onChange={(e) => setShift(e.target.value)}
+                  value={shiftId}
+                  onChange={(e) => setShiftId(e.target.value)}
                 >
                   <option value="">-- เลือกกะ --</option>
-                  <option value="A">กะ A</option>
-                  <option value="B">กะ B</option>
-                  <option value="C">กะ C</option>
+                  {shifts.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>

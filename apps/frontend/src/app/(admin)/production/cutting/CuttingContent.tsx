@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronsUpDown, CalendarIcon } from "lucide-react";
+import { ChevronsUpDown, CalendarIcon, Scissors } from "lucide-react";
 import { format, parse } from "date-fns";
 import { th } from "date-fns/locale";
 import { cn } from "@/lib/utils";
@@ -231,9 +231,14 @@ export default function CuttingContent() {
     <div className="space-y-4 p-4 md:p-6 ">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-          รายการบันทึกการตัดสินค้า (Cutting)
-        </h2>
+        <div className="flex items-center gap-3">
+          <span className="text-brand-500">
+            <Scissors className="h-8 w-8" fill="currentColor" stroke="white" strokeWidth={1.5} />
+          </span>
+          <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">
+            รายการบันทึกการตัดสินค้า (Cutting)
+          </h2>
+        </div>
         <button
           onClick={handleOpenCreateModal}
           className="bg-brand-500 hover:bg-brand-600 flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-md transition active:scale-95"

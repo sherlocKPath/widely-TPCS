@@ -6,11 +6,10 @@ import {
   PlusIcon,
   PencilIcon,
   TrashBinIcon,
-  ChevronDownIcon,
-  ChevronLeftIcon,
   CloseIcon,
 } from "@/icons";
-import { Clock, RotateCcw, Search, ChevronUp } from "lucide-react";
+import Pagination from "@/components/ui/pagination/Pagination";
+import { Clock, RotateCcw, Search, ChevronUp, ChevronDown } from "lucide-react";
 import { shiftService } from "@/services/shiftService";
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
@@ -221,9 +220,7 @@ export default function ShiftContent() {
       {/* Header */}
       <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
         <div className="flex items-center space-x-2">
-          <span className="text-brand-500">
-            <Clock className="h-6 w-6" />
-          </span>
+          <Clock  className="h-7 w-7 text-brand-500 shrink-0"  strokeWidth={2.5}/>
           <h1 className="text-xl font-semibold text-slate-700 dark:text-white/90">
             จัดการข้อมูลกะผลิต (Shift)
           </h1>
@@ -249,60 +246,49 @@ export default function ShiftContent() {
           className={dt.searchBar}
         >
           <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
-            <svg
-              className="h-4 w-4 text-brand-500"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
-            <span className="text-sm font-bold tracking-tight uppercase">
-              Search Shifts
-            </span>
+            <Search className="text-brand-500 h-4 w-4" />
+            <span className="text-sm font-bold">ค้นหา</span>
           </div>
-          {isSearchExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDownIcon />}
+          {isSearchExpanded ? (
+            <ChevronUp className="h-4 w-4 text-gray-500" />
+          ) : (
+            <ChevronDown className="h-4 w-4 text-gray-500" />
+          )}
         </div>
 
         {/* Search Form */}
         {isSearchExpanded && (
-          <div className={dt.searchForm}>
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              <div className={form.field}>
-                <label className={form.label}>ชื่อกะ / คำอธิบาย</label>
+          <form onSubmit={(e) => { e.preventDefault(); handleSearch(); }} className={dt.searchForm}>
+            <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">ชื่อกะ / คำอธิบาย</label>
                 <input
-                  className={form.input}
                   value={searchText}
                   onChange={(e) => setSearchText(e.target.value)}
+                  type="text"
                   placeholder="ระบุชื่อกะหรือคำอธิบาย"
-                  onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
               </div>
             </div>
-            <div className="mt-6 flex justify-end space-x-2">
+            <div className="mt-6 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={handleClearSearch}
-                className={`${btn.base} ${btn.md} ${btn.secondary}`}
+                className="flex items-center gap-1.5 rounded bg-gray-200 px-6 py-2 text-sm font-bold text-gray-700 transition hover:bg-gray-300 active:scale-95 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
               >
                 <RotateCcw className="h-4 w-4" />
-                <span>ล้างค่า</span>
+                ล้างค่า
               </button>
               <button
-                type="button"
-                onClick={handleSearch}
-                className={`${btn.base} ${btn.md} ${btn.primary}`}
+                type="submit"
+                className="flex items-center gap-2 rounded-lg bg-brand-500 px-8 py-2 text-sm font-bold text-white shadow-md transition hover:bg-blue-800 active:scale-95"
               >
                 <Search className="h-4 w-4" />
-                <span>ค้นหา</span>
+                ค้นหา
               </button>
             </div>
-          </div>
+          </form>
         )}
 
         {/* Table */}
@@ -397,40 +383,13 @@ export default function ShiftContent() {
         </div>
 
         {/* Pagination */}
-        {filteredList.length > 0 && (
-          <div className={dt.footer}>
-            <div className={dt.footerText}>
-              Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}–
-              {Math.min(currentPage * ITEMS_PER_PAGE, filteredList.length)}{" "}
-              of {filteredList.length} entries
-            </div>
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage <= 1}
-                className={dt.navBtn}
-              >
-                <ChevronLeftIcon />
-              </button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                <button
-                  key={page}
-                  onClick={() => setCurrentPage(page)}
-                  className={currentPage === page ? dt.pageBtnActive : dt.pageBtn}
-                >
-                  {page}
-                </button>
-              ))}
-              <button
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                disabled={currentPage >= totalPages}
-                className={`${dt.navBtn} rotate-180`}
-              >
-                <ChevronLeftIcon />
-              </button>
-            </div>
-          </div>
-        )}
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalCount={filteredList.length}
+          pageSize={ITEMS_PER_PAGE}
+          onPageChange={setCurrentPage}
+        />
       </div>
 
       {/* ── Create Modal ── */}
