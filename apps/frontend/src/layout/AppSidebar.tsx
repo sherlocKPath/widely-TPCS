@@ -283,7 +283,7 @@ const AppSidebar: React.FC = () => {
                   className="overflow-hidden transition-all duration-300"
                   style={{ height: isOpen ? `${subMenuHeight[nav.code] ?? 0}px` : "0px" }}
                 >
-                  <ul className="mt-1 flex flex-col gap-0.5 pb-1 pl-3">
+                  <ul className="mt-1 flex flex-col gap-0.5 pb-1 pl-6">
                     {nav.subItems.map((sub: SubNavItem) => {
                       const subActive = isActive(sub.path);
                       return (
