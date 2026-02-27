@@ -294,10 +294,10 @@ const AppSidebar: React.FC = () => {
                               ${subActive ? "bg-white/10 text-white" : "text-white/55 hover:bg-white/5 hover:text-white/90"}`}
                           >
                             {subActive && (
-                              <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 rounded-full bg-yellow-400 shadow-[0_0_6px_#facc15]" />
+                              <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-full bg-yellow-400 shadow-[0_0_6px_#facc15]" />
                             )}
                             <span className={`flex h-5 w-5 shrink-0 items-center justify-center text-sm
-                              ${subActive ? "text-brand-300" : "text-white/40"}`}>
+                              ${subActive ? "text-yellow-400" : "text-white/40"}`}>
                               {sub.icon}
                             </span>
                             <span className="flex flex-col min-w-0">
