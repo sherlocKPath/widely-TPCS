@@ -130,14 +130,12 @@ public class ReportService : IReportService
 
         var left = whItems.Select(w => 
         {
-            var slots = w.GoodsReceiptSlots.Select(s => s.Qty).ToList();
-            var totalPcs = slots.Where(v => v.HasValue).Sum(v => v!.Value) + (w.RemainderQty ?? 0);
             return new 
             {
                 OrderDate = w.GoodsReceipt?.ReceiptDate,
                 ProductCode = w.ProductCode,
                 JobNo = w.JobOrder?.JobNo ?? "",
-                WarehousePcs = totalPcs,
+                WarehousePcs = w.PieceQty ?? 0,
                 DemoldQty = 0
             };
         });

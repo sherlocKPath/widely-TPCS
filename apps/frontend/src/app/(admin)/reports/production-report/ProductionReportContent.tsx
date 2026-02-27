@@ -251,7 +251,7 @@ export default function ProductionReportContent() {
                         <BarChart3 className="h-6 w-6" />
                     </span>
                     <h2 className="text-xl font-semibold text-gray-800 dark:text-white/90">
-                        เปรียบเทียบข้อมูล เบิกวัตถุดิบ - ขึ้นรูป
+                        เปรียบเทียบข้อมูล เบิกวัตถุดิบ - ขึ้นรูปสินค้า
                     </h2>
                 </div>
 
