@@ -25,5 +25,7 @@ public partial class MaterialRequisition
 
     public string? Remark { get; set; }
 
+    public string? LocationCode { get; set; }
+
     public virtual JobOrder JobOrder { get; set; } = null!;
 }

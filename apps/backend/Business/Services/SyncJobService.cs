@@ -22,11 +22,9 @@ public class SyncJobService : ISyncJobService
     public async Task<SyncJobResultDto> SyncAsync()
     {
         var result = new SyncJobResultDto();
-        var cutoffDate = DateTime.UtcNow.AddDays(-30);
 
-        // 1. ดึง VwOrder จาก remote server (thepvimol) ย้อนหลัง 30 วัน
+        // 1. ดึง VwOrder ทั้งหมดจาก remote server (thepvimol)
         var vwOrders = await _thepvimolDb.VwOrders
-            .Where(v => v.OrderDate >= cutoffDate)
             .ToListAsync();
 
         // 2. ดึง job_order ทั้งหมด → Dictionary by JobNo
@@ -66,6 +64,12 @@ public class SyncJobService : ISyncJobService
                     changed = true;
                 }
 
+                if (existing.JobId != (uint)vw.Id)
+                {
+                    existing.JobId = (uint)vw.Id;
+                    changed = true;
+                }
+
                 if (existing.MaterialCode != vw.MaterialCode)
                 {
                     existing.MaterialCode = vw.MaterialCode;
@@ -94,6 +98,7 @@ public class SyncJobService : ISyncJobService
                 {
                     Id           = Guid.NewGuid(),
                     JobNo        = vw.JobNo,
+                    JobId        = (uint)vw.Id,
                     ProductCode  = vw.ProductCode,
                     ProductName  = productName,
                     OrderQty     = vwOrderQty,

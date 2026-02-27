@@ -4,3 +4,20 @@ export interface JobStatusOption {
   displayOrder: number;
   isActive: boolean;
 }
+
+export interface ProductLookupDto {
+  productCode: string;
+  productName: string;
+  shortName: string | null;
+}
+
+export interface StockLocationLookupDto {
+  locationCode: string;
+  locationName: string | null;
+}
+
+export interface InventoryLotLookupDto {
+  lotNo: string;
+  seqNo: string | null;
+  currentStockQty: number | null;
+}

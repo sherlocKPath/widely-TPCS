@@ -21,7 +21,21 @@ public partial class VwOrder
 
     public string? MaterialCode { get; set; }
 
-    public double? MaterialLenght { get; set; }
+    public double? MatRollLenght { get; set; }
 
-    public double? MaterialPiece { get; set; }
+    public double? MatRollQty { get; set; }
+
+    public string? MolCode { get; set; }
+
+    public double? MolLenght { get; set; }
+
+    public double? MolPiece { get; set; }
+
+    public double? FrameLength { get; set; }
+
+    public double? FinVacQty { get; set; }
+
+    public double? FinCutQty { get; set; }
+
+    public double? FinKaeQty { get; set; }
 }
