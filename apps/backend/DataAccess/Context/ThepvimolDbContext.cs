@@ -53,13 +53,35 @@ public class ThepvimolDbContext : DbContext
 
             entity.Property(e => e.MaterialCode)
                 .HasMaxLength(20)
-                .HasColumnName("material_code");
+                .HasColumnName("mat_code");
 
-            entity.Property(e => e.MaterialLenght)
-                .HasColumnName("material_lenght");
+            entity.Property(e => e.MatRollLenght)
+                .HasColumnName("mat_roll_lenght");
 
-            entity.Property(e => e.MaterialPiece)
-                .HasColumnName("material_piece");
+            entity.Property(e => e.MatRollQty)
+                .HasColumnName("mat_roll_qty");
+
+            entity.Property(e => e.MolCode)
+                .HasMaxLength(20)
+                .HasColumnName("mol_code");
+
+            entity.Property(e => e.MolLenght)
+                .HasColumnName("mol_lenght");
+
+            entity.Property(e => e.MolPiece)
+                .HasColumnName("mol_piece");
+
+            entity.Property(e => e.FrameLength)
+                .HasColumnName("frame_length");
+
+            entity.Property(e => e.FinVacQty)
+                .HasColumnName("fin_vac_qty");
+
+            entity.Property(e => e.FinCutQty)
+                .HasColumnName("fin_cut_qty");
+
+            entity.Property(e => e.FinKaeQty)
+                .HasColumnName("fin_kae_qty");
         });
 
         modelBuilder.Entity<VwProduct>(entity =>

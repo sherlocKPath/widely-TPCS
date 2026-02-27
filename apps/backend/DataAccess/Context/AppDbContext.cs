@@ -739,6 +739,9 @@ public partial class AppDbContext : DbContext
                 .HasMaxLength(20)
                 .HasColumnName("job_no");
             entity.Property(e => e.JobOrderId).HasColumnName("job_order_id");
+            entity.Property(e => e.LocationCode)
+                .HasMaxLength(50)
+                .HasColumnName("location_code");
             entity.Property(e => e.LotNo)
                 .HasMaxLength(50)
                 .HasColumnName("lot_no");

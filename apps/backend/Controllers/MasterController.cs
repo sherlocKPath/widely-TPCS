@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TPCS.Api.Business.Interfaces;
 using TPCS.Api.DTOs.Common;
+using TPCS.Api.DTOs.Master;
 
 namespace TPCS.Api.Controllers;
 
@@ -24,6 +25,27 @@ public class MasterController : ControllerBase
         return Ok(ApiResponse<object>.Ok(result));
     }
 
+    [HttpGet("products/lookup")]
+    public async Task<IActionResult> GetProductLookup([FromQuery] string? search)
+    {
+        var result = await _masterService.GetProductLookupAsync(search);
+        return Ok(ApiResponse<List<ProductLookupDto>>.Ok(result));
+    }
+
+    [HttpGet("stock-locations/lookup")]
+    public async Task<IActionResult> GetStockLocationLookup([FromQuery] string? search)
+    {
+        var result = await _masterService.GetStockLocationLookupAsync(search);
+        return Ok(ApiResponse<List<StockLocationLookupDto>>.Ok(result));
+    }
+
+    [HttpGet("inventory-lots/lookup")]
+    public async Task<IActionResult> GetInventoryLotLookup([FromQuery] string productCode, [FromQuery] string locationCode)
+    {
+        var result = await _masterService.GetInventoryLotLookupAsync(productCode, locationCode);
+        return Ok(ApiResponse<List<InventoryLotLookupDto>>.Ok(result));
+    }
+    
     [HttpGet("locations")]
     public async Task<IActionResult> GetLocations()
     {
