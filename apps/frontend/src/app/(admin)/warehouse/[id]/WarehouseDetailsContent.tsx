@@ -15,6 +15,7 @@ import AddInboundItemModal, {
 } from "./components/AddInboundItemModal";
 import { toast } from "sonner";
 import ConfirmationModal from "./components/ConfirmationModal";
+import SlotsDetailsModal from "./components/SlotsDetailsModal";
 
 interface WarehouseDetailsContentProps {
   inboundId: string; // รับได้ทั้ง GUID และ Date String (YYYY-MM-DD)
@@ -54,6 +55,14 @@ export default function WarehouseDetailsContent({
   const [itemToDelete, setItemToDelete] =
     useState<WarehouseInboundDetailItem | null>(null);
 
+  // Slots Detail Modal State
+  const [isSlotsModalOpen, setIsSlotsModalOpen] = useState(false);
+  const [slotsModalData, setSlotsModalData] = useState<{
+    slots: (number | null)[];
+    productCode: string;
+    jobNo: string;
+  } | null>(null);
+
   // Fetch Data from API
   const fetchData = useCallback(async (idToFetch: string) => {
     setLoading(true);
@@ -79,7 +88,7 @@ export default function WarehouseDetailsContent({
     // This effect is called when the component loads or when inboundId changes.
     // The API now handles both new (date string) and existing (GUID) inbound IDs,
     // so we can just call fetchData directly.
-      fetchData(inboundId);
+    fetchData(inboundId);
   }, [inboundId, fetchData]);
 
   // Calculate Grand Totals
@@ -138,7 +147,8 @@ export default function WarehouseDetailsContent({
             remainderQty: data.remainderQty === "" ? null : Number(data.remainderQty),
             slots: data.slots,
           },
-      ]};
+        ]
+      };
 
       // Call API
       const res = await warehouseService.saveInbound(payload);
@@ -149,8 +159,8 @@ export default function WarehouseDetailsContent({
       if (res.data.success) {
         // After a successful save (create or update), just refetch the data.
         // No need for router.push anymore. The fetchData function will handle the loading state.
-          await fetchData(inboundId);
-          toast.success("บันทึกข้อมูลสำเร็จ");
+        await fetchData(inboundId);
+        toast.success("บันทึกข้อมูลสำเร็จ");
       } else {
         toast.error(`บันทึกไม่สำเร็จ: ${res.data.message}`);
         setLoading(false); // Manually stop loading on API-level failure
@@ -159,7 +169,7 @@ export default function WarehouseDetailsContent({
       console.error(err);
       toast.error("บันทึกไม่สำเร็จ");
       setLoading(false); // Manually stop loading on network/exception
-      }
+    }
   };
 
   // Function to open delete confirmation modal
@@ -187,6 +197,15 @@ export default function WarehouseDetailsContent({
     }
   };
 
+  const handleViewSlotsClick = (item: WarehouseInboundDetailItem) => {
+    setSlotsModalData({
+      slots: item.slots || [],
+      productCode: item.productCode,
+      jobNo: item.jobNo
+    });
+    setIsSlotsModalOpen(true);
+  };
+
   return (
     <div className="flex h-[calc(100vh-65px)] flex-col overflow-hidden bg-[#f8fafc] font-sans text-slate-800">
       {/* --- 1. TOP HEADER BAR (sticky within this container) --- */}
@@ -212,7 +231,7 @@ export default function WarehouseDetailsContent({
           </button>
           <button
             onClick={handleAddClick}
-            
+
             className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
           >
             <Plus size={18} />
@@ -222,156 +241,140 @@ export default function WarehouseDetailsContent({
       </div>
 
       <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 overflow-y-auto no-scrollbar p-6 pb-20 lg:p-8 lg:pb-20">
-      {/* --- 2. TABLE CONTENT --- */}
-      <div className={dt.wrapper}>
-        <div className={dt.scrollArea}>
-          <table className={dt.table}>
-            <thead className={dt.thead}>
-              <tr>
-                <th className={`${dt.thCenter} w-16`}>ลำดับ</th>
-                <th className={`${dt.th} w-48`}>รหัสสินค้า</th>
-                <th className={`${dt.thCenter} w-28`}>Job No.</th>
-                <th className={`${dt.thCenter} w-20`}>Location</th>
-                {Array.from({ length: 17 }, (_, i) => (
-                  <th
-                    key={i}
-                    className="text-[10px w-10 border-l border-dashed border-gray-200 px-1 py-3 text-center font-bold text-gray-400 dark:border-gray-800"
-                  >
-                    {i + 1}
+        {/* --- 2. TABLE CONTENT --- */}
+        <div className={dt.wrapper}>
+          <div className={dt.scrollArea}>
+            <table className={dt.table}>
+              <thead className={dt.thead}>
+                <tr>
+                  <th className={`${dt.thCenter} w-16`}>ลำดับ</th>
+                  <th className={`${dt.th} w-48`}>รหัสสินค้า</th>
+                  <th className={`${dt.thCenter} w-28`}>Job No.</th>
+                  <th className={`${dt.thCenter} w-20`}>Location</th>
+                  <th className={`${dt.thCenter} w-24 text-indigo-600`}>
+                    รวม (กล่อง)
                   </th>
-                ))}
-                <th className={`${dt.thCenter} w-24 text-indigo-600`}>
-                  รวม (กล่อง)
-                </th>
-                <th className={`${dt.thCenter} w-16`}>เศษ</th>
-                <th className={`${dt.thCenter} w-24`}>ชิ้น/กล่อง</th>
-                <th
-                  className={`${dt.thCenter} w-32 bg-blue-50/50 text-blue-700 dark:bg-blue-900/10 dark:text-blue-400`}
-                >
-                  รวม (ชิ้น)
-                </th>
-                <th className={`${dt.thCenter} w-20`}>Tool</th>
-              </tr>
-            </thead>
-            <tbody className={dt.tbody}>
-              {loading ? (
-                <tr>
-                  <td colSpan={26} className={dt.empty}>
-                    Loading...
-                  </td>
-                </tr>
-              ) : details.length === 0 ? (
-                <tr>
-                  <td colSpan={26} className={dt.empty}>
-                    No records found.
-                  </td>
-                </tr>
-              ) : (
-                details.map((row, idx) => {
-                  const slots = row.slots || [];
-                  const rowSum: number = slots.reduce(
-                    (a, b) => (a ?? 0) + (Number(b) || 0),
-                    0,
-                  ) as number;
-                  const rowTotalPcs = (rowSum || 0) * (row.qtyPerBox || 0);
-                  return (
-                    <tr key={row.id} className={dt.tr}>
-                      <td className={`${dt.tdCenter} text-gray-400`}>
-                        #{idx + 1}
-                      </td>
-                      <td className={`${dt.td} font-bold text-slate-700`}>
-                        {row.productCode}
-                      </td>
-                      <td
-                        className={`${dt.tdCenter} font-medium text-blue-600`}
-                      >
-                        {row.jobNo}
-                      </td>
-                      <td className={`${dt.tdCenter} text-slate-500`}>
-                        {row.location || "-"}
-                      </td>
-                      {Array.from({ length: 17 }).map((_, i) => {
-                        const val = row.slots?.[i];
-                        return (
-                          <td
-                            key={i}
-                            className="border-l border-dashed border-gray-100 px-1 py-4 text-center text-xs font-bold text-slate-700 dark:border-gray-800 dark:text-gray-300"
-                          >
-                            {val || (
-                              <span className="text-gray-200 dark:text-gray-800">
-                                -
-                              </span>
-                            )}
-                          </td>
-                        );
-                      })}
-                      <td
-                        className={`${dt.tdCenter} bg-indigo-50/30 font-black text-indigo-600 dark:bg-indigo-900/10`}
-                      >
-                        {rowSum}
-                      </td>
-                      <td className={`${dt.tdCenter} text-gray-400 font-bold`}>
-                        {row.remainderQty || "-"}
-                      </td>
-                      <td className={`${dt.tdCenter} text-slate-600`}>
-                        {row.qtyPerBox}
-                      </td>
-                      <td
-                        className={`${dt.tdCenter} bg-blue-50/50 font-black text-blue-700 dark:bg-blue-900/20`}
-                      >
-                        {rowTotalPcs.toLocaleString()}
-                      </td>
-                      <td className={dt.tdCenter}>
-                        <div className="flex justify-center space-x-1">
-                          <button
-                            onClick={() => handleEditClick(row)}
-                            className={`${btn.icon} text-blue-400 hover:text-blue-600`}
-                            title="Edit Item"
-                          >
-                            <Edit2 size={14} />
-                          </button>
-                          <button
-                            onClick={() => handleDeleteClick(row)}
-                            className={`${btn.icon} text-red-400 hover:text-red-600`}
-                            title="Delete Item"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-            {/* Table Footer (Grand Total) */}
-            {!loading && details.length > 0 && (
-              <tfoot className="border-t-2 border-gray-200 bg-gray-50 font-bold dark:border-gray-700 dark:bg-gray-800">
-                <tr>
-                  <td
-                    colSpan={4}
-                    className="px-6 py-4 text-right text-xs tracking-widest text-slate-500 uppercase dark:text-slate-400"
+                  <th className={`${dt.thCenter} w-16`}>เศษ</th>
+                  <th className={`${dt.thCenter} w-24`}>ชิ้น/กล่อง</th>
+                  <th
+                    className={`${dt.thCenter} w-32 bg-blue-50/50 text-blue-700 dark:bg-blue-900/10 dark:text-blue-400`}
                   >
-                    รวมทั้งหมด (Grand Total)
-                  </td>
-                  <td colSpan={17}></td>
-                  <td className="px-2 py-4 text-center text-base font-black text-indigo-700 dark:text-indigo-400">
-                    {grandTotals.qty.toLocaleString()}
-                  </td>
-                  <td className="px-2 py-4 text-center text-base font-black text-gray-500">
-                    {grandTotals.remainder.toLocaleString()}
-                  </td>
-                  <td></td>
-                  <td className="bg-blue-100/50 px-2 py-4 text-center text-lg font-black text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
-                    {grandTotals.pcs.toLocaleString()}
-                  </td>
-                  <td></td>
+                    รวม (ชิ้น)
+                  </th>
+                  <th className={`${dt.thCenter} w-32`}>Tool</th>
                 </tr>
-              </tfoot>
-            )}
-          </table>
+              </thead>
+              <tbody className={dt.tbody}>
+                {loading ? (
+                  <tr>
+                    <td colSpan={9} className={dt.empty}>
+                      Loading...
+                    </td>
+                  </tr>
+                ) : details.length === 0 ? (
+                  <tr>
+                    <td colSpan={9} className={dt.empty}>
+                      No records found.
+                    </td>
+                  </tr>
+                ) : (
+                  details.map((row, idx) => {
+                    const slots = row.slots || [];
+                    const rowSum: number = slots.reduce(
+                      (a, b) => (a ?? 0) + (Number(b) || 0),
+                      0,
+                    ) as number;
+                    const rowTotalPcs = (rowSum || 0) * (row.qtyPerBox || 0);
+                    return (
+                      <tr key={row.id} className={dt.tr}>
+                        <td className={`${dt.tdCenter} text-gray-400`}>
+                          #{idx + 1}
+                        </td>
+                        <td className={`${dt.td} font-bold text-slate-700`}>
+                          {row.productCode}
+                        </td>
+                        <td
+                          className={`${dt.tdCenter} font-medium text-blue-600`}
+                        >
+                          {row.jobNo}
+                        </td>
+                        <td className={`${dt.tdCenter} text-slate-500`}>
+                          {row.location || "-"}
+                        </td>
+                        <td
+                          className={`${dt.tdCenter} bg-indigo-50/30 font-black text-indigo-600 dark:bg-indigo-900/10`}
+                        >
+                          {rowSum}
+                        </td>
+                        <td className={`${dt.tdCenter} text-gray-400 font-bold`}>
+                          {row.remainderQty || "-"}
+                        </td>
+                        <td className={`${dt.tdCenter} text-slate-600`}>
+                          {row.qtyPerBox}
+                        </td>
+                        <td
+                          className={`${dt.tdCenter} bg-blue-50/50 font-black text-blue-700 dark:bg-blue-900/20`}
+                        >
+                          {rowTotalPcs.toLocaleString()}
+                        </td>
+                        <td className={dt.tdCenter}>
+                          <div className="flex justify-center space-x-1">
+                            <button
+                              onClick={() => handleViewSlotsClick(row)}
+                              className={`${btn.icon} text-indigo-400 hover:text-indigo-600 hover:bg-indigo-50`}
+                              title="View Slots"
+                            >
+                              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></svg>
+                            </button>
+                            <div className="w-px h-6 bg-slate-200 mx-1"></div>
+                            <button
+                              onClick={() => handleEditClick(row)}
+                              className={`${btn.icon} text-blue-400 hover:text-blue-600 hover:bg-blue-50`}
+                              title="Edit Item"
+                            >
+                              <Edit2 size={16} />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteClick(row)}
+                              className={`${btn.icon} text-red-400 hover:text-red-600 hover:bg-red-50`}
+                              title="Delete Item"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+              {/* Table Footer (Grand Total) */}
+              {!loading && details.length > 0 && (
+                <tfoot className="border-t-2 border-gray-200 bg-gray-50 font-bold dark:border-gray-700 dark:bg-gray-800">
+                  <tr>
+                    <td
+                      colSpan={4}
+                      className="px-6 py-4 text-right text-xs tracking-widest text-slate-500 uppercase dark:text-slate-400"
+                    >
+                      รวมทั้งหมด (Grand Total)
+                    </td>
+                    <td className="px-2 py-4 text-center text-base font-black text-indigo-700 dark:text-indigo-400">
+                      {grandTotals.qty.toLocaleString()}
+                    </td>
+                    <td className="px-2 py-4 text-center text-base font-black text-gray-500">
+                      {grandTotals.remainder.toLocaleString()}
+                    </td>
+                    <td></td>
+                    <td className="bg-blue-100/50 px-2 py-4 text-center text-lg font-black text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
+                      {grandTotals.pcs.toLocaleString()}
+                    </td>
+                    <td></td>
+                  </tr>
+                </tfoot>
+              )}
+            </table>
+          </div>
         </div>
-      </div>
       </main>
 
       {/* --- ADD / EDIT MODAL COMPONENT --- */}
@@ -385,14 +388,14 @@ export default function WarehouseDetailsContent({
           initialData={
             editingItem
               ? {
-                  productCode: editingItem.productCode,
-                  jobNo: editingItem.jobNo,
-                  jobOrderId: editingItem.jobOrderId,
-                  location: editingItem.location,
-                  qtyPerBox: editingItem.qtyPerBox,
-                  remainderQty: editingItem.remainderQty ?? "",
-                  slots: editingItem.slots,
-                }
+                productCode: editingItem.productCode,
+                jobNo: editingItem.jobNo,
+                jobOrderId: editingItem.jobOrderId,
+                location: editingItem.location,
+                qtyPerBox: editingItem.qtyPerBox,
+                remainderQty: editingItem.remainderQty ?? "",
+                slots: editingItem.slots,
+              }
               : undefined
           }
           isEditing={!!editingItem}
@@ -410,6 +413,17 @@ export default function WarehouseDetailsContent({
           confirmText="ยืนยันการลบ"
           cancelText="ยกเลิก"
           isLoading={loading}
+        />
+      )}
+
+      {/* --- SLOTS DETAILS MODAL --- */}
+      {slotsModalData && (
+        <SlotsDetailsModal
+          isOpen={isSlotsModalOpen}
+          onClose={() => setIsSlotsModalOpen(false)}
+          slots={slotsModalData.slots}
+          productCode={slotsModalData.productCode}
+          jobNo={slotsModalData.jobNo}
         />
       )}
     </div>

@@ -157,6 +157,7 @@ public class SeedController : ControllerBase
             new() { Code = "MASTER_DATA", ParentId = null, Title = "Master Data", SubTitle = "System Configuration", ModuleType = "settings", Path = null, Icon = "TableIcon", Sort = 2 },
             new() { Code = "MD_MACHINES", ParentId = "MASTER_DATA", Title = "Machines", SubTitle = null, ModuleType = "settings", Path = "/master-data/machines", Icon = null, Sort = 1 },
             new() { Code = "MD_PACK_SIZE", ParentId = "MASTER_DATA", Title = "Item Pack Size", SubTitle = null, ModuleType = "settings", Path = "/master-data/pack-size", Icon = null, Sort = 2 },
+            new() { Code = "MD_SHIFT", ParentId = "MASTER_DATA", Title = "Shift", SubTitle = null, ModuleType = "settings", Path = "/master-data/shift", Icon = null, Sort = 3 },
         ];
     }
 }

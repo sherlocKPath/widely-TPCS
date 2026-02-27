@@ -6,10 +6,31 @@ import { useSidebar } from "@/context/SidebarContext";
 import Image from "next/image";
 import Link from "next/link";
 import React, { useState, useEffect, useRef } from "react";
-import { Home, Factory } from "lucide-react"; // Import Home Icon
+import { Home, Factory, Maximize, Minimize } from "lucide-react"; // Import Home Icon
 
 const AppHeader: React.FC = () => {
   const [isApplicationMenuOpen, setApplicationMenuOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().then(() => setIsFullscreen(true)).catch((err) => {
+        console.error(`Error attempting to enable fullscreen: ${err.message}`);
+      });
+    } else {
+      if (document.exitFullscreen) {
+        document.exitFullscreen().then(() => setIsFullscreen(false));
+      }
+    }
+  };
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    return () => document.removeEventListener("fullscreenchange", handleFullscreenChange);
+  }, []);
 
   const { isMobileOpen, toggleSidebar, toggleMobileSidebar } = useSidebar();
 
@@ -135,11 +156,11 @@ const AppHeader: React.FC = () => {
             </Link>
 
             {/* 2. Factory Badge */}
-            <div className="flex items-center rounded-lg border border-blue-100 bg-blue-50/50 p-1.5 shadow-sm dark:border-blue-900/40 dark:bg-blue-900/20">
+            <div className="flex items-center rounded-lg border border-gray-200 bg-white p-1.5 shadow-sm dark:border-gray-800 dark:bg-gray-900">
               <div className="flex items-center space-x-2 px-3 py-1">
-                <Factory className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                <span className="text-[11.5px] font-black tracking-tight text-blue-800 uppercase dark:text-blue-300">
-                  โรงงาน : กรุงเทพ
+                <Factory className="h-4 w-4 text-gray-500 dark:text-gray-400" />
+                <span className="text-xs font-bold tracking-wide text-gray-600 uppercase dark:text-gray-300">
+                  เทพวิมลพลาสติกโรงงาน - กรุงเทพ
                 </span>
               </div>
             </div>
@@ -172,6 +193,13 @@ const AppHeader: React.FC = () => {
           className={`${isApplicationMenuOpen ? "flex" : "hidden"} shadow-theme-md w-full items-center justify-between gap-4 px-5 py-4 lg:flex lg:justify-end lg:px-0 lg:shadow-none`}
         >
           <div className="2xsm:gap-3 flex items-center gap-2">
+            <button
+              onClick={toggleFullscreen}
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 shadow-sm transition-all hover:bg-gray-50 hover:text-gray-700 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-300"
+              title="Full Screen"
+            >
+              {isFullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
+            </button>
             {/* <ThemeToggleButton /> */}
             {/* <NotificationDropdown /> */}
           </div>

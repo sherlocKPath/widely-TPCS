@@ -8,4 +8,5 @@ public interface IMasterService
     Task<List<ProductLookupDto>> GetProductLookupAsync(string? search = null);
     Task<List<StockLocationLookupDto>> GetStockLocationLookupAsync(string? search = null);
     Task<List<InventoryLotLookupDto>> GetInventoryLotLookupAsync(string productCode, string locationCode);
+    Task<List<LocationDto>> GetLocationsAsync();
 }

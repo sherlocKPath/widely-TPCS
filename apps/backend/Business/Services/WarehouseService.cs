@@ -90,12 +90,18 @@ public class WarehouseService : IWarehouseService
             Date = receipt.ReceiptDate.ToDateTime(TimeOnly.MinValue),
             Items = receipt.GoodsReceiptItems.Select(item =>
             {
-                var slots = new List<int?>(new int?[17]);
+                int maxSlot = 17;
+                if (item.GoodsReceiptSlots != null && item.GoodsReceiptSlots.Any())
+                {
+                    maxSlot = Math.Max(17, item.GoodsReceiptSlots.Max(s => s.SlotNo));
+                }
+
+                var slots = new List<int?>(new int?[maxSlot]);
                 if (item.GoodsReceiptSlots != null)
                 {
                     foreach (var slot in item.GoodsReceiptSlots)
                     {
-                        if (slot.SlotNo >= 1 && slot.SlotNo <= 17)
+                        if (slot.SlotNo >= 1 && slot.SlotNo <= maxSlot)
                         {
                             slots[slot.SlotNo - 1] = slot.Qty;
                         }

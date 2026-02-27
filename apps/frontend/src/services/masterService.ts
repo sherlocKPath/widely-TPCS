@@ -5,7 +5,9 @@ import type {
   ProductLookupDto,
   StockLocationLookupDto,
   InventoryLotLookupDto,
+  LocationOption
 } from "@/types/master";
+
 
 export const masterService = {
   getJobStatuses: () =>
@@ -31,4 +33,6 @@ export const masterService = {
         params: { productCode, locationCode },
       }
     ),
+  getLocations: () =>
+    api.get<ApiResponse<LocationOption[]>>("/master/locations"),
 };
