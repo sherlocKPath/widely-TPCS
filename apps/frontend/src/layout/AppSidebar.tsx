@@ -28,102 +28,89 @@ import {
 } from "../icons/index";
 import {
   Package, ClipboardList, Layers, Scissors, PackageOpen, Warehouse,
-  Users, UserCog, Shield, LayoutDashboard, Cpu, Truck, Box, Tags
+  Users, UserCog, Shield, LayoutDashboard, Cpu, Truck, Box, Tags,
 } from "lucide-react";
 import type { ModuleItem } from "@/types/auth";
 
-// Map icon name strings from DB to React icon components
-// Add new icons here when needed, then store the key name in the DB icon column
+// ─── Icon registry ───────────────────────────────────────────────────────────
+// Key = value stored in DB icon column → add here when new icons are needed
 const iconMap: Record<string, React.ReactNode> = {
-  // Custom icons
-  GridIcon:       <GridIcon />,
-  BoxCubeIcon:    <BoxCubeIcon />,
-  BoxIcon:        <BoxIcon />,
-  PageIcon:       <PageIcon />,
-  DocsIcon:       <DocsIcon />,
-  LockIcon:       <LockIcon />,
-  UserCircleIcon: <UserCircleIcon />,
-  ListIcon:       <ListIcon />,
-  TableIcon:      <TableIcon />,
-  TaskIcon:       <TaskIcon />,
-  GroupIcon:      <GroupIcon />,
-  FolderIcon:     <FolderIcon />,
-  FileIcon:       <FileIcon />,
-  BoltIcon:       <BoltIcon />,
-  PlugInIcon:     <PlugInIcon />,
-  PieChartIcon:   <PieChartIcon />,
-  BoxIconLine:    <BoxIconLine />,
-  TimeIcon:       <TimeIcon />,
-  // Lucide icons
-  Package:        <Package />,
-  ClipboardList:  <ClipboardList />,
-  Layers:         <Layers />,
-  Scissors:       <Scissors />,
-  PackageOpen:    <PackageOpen />,
-  Warehouse:      <Warehouse />,
-  Users:          <Users />,
-  UserCog:        <UserCog />,
-  Shield:         <Shield />,
-  LayoutDashboard:<LayoutDashboard />,
-  Cpu:            <Cpu />,
-  Truck:          <Truck />,
-  Box:            <Box />,
-  Tags:           <Tags />,
+  GridIcon:        <GridIcon />,
+  BoxCubeIcon:     <BoxCubeIcon />,
+  BoxIcon:         <BoxIcon />,
+  PageIcon:        <PageIcon />,
+  DocsIcon:        <DocsIcon />,
+  LockIcon:        <LockIcon />,
+  UserCircleIcon:  <UserCircleIcon />,
+  ListIcon:        <ListIcon />,
+  TableIcon:       <TableIcon />,
+  TaskIcon:        <TaskIcon />,
+  GroupIcon:       <GroupIcon />,
+  FolderIcon:      <FolderIcon />,
+  FileIcon:        <FileIcon />,
+  BoltIcon:        <BoltIcon />,
+  PlugInIcon:      <PlugInIcon />,
+  PieChartIcon:    <PieChartIcon />,
+  BoxIconLine:     <BoxIconLine />,
+  TimeIcon:        <TimeIcon />,
+  Package:         <Package />,
+  ClipboardList:   <ClipboardList />,
+  Layers:          <Layers />,
+  Scissors:        <Scissors />,
+  PackageOpen:     <PackageOpen />,
+  Warehouse:       <Warehouse />,
+  Users:           <Users />,
+  UserCog:         <UserCog />,
+  Shield:          <Shield />,
+  LayoutDashboard: <LayoutDashboard />,
+  Cpu:             <Cpu />,
+  Truck:           <Truck />,
+  Box:             <Box />,
+  Tags:            <Tags />,
 };
 
-// Normalize DB module_type values → sidebar group key
-// Handles all existing DB values without requiring DB changes
-const TYPE_TO_GROUP: Record<string, string> = {
-  main:       "main",
-  production: "main",
-  warehouse:  "main",
-  report:     "report",
-  settings:   "settings",
-  master:     "settings",
-  permission: "settings",
-};
 
-// Config: label and display order per sidebar group key
-const MODULE_GROUP_CONFIG: Record<string, { label: string; order: number }> = {
-  main:     { label: "Menu",     order: 1 },
-  report:   { label: "Reports",  order: 2 },
-  settings: { label: "Settings", order: 3 },
+// ─── Types ────────────────────────────────────────────────────────────────────
+type SubNavItem = {
+  code: string;
+  name: string;
+  subTitle?: string;
+  path: string;
+  icon: React.ReactNode;
 };
-
-// Resolve which sidebar group a top-level module belongs to.
-// If parent moduleType is NULL, derive from first child's moduleType.
-function resolveGroup(mod: ModuleItem): string {
-  const raw = mod.moduleType ?? mod.children[0]?.moduleType ?? "main";
-  return TYPE_TO_GROUP[raw] ?? "main";
-}
 
 type NavItem = {
+  code: string;
   name: string;
+  subTitle?: string;
   icon: React.ReactNode;
   path?: string;
-  subItems?: { name: string; path: string; icon?: React.ReactNode }[];
-};
-
-type NavGroup = {
-  type: string;
-  label: string;
-  items: NavItem[];
+  subItems?: SubNavItem[];
 };
 
 const DEFAULT_ICON = <GridIcon />;
 
+// ─── Tree → NavItem converter ─────────────────────────────────────────────────
+// Backend already builds the tree via parentId (BuildModuleTree)
+// Root modules (parentId=null) → head nav items
+// Children (parentId!=null)    → sub nav items
 function modulesToNavItems(modules: ModuleItem[]): NavItem[] {
   return modules.map((mod) => {
     const nav: NavItem = {
-      name: mod.title ?? mod.code,
-      icon: iconMap[mod.icon ?? ""] ?? DEFAULT_ICON,
+      code:     mod.code,
+      name:     mod.title    ?? mod.code,
+      subTitle: mod.subTitle ?? undefined,
+      icon:     iconMap[mod.icon ?? ""] ?? DEFAULT_ICON,
     };
 
     if (mod.children.length > 0) {
-      nav.subItems = mod.children.map((child) => ({
-        name: child.title ?? child.code,
-        path: child.path ?? "/",
-        icon: iconMap[child.icon ?? ""] ?? DEFAULT_ICON,
+      const sortedChildren = [...mod.children].sort((a, b) => (a.sort ?? 999) - (b.sort ?? 999));
+      nav.subItems = sortedChildren.map((child) => ({
+        code:     child.code,
+        name:     child.title    ?? child.code,
+        subTitle: child.subTitle ?? undefined,
+        path:     child.path     ?? "/",
+        icon:     iconMap[child.icon ?? ""] ?? DEFAULT_ICON,
       }));
     } else {
       nav.path = mod.path ?? "/";
@@ -133,212 +120,76 @@ function modulesToNavItems(modules: ModuleItem[]): NavItem[] {
   });
 }
 
+// ─── Component ────────────────────────────────────────────────────────────────
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
   const { modules } = useAuth();
   const pathname = usePathname();
   const [appVersion, setAppVersion] = useState<string | null>(null);
 
-  const [openSubmenu, setOpenSubmenu] = useState<{ type: string; index: number } | null>(null);
+  // Submenu open state — keyed by module code (unique from DB)
+  const [openCode, setOpenCode] = useState<string | null>(null);
   const [subMenuHeight, setSubMenuHeight] = useState<Record<string, number>>({});
   const subMenuRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
-  // Group modules by moduleType, sort by config order, convert to NavItems
-  const navGroups = useMemo((): NavGroup[] => {
-    const groupMap = new Map<string, ModuleItem[]>();
-    modules.forEach((m) => {
-      const type = resolveGroup(m);
-      if (!groupMap.has(type)) groupMap.set(type, []);
-      groupMap.get(type)!.push(m);
-    });
-
-    return Array.from(groupMap.entries())
-      .sort(([a], [b]) => {
-        const orderA = MODULE_GROUP_CONFIG[a]?.order ?? 99;
-        const orderB = MODULE_GROUP_CONFIG[b]?.order ?? 99;
-        return orderA - orderB;
-      })
-      .map(([type, mods]) => ({
-        type,
-        label: MODULE_GROUP_CONFIG[type]?.label ?? type,
-        items: modulesToNavItems(mods),
-      }));
+  // Root modules sorted by sort field → flat list of nav items (tree already built by backend)
+  const navItems = useMemo((): NavItem[] => {
+    const sorted = [...modules].sort((a, b) => (a.sort ?? 999) - (b.sort ?? 999));
+    return modulesToNavItems(sorted);
   }, [modules]);
 
   useEffect(() => {
     fetch("http://localhost:5002/api/version")
-      .then((res) => res.json())
-      .then((data) => setAppVersion(data.version))
+      .then((r) => r.json())
+      .then((d) => setAppVersion(d.version))
       .catch(() => setAppVersion(null));
   }, []);
 
-  const isActive = useCallback(
-    (path: string) => path === pathname,
-    [pathname]
-  );
+  const isActive = useCallback((path: string) => path === pathname, [pathname]);
 
-  // Auto-open submenu for the current path
+  // Auto-open submenu that contains the active path
   useEffect(() => {
-    let matched = false;
-    navGroups.forEach(({ type, items }) => {
-      items.forEach((nav, index) => {
-        if (nav.subItems) {
-          nav.subItems.forEach((subItem) => {
-            if (isActive(subItem.path)) {
-              setOpenSubmenu({ type, index });
-              matched = true;
-            }
-          });
+    let found = false;
+    navItems.forEach((nav) => {
+      nav.subItems?.forEach((sub) => {
+        if (isActive(sub.path)) {
+          setOpenCode(nav.code);
+          found = true;
         }
       });
     });
-    if (!matched) setOpenSubmenu(null);
-  }, [pathname, isActive, navGroups]);
+    if (!found) setOpenCode(null);
+  }, [pathname, isActive, navItems]);
 
+  // Measure submenu height for smooth animation
   useEffect(() => {
-    if (openSubmenu !== null) {
-      const key = `${openSubmenu.type}-${openSubmenu.index}`;
-      if (subMenuRefs.current[key]) {
-        setSubMenuHeight((prev) => ({
-          ...prev,
-          [key]: subMenuRefs.current[key]?.scrollHeight || 0,
-        }));
-      }
+    if (openCode && subMenuRefs.current[openCode]) {
+      setSubMenuHeight((prev) => ({
+        ...prev,
+        [openCode]: subMenuRefs.current[openCode]?.scrollHeight ?? 0,
+      }));
     }
-  }, [openSubmenu]);
+  }, [openCode]);
 
-  const handleSubmenuToggle = (index: number, type: string) => {
-    setOpenSubmenu((prev) => {
-      if (prev && prev.type === type && prev.index === index) return null;
-      return { type, index };
-    });
-  };
+  const handleToggle = (code: string) =>
+    setOpenCode((prev) => (prev === code ? null : code));
 
-  const renderMenuItems = (items: NavItem[], groupType: string) => (
-    <ul className="flex flex-col gap-4">
-      {items.map((nav, index) => (
-        <li key={nav.name}>
-          {nav.subItems ? (
-            <button
-              onClick={() => handleSubmenuToggle(index, groupType)}
-              className={`menu-item group  ${
-                openSubmenu?.type === groupType && openSubmenu?.index === index
-                  ? "menu-item-active"
-                  : "menu-item-inactive"
-              } cursor-pointer ${
-                !isExpanded && !isHovered ? "lg:justify-center" : "lg:justify-start"
-              }`}
-            >
-              {openSubmenu?.type === groupType && openSubmenu?.index === index && (
-                <span className="absolute left-0 h-6 w-1.5 rounded-r-full bg-yellow-400 shadow-[0_0_10px_#facc15]" />
-              )}
-              <span
-                className={` ${
-                  openSubmenu?.type === groupType && openSubmenu?.index === index
-                    ? "menu-item-icon-active"
-                    : "menu-item-icon-inactive"
-                }`}
-              >
-                {nav.icon}
-              </span>
-              {(isExpanded || isHovered || isMobileOpen) && (
-                <span className="menu-item-text">{nav.name}</span>
-              )}
-              {(isExpanded || isHovered || isMobileOpen) && (
-                <ChevronDownIcon
-                  className={`ml-auto w-5 h-5 transition-transform duration-200 ${
-                    openSubmenu?.type === groupType && openSubmenu?.index === index
-                      ? "rotate-180 text-brand-300"
-                      : ""
-                  }`}
-                />
-              )}
-            </button>
-          ) : (
-            nav.path && (
-              <Link
-                href={nav.path}
-                className={`menu-item group ${
-                  isActive(nav.path) ? "menu-item-active" : "menu-item-inactive"
-                }`}
-              >
-                {isActive(nav.path) && (
-                  <span className="absolute left-0 h-6 w-1.5 rounded-r-full bg-yellow-400 shadow-[0_0_10px_#facc15]" />
-                )}
-                <span
-                  className={`${
-                    isActive(nav.path) ? "menu-item-icon-active" : "menu-item-icon-inactive"
-                  }`}
-                >
-                  {nav.icon}
-                </span>
-                {(isExpanded || isHovered || isMobileOpen) && (
-                  <span className="menu-item-text">{nav.name}</span>
-                )}
-              </Link>
-            )
-          )}
-          {nav.subItems && (isExpanded || isHovered || isMobileOpen) && (
-            <div
-              ref={(el) => {
-                subMenuRefs.current[`${groupType}-${index}`] = el;
-              }}
-              className="overflow-hidden transition-all duration-300"
-              style={{
-                height:
-                  openSubmenu?.type === groupType && openSubmenu?.index === index
-                    ? `${subMenuHeight[`${groupType}-${index}`]}px`
-                    : "0px",
-              }}
-            >
-              <ul className="mt-2 space-y-1 ml-7">
-                {nav.subItems.map((subItem) => (
-                  <li key={subItem.name}>
-                    <Link
-                      href={subItem.path}
-                      className={`menu-dropdown-item flex items-center gap-3 ${
-                        isActive(subItem.path)
-                          ? "menu-dropdown-item-active"
-                          : "menu-dropdown-item-inactive"
-                      }`}
-                    >
-                      {isActive(subItem.path) && (
-                        <span className="absolute left-0 ml-1 h-4 w-1 rounded-full bg-yellow-400" />
-                      )}
-                      {subItem.icon && (
-                        <span className="flex items-center justify-center w-4 h-4 opacity-70">
-                          {subItem.icon}
-                        </span>
-                      )}
-                      <span>{subItem.name}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </li>
-      ))}
-    </ul>
-  );
+  const sidebarVisible = isExpanded || isHovered || isMobileOpen;
 
   return (
     <aside
-      className={`fixed mt-16 flex flex-col lg:mt-0 top-0 left-0 bg-brand-900 text-white h-screen transition-all duration-300 ease-in-out z-50 border-r border-white/10
+      className={`fixed mt-16 flex flex-col lg:mt-0 top-0 left-0 bg-brand-900 text-white h-screen
+        transition-all duration-300 ease-in-out z-50 border-r border-white/10
         ${isExpanded || isMobileOpen ? "w-[290px]" : isHovered ? "w-[290px]" : "w-[90px]"}
         ${isMobileOpen ? "translate-x-0" : "-translate-x-full"}
         lg:translate-x-0`}
       onMouseEnter={() => !isExpanded && setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      {/* Logo Section */}
-      <div
-        className={`flex flex-col items-center border-b border-white/5 pt-8 pb-6 ${
-          !isExpanded && !isHovered && !isMobileOpen ? "px-4" : "px-6"
-        }`}
-      >
+      {/* Logo */}
+      <div className={`flex flex-col items-center border-b border-white/5 pt-8 pb-6 ${!sidebarVisible ? "px-4" : "px-6"}`}>
         <Link href="/">
-          {isExpanded || isHovered || isMobileOpen ? (
+          {sidebarVisible ? (
             <div className="flex w-full cursor-pointer items-center justify-center overflow-hidden rounded-[2rem] border border-white/10 bg-white p-3 shadow-xl transition-transform hover:scale-105 aspect-[2/1]">
               <img
                 src="https://www.thepvimol.co.th/wp-content/uploads/2025/07/thepvimol-logo.png"
@@ -348,39 +199,123 @@ const AppSidebar: React.FC = () => {
             </div>
           ) : (
             <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-lg">
-              <img
-                src="/images/logo/logo-icon.svg"
-                alt="Thepvimol"
-                className="h-full w-full object-contain"
-              />
+              <img src="/images/logo/logo-icon.svg" alt="Thepvimol" className="h-full w-full object-contain" />
             </div>
           )}
         </Link>
       </div>
 
-      <div className="flex flex-col p-6 overflow-y-auto duration-300 ease-linear no-scrollbar flex-1">
-        <nav className="mb-6">
-          <div className="flex flex-col gap-4">
-            {navGroups.map(({ type, label, items }) => (
-              <div key={type}>
-                <h2
-                  className={`mb-4 text-xs uppercase flex leading-[20px] text-gray-400 ${
-                    !isExpanded && !isHovered ? "lg:justify-center" : "justify-start"
-                  }`}
+      {/* Nav */}
+      <div className="flex flex-col px-4 py-6 overflow-y-auto no-scrollbar flex-1 gap-1">
+        {!sidebarVisible && <HorizontaLDots className="mx-auto mb-4 text-gray-500" />}
+
+        {navItems.map((nav: NavItem) => {
+          const isOpen       = openCode === nav.code;
+          const isLeafActive = nav.path ? isActive(nav.path) : false;
+
+          return (
+            <div key={nav.code}>
+              {/* ── Parent / standalone item ── */}
+              {nav.subItems ? (
+                <button
+                  onClick={() => handleToggle(nav.code)}
+                  className={`relative flex w-full items-center gap-3 rounded-xl px-3 py-3 transition-all duration-200
+                    ${isOpen ? "bg-white/10 text-white" : "text-white/70 hover:bg-white/5 hover:text-white"}
+                    ${!sidebarVisible ? "justify-center" : ""}`}
                 >
-                  {isExpanded || isHovered || isMobileOpen ? label : <HorizontaLDots />}
-                </h2>
-                {renderMenuItems(items, type)}
-              </div>
-            ))}
-          </div>
-        </nav>
+                  {isOpen && (
+                    <span className="absolute left-0 top-1/2 -translate-y-1/2 h-6 w-1 rounded-r-full bg-yellow-400 shadow-[0_0_8px_#facc15]" />
+                  )}
+                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-lg transition-colors
+                    ${isOpen ? "text-brand-300" : "text-white/60"}`}>
+                    {nav.icon}
+                  </span>
+                  {sidebarVisible && (
+                    <>
+                      <span className="flex flex-col items-start flex-1 min-w-0">
+                        <span className="text-sm font-semibold leading-tight truncate">{nav.name}</span>
+                        {nav.subTitle && (
+                          <span className="text-[10px] text-white/40 leading-tight truncate">{nav.subTitle}</span>
+                        )}
+                      </span>
+                      <ChevronDownIcon
+                        className={`ml-auto h-4 w-4 shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180 text-brand-300" : "text-white/30"}`}
+                      />
+                    </>
+                  )}
+                </button>
+              ) : (
+                nav.path && (
+                  <Link
+                    href={nav.path}
+                    className={`relative flex w-full items-center gap-3 rounded-xl px-3 py-3 transition-all duration-200
+                      ${isLeafActive ? "bg-white/10 text-white" : "text-white/70 hover:bg-white/5 hover:text-white"}
+                      ${!sidebarVisible ? "justify-center" : ""}`}
+                  >
+                    {isLeafActive && (
+                      <span className="absolute left-0 top-1/2 -translate-y-1/2 h-6 w-1 rounded-r-full bg-yellow-400 shadow-[0_0_8px_#facc15]" />
+                    )}
+                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-lg transition-colors
+                      ${isLeafActive ? "text-brand-300" : "text-white/60"}`}>
+                      {nav.icon}
+                    </span>
+                    {sidebarVisible && (
+                      <span className="flex flex-col items-start flex-1 min-w-0">
+                        <span className="text-sm font-semibold leading-tight truncate">{nav.name}</span>
+                        {nav.subTitle && (
+                          <span className="text-[10px] text-white/40 leading-tight truncate">{nav.subTitle}</span>
+                        )}
+                      </span>
+                    )}
+                  </Link>
+                )
+              )}
+
+              {/* ── Sub-items ── */}
+              {nav.subItems && sidebarVisible && (
+                <div
+                  ref={(el) => { subMenuRefs.current[nav.code] = el; }}
+                  className="overflow-hidden transition-all duration-300"
+                  style={{ height: isOpen ? `${subMenuHeight[nav.code] ?? 0}px` : "0px" }}
+                >
+                  <ul className="mt-1 flex flex-col gap-0.5 pb-1 pl-3">
+                    {nav.subItems.map((sub: SubNavItem) => {
+                      const subActive = isActive(sub.path);
+                      return (
+                        <li key={sub.code}>
+                          <Link
+                            href={sub.path}
+                            className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 transition-all duration-150
+                              ${subActive ? "bg-white/10 text-white" : "text-white/55 hover:bg-white/5 hover:text-white/90"}`}
+                          >
+                            {subActive && (
+                              <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 rounded-full bg-yellow-400 shadow-[0_0_6px_#facc15]" />
+                            )}
+                            <span className={`flex h-5 w-5 shrink-0 items-center justify-center text-sm
+                              ${subActive ? "text-brand-300" : "text-white/40"}`}>
+                              {sub.icon}
+                            </span>
+                            <span className="flex flex-col min-w-0">
+                              <span className="text-sm leading-tight truncate">{sub.name}</span>
+                              {sub.subTitle && (
+                                <span className="text-[10px] text-white/40 leading-tight truncate">{sub.subTitle}</span>
+                              )}
+                            </span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
 
-      <div className="border-t border-white/5 bg-[#00152b] p-6 text-center text-[8px] font-black uppercase tracking-[0.3em] text-slate-500">
-        {isExpanded || isHovered || isMobileOpen
-          ? `Thepvimol Production v${appVersion ?? "1.0"}`
-          : `v${appVersion ?? "1.0"}`}
+      {/* Version */}
+      <div className="border-t border-white/5 bg-[#00152b] px-6 py-4 text-center text-[8px] font-black uppercase tracking-[0.3em] text-slate-500">
+        {sidebarVisible ? `Thepvimol Production v${appVersion ?? "1.0"}` : `v${appVersion ?? "1.0"}`}
       </div>
     </aside>
   );
