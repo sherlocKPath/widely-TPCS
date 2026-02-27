@@ -177,8 +177,8 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
       const merged = { ...detail, ...pendingChanges };
       await productionService.updateProductionDetails(detail.id, {
         productionDate: merged.productionDate,
-        machineCode: merged.machineCode,
-        shift: merged.shift ?? null,
+        machineId: merged.machineId,
+        shiftId: merged.shiftId ?? null,
         startTime: (merged.startTime ?? "").slice(0, 5),
         endTime: (merged.endTime ?? "").slice(0, 5),
         filmCode: merged.filmCode ?? null,

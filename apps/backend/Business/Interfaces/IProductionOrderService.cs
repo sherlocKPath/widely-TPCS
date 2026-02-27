@@ -13,4 +13,5 @@ public interface IProductionOrderService
     Task<bool> UpdateDetailsAsync(Guid id, UpdateProductionDetailsRequest request);
     Task<bool> CreateProductionRecordAsync(Guid productionOrderId, SaveProductionRecordRequest request);
     Task<bool> UpdateProductionRecordAsync(Guid recordId, SaveProductionRecordRequest request);
+    Task<Guid?> CreateAsync(CreateProductionOrderRequest request);
 }

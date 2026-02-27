@@ -26,3 +26,16 @@ export interface LocationOption {
   locationCode: string;
   locationName: string;
 }
+
+export interface ShiftLookupItem {
+  id: number;
+  name: string;
+  startTime: string;
+  endTime: string;
+}
+
+export interface MachineLookupItem {
+  id: number;
+  machineCode: string;
+  machineName: string | null;
+}
