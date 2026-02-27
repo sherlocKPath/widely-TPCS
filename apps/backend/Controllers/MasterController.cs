@@ -52,4 +52,18 @@ public class MasterController : ControllerBase
         var result = await _masterService.GetLocationsAsync();
         return Ok(ApiResponse<object>.Ok(result));
     }
+
+    [HttpGet("shifts")]
+    public async Task<IActionResult> GetShifts()
+    {
+        var result = await _masterService.GetShiftLookupAsync();
+        return Ok(ApiResponse<List<ShiftLookupDto>>.Ok(result));
+    }
+
+    [HttpGet("machines")]
+    public async Task<IActionResult> GetMachines()
+    {
+        var result = await _masterService.GetMachineLookupAsync();
+        return Ok(ApiResponse<List<MachineLookupDto>>.Ok(result));
+    }
 }

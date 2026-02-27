@@ -8,6 +8,9 @@ import type {
 } from "@/types/molding";
 
 export const productionService = {
+  createOrder: (data: { jobOrderId: string; shiftId: number | null; machineId: number }) =>
+    api.post<ApiResponse<string>>("/production/orders", data),
+
   getOrders: (params?: ProductionOrderFilterParams) =>
     api.get<ApiResponse<PaginatedResult<ProductionOrderListItem>>>("/production/orders", { params }),
 
@@ -25,8 +28,8 @@ export const productionService = {
 
   updateProductionDetails: (id: string, data: {
     productionDate: string;
-    machineCode: string;
-    shift: string | null;
+    machineId: number;
+    shiftId: number | null;
     startTime: string;
     endTime: string;
     filmCode?: string | null;

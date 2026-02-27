@@ -2,11 +2,13 @@ export interface ProductionOrderListItem {
   id: string;
   jobNo: string;
   productCode: string;
+  machineId: number;
   machineCode: string;
   machineName: string;
   productionDate: string;
   startTime: string;
   endTime: string;
+  shiftId: number | null;
   shift: string | null;
   color: string | null;
   filmCode: string | null;
@@ -32,11 +34,13 @@ export interface ProductionOrderDetail {
   jobNo: string;
   productCode: string;
   productName: string | null;
+  machineId: number;
   machineCode: string;
   machineName: string;
   productionDate: string;
   startTime: string;
   endTime: string;
+  shiftId: number | null;
   shift: string | null;
   width: number | null;
   length: number | null;

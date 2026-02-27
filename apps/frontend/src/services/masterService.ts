@@ -5,7 +5,9 @@ import type {
   ProductLookupDto,
   StockLocationLookupDto,
   InventoryLotLookupDto,
-  LocationOption
+  LocationOption,
+  ShiftLookupItem,
+  MachineLookupItem,
 } from "@/types/master";
 
 
@@ -35,4 +37,10 @@ export const masterService = {
     ),
   getLocations: () =>
     api.get<ApiResponse<LocationOption[]>>("/master/locations"),
+
+  getShifts: () =>
+    api.get<ApiResponse<ShiftLookupItem[]>>("/master/shifts"),
+
+  getMachines: () =>
+    api.get<ApiResponse<MachineLookupItem[]>>("/master/machines"),
 };

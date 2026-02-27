@@ -773,7 +773,9 @@ public partial class AppDbContext : DbContext
 
             entity.HasIndex(e => e.JobOrderId, "fk_prod_order_job");
 
-            entity.HasIndex(e => e.MachineCode, "fk_prod_order_machine");
+            entity.HasIndex(e => e.MachineId, "fk_prod_order_machine_id");
+
+            entity.HasIndex(e => e.ShiftId, "fk_prod_order_shift");
 
             entity.Property(e => e.Id).HasColumnName("id");
             entity.Property(e => e.Color)
@@ -788,23 +790,17 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.Height)
                 .HasPrecision(10, 2)
                 .HasColumnName("height");
-            entity.Property(e => e.JobNo)
-                .HasMaxLength(20)
-                .HasColumnName("job_no");
             entity.Property(e => e.JobOrderId).HasColumnName("job_order_id");
+            entity.Property(e => e.KeyDate).HasColumnName("key_date");
             entity.Property(e => e.Length)
                 .HasPrecision(10, 2)
                 .HasColumnName("length");
-            entity.Property(e => e.MachineCode)
-                .HasMaxLength(20)
-                .HasColumnName("machine_code");
+            entity.Property(e => e.MachineId).HasColumnName("machine_id");
             entity.Property(e => e.ProductionDate).HasColumnName("production_date");
             entity.Property(e => e.Remark)
                 .HasColumnType("text")
                 .HasColumnName("remark");
-            entity.Property(e => e.Shift)
-                .HasMaxLength(20)
-                .HasColumnName("shift");
+            entity.Property(e => e.ShiftId).HasColumnName("shift_id");
             entity.Property(e => e.StartTime)
                 .HasColumnType("time")
                 .HasColumnName("start_time");
@@ -819,11 +815,14 @@ public partial class AppDbContext : DbContext
                 .HasForeignKey(d => d.JobOrderId)
                 .HasConstraintName("fk_prod_order_job");
 
-            entity.HasOne(d => d.MachineCodeNavigation).WithMany(p => p.ProductionOrders)
-                .HasPrincipalKey(p => p.MachineCode)
-                .HasForeignKey(d => d.MachineCode)
+            entity.HasOne(d => d.Machine).WithMany(p => p.ProductionOrders)
+                .HasForeignKey(d => d.MachineId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_prod_order_machine");
+                .HasConstraintName("fk_prod_order_machine_id");
+
+            entity.HasOne(d => d.Shift).WithMany(p => p.ProductionOrders)
+                .HasForeignKey(d => d.ShiftId)
+                .HasConstraintName("fk_prod_order_shift");
         });
 
         modelBuilder.Entity<ProductionRecord>(entity =>
