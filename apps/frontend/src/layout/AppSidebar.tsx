@@ -127,8 +127,8 @@ const AppSidebar: React.FC = () => {
   const pathname = usePathname();
   const [appVersion, setAppVersion] = useState<string | null>(null);
 
-  // Submenu open state — keyed by module code (unique from DB)
-  const [openCode, setOpenCode] = useState<string | null>(null);
+  // Submenu open state — keyed by module code (unique from DB), supports multiple open
+  const [openCodes, setOpenCodes] = useState<Set<string>>(new Set());
   const [subMenuHeight, setSubMenuHeight] = useState<Record<string, number>>({});
   const subMenuRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
@@ -147,32 +147,40 @@ const AppSidebar: React.FC = () => {
 
   const isActive = useCallback((path: string) => path === pathname, [pathname]);
 
-  // Auto-open submenu that contains the active path
+  // Auto-open submenu that contains the active path (without closing others)
   useEffect(() => {
-    let found = false;
     navItems.forEach((nav) => {
       nav.subItems?.forEach((sub) => {
         if (isActive(sub.path)) {
-          setOpenCode(nav.code);
-          found = true;
+          setOpenCodes((prev) => {
+            if (prev.has(nav.code)) return prev;
+            const next = new Set(prev);
+            next.add(nav.code);
+            return next;
+          });
         }
       });
     });
-    if (!found) setOpenCode(null);
   }, [pathname, isActive, navItems]);
 
   // Measure submenu height for smooth animation
   useEffect(() => {
-    if (openCode && subMenuRefs.current[openCode]) {
-      setSubMenuHeight((prev) => ({
-        ...prev,
-        [openCode]: subMenuRefs.current[openCode]?.scrollHeight ?? 0,
-      }));
-    }
-  }, [openCode]);
+    openCodes.forEach((code) => {
+      if (subMenuRefs.current[code]) {
+        setSubMenuHeight((prev) => ({
+          ...prev,
+          [code]: subMenuRefs.current[code]?.scrollHeight ?? 0,
+        }));
+      }
+    });
+  }, [openCodes]);
 
   const handleToggle = (code: string) =>
-    setOpenCode((prev) => (prev === code ? null : code));
+    setOpenCodes((prev) => {
+      const next = new Set(prev);
+      if (next.has(code)) next.delete(code); else next.add(code);
+      return next;
+    });
 
   const sidebarVisible = isExpanded || isHovered || isMobileOpen;
 
@@ -210,7 +218,7 @@ const AppSidebar: React.FC = () => {
         {!sidebarVisible && <HorizontaLDots className="mx-auto mb-4 text-gray-500" />}
 
         {navItems.map((nav: NavItem) => {
-          const isOpen       = openCode === nav.code;
+          const isOpen       = openCodes.has(nav.code);
           const isLeafActive = nav.path ? isActive(nav.path) : false;
 
           return (
@@ -223,9 +231,6 @@ const AppSidebar: React.FC = () => {
                     ${isOpen ? "bg-white/10 text-white" : "text-white/70 hover:bg-white/5 hover:text-white"}
                     ${!sidebarVisible ? "justify-center" : ""}`}
                 >
-                  {isOpen && (
-                    <span className="absolute left-0 top-1/2 -translate-y-1/2 h-6 w-1 rounded-r-full bg-yellow-400 shadow-[0_0_8px_#facc15]" />
-                  )}
                   <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-lg transition-colors
                     ${isOpen ? "text-brand-300" : "text-white/60"}`}>
                     {nav.icon}

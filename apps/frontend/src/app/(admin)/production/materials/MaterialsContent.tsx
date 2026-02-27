@@ -174,8 +174,8 @@ export default function MaterialsContent() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-3">
-          <span className="text-slate-500">
-            <ClipboardList className="h-6 w-6" />
+          <span className="text-brand-500">
+            <ClipboardList className="h-8 w-8" fill="currentColor" stroke="white" strokeWidth={1.5} />
           </span>
           <h2 className="text-xl font-semibold text-gray-800 dark:text-white/90">
             รายการเบิกวัตถุดิบ (Materials)
