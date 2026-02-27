@@ -19,29 +19,19 @@ export interface MoldingVsMaterialReport {
 }
 
 export interface MoldingVsMaterialItem {
-  jobOrderId: string;
-  jobNo: string;
+  date: string;
   productCode: string;
-  productName: string | null;
-  orderQty: number;
-  moldingRecordCount: number;
-  moldingQtyA: number;
-  moldingQtyB: number;
-  moldingQtyDefect: number;
+  lotNo: string;
+  materialDate: string | null;
+  materialTotalAmount: number;
+  moldingDate: string | null;
   moldingTotalGood: number;
-  materialItemCount: number;
-  materialTotalRolls: number;
-  statusCode: string;
-  statusName: string;
+  difference: number;
 }
 
 export interface MoldingVsMaterialSummary {
-  totalJobs: number;
+  totalMaterialAmount: number;
   totalMoldingGood: number;
-  totalMoldingDefect: number;
-  totalMaterialRolls: number;
-  jobsWithMolding: number;
-  jobsWithMaterial: number;
 }
 
 // ── Report 2: แกะสินค้า vs เข้าคลัง ──
@@ -56,25 +46,17 @@ export interface DemoldVsWarehouseReport {
 }
 
 export interface DemoldVsWarehouseItem {
-  jobOrderId: string;
-  jobNo: string;
+  date: string;
   productCode: string;
-  productName: string | null;
-  orderQty: number;
-  demoldItemCount: number;
-  demoldTotalQty: number;
-  warehouseItemCount: number;
-  warehouseTotalBoxes: number;
+  jobNo: string;
+  warehouseDate: string | null;
   warehouseTotalPcs: number;
-  statusCode: string;
-  statusName: string;
+  demoldDate: string | null;
+  demoldTotalQty: number;
+  difference: number;
 }
 
 export interface DemoldVsWarehouseSummary {
-  totalJobs: number;
-  totalDemoldQty: number;
-  totalWarehouseBoxes: number;
   totalWarehousePcs: number;
-  jobsWithDemold: number;
-  jobsWithWarehouse: number;
+  totalDemoldQty: number;
 }

@@ -22,140 +22,170 @@ public class ReportService : IReportService
 
     public async Task<MoldingVsMaterialReportDto> GetMoldingVsMaterialAsync(ReportFilterRequest filter)
     {
-        var statusLookup = await _unitOfWork.Repository<JobStatus>().Query()
-            .ToDictionaryAsync(s => s.StatusCode, s => s.StatusName);
+        var matQuery = _unitOfWork.Repository<MaterialRequisition>().Query()
+            .Include(m => m.JobOrder).AsQueryable();
 
-        var query = _unitOfWork.Repository<JobOrder>().Query()
-            .Include(j => j.ProductionOrders).ThenInclude(p => p.ProductionRecords)
-            .Include(j => j.MaterialRequisitions)
-            .Where(j => !j.IsCancelled);
+        var prodQuery = _unitOfWork.Repository<ProductionRecord>().Query()
+            .Include(p => p.ProductionOrder).ThenInclude(po => po.JobOrder).AsQueryable();
 
-        // Filters
+        // Appy filters if necessary (Job, Product)
         if (!string.IsNullOrWhiteSpace(filter.JobNo))
-            query = query.Where(j => j.JobNo.Contains(filter.JobNo));
-        if (!string.IsNullOrWhiteSpace(filter.ProductCode))
-            query = query.Where(j => j.ProductCode.Contains(filter.ProductCode));
-        if (!string.IsNullOrWhiteSpace(filter.StartDate) && DateOnly.TryParse(filter.StartDate, out var sd))
-            query = query.Where(j => j.OrderDate >= sd);
-        if (!string.IsNullOrWhiteSpace(filter.EndDate) && DateOnly.TryParse(filter.EndDate, out var ed))
-            query = query.Where(j => j.OrderDate <= ed);
-
-        // ต้องมีข้อมูลอย่างน้อย 1 ฝั่ง
-        query = query.Where(j => j.ProductionOrders.Any() || j.MaterialRequisitions.Any());
-
-        var jobs = await query.OrderByDescending(j => j.OrderDate).ThenBy(j => j.JobNo).ToListAsync();
-
-        var items = jobs.Select(job =>
         {
-            var records = job.ProductionOrders.SelectMany(p => p.ProductionRecords).ToList();
-            var matItems = job.MaterialRequisitions;
+            matQuery = matQuery.Where(m => (m.JobNo != null && m.JobNo.Contains(filter.JobNo)) || (m.JobOrder != null && m.JobOrder.JobNo.Contains(filter.JobNo)));
+            prodQuery = prodQuery.Where(p => p.ProductionOrder != null && p.ProductionOrder.JobOrder != null && p.ProductionOrder.JobOrder.JobNo.Contains(filter.JobNo));
+        }
+        if (!string.IsNullOrWhiteSpace(filter.ProductCode))
+        {
+            matQuery = matQuery.Where(m => (m.ProductCode != null && m.ProductCode.Contains(filter.ProductCode)) || (m.JobOrder != null && m.JobOrder.ProductCode.Contains(filter.ProductCode)));
+            prodQuery = prodQuery.Where(p => p.ProductionOrder != null && p.ProductionOrder.JobOrder != null && p.ProductionOrder.JobOrder.ProductCode.Contains(filter.ProductCode));
+        }
 
-            return new MoldingVsMaterialItemDto
+        var materials = await matQuery.ToListAsync();
+        var moldings = await prodQuery.ToListAsync();
+
+        var left = materials.Select(m => new 
+        {
+            OrderDate = m.ProductionDate,
+            ProductCode = m.ProductCode ?? m.JobOrder?.ProductCode ?? "",
+            LotNo = m.LotNo ?? m.JobNo ?? m.JobOrder?.JobNo ?? "",
+            MaterialAmount = m.Amount ?? 0,
+            MoldingAmount = 0
+        });
+
+        var right = moldings.Select(p => new
+        {
+            OrderDate = p.ProductionDate ?? p.ProductionOrder?.ProductionDate,
+            ProductCode = p.ProductionOrder?.JobOrder?.ProductCode ?? "",
+            LotNo = p.LotNo ?? p.ProductionOrder?.JobOrder?.JobNo ?? "",
+            MaterialAmount = 0,
+            MoldingAmount = (p.QtyA ?? 0) + (p.QtyB ?? 0)
+        });
+
+        var combinedRaw = left.Concat(right);
+
+        // Date filter
+        if (!string.IsNullOrWhiteSpace(filter.StartDate) && DateOnly.TryParse(filter.StartDate, out var sd))
+        {
+            combinedRaw = combinedRaw.Where(x => x.OrderDate >= sd);
+        }
+        if (!string.IsNullOrWhiteSpace(filter.EndDate) && DateOnly.TryParse(filter.EndDate, out var ed))
+        {
+            combinedRaw = combinedRaw.Where(x => x.OrderDate <= ed);
+        }
+
+        var allItems = combinedRaw
+            .GroupBy(x => new { x.OrderDate, x.ProductCode, x.LotNo })
+            .Select(g => new MoldingVsMaterialItemDto
             {
-                JobOrderId = job.Id,
-                JobNo = job.JobNo,
-                ProductCode = job.ProductCode,
-                ProductName = job.ProductName,
-                OrderQty = job.OrderQty,
-                MoldingRecordCount = records.Count,
-                MoldingQtyA = records.Sum(r => r.QtyA ?? 0),
-                MoldingQtyB = records.Sum(r => r.QtyB ?? 0),
-                MoldingQtyDefect = records.Sum(r => r.QtyDefect ?? 0),
-                MoldingTotalGood = records.Sum(r => (r.QtyA ?? 0) + (r.QtyB ?? 0)),
-                MaterialItemCount = matItems.Count,
-                MaterialTotalRolls = matItems.Sum(r => r.Amount ?? 0),
-                StatusCode = job.JobStatus,
-                StatusName = statusLookup.TryGetValue(job.JobStatus, out var sn) ? sn : job.JobStatus,
-            };
-        }).ToList();
+                Date = g.Key.OrderDate?.ToString("yyyy-MM-dd") ?? "",
+                ProductCode = g.Key.ProductCode,
+                LotNo = string.IsNullOrEmpty(g.Key.LotNo) ? "-" : g.Key.LotNo,
+                MaterialDate = g.Any(x => x.MaterialAmount > 0) ? g.Key.OrderDate?.ToString("dd/MM/yyyy") : null,
+                MaterialTotalAmount = g.Sum(x => x.MaterialAmount),
+                MoldingDate = g.Any(x => x.MoldingAmount > 0) ? g.Key.OrderDate?.ToString("dd/MM/yyyy") : null,
+                MoldingTotalGood = g.Sum(x => x.MoldingAmount),
+                Difference = g.Sum(x => x.MoldingAmount) - g.Sum(x => x.MaterialAmount)
+            })
+            .Where(x => x.MaterialTotalAmount > 0 || x.MoldingTotalGood > 0)
+            .OrderByDescending(x => x.Date).ThenBy(x => x.ProductCode).ThenBy(x => x.LotNo)
+            .ToList();
 
         var summary = new MoldingVsMaterialSummaryDto
         {
-            TotalJobs = items.Count,
-            TotalMoldingGood = items.Sum(i => i.MoldingTotalGood),
-            TotalMoldingDefect = items.Sum(i => i.MoldingQtyDefect),
-            TotalMaterialRolls = items.Sum(i => i.MaterialTotalRolls),
-            JobsWithMolding = items.Count(i => i.MoldingRecordCount > 0),
-            JobsWithMaterial = items.Count(i => i.MaterialItemCount > 0),
+            TotalMaterialAmount = allItems.Sum(i => i.MaterialTotalAmount),
+            TotalMoldingGood = allItems.Sum(i => i.MoldingTotalGood),
         };
 
-        return Paginate(items, summary, filter);
+        return Paginate(allItems, summary, filter);
     }
 
     // ────────────── Report 2: แกะสินค้า vs เข้าคลัง ──────────────
 
     public async Task<DemoldVsWarehouseReportDto> GetDemoldVsWarehouseAsync(ReportFilterRequest filter)
     {
-        var statusLookup = await _unitOfWork.Repository<JobStatus>().Query()
-            .ToDictionaryAsync(s => s.StatusCode, s => s.StatusName);
+        var whQuery = _unitOfWork.Repository<GoodsReceiptItem>().Query()
+            .Include(g => g.GoodsReceipt)
+            .Include(g => g.GoodsReceiptSlots)
+            .Include(g => g.JobOrder).AsQueryable();
 
-        var query = _unitOfWork.Repository<JobOrder>().Query()
-            .Include(j => j.DemoldItems).ThenInclude(d => d.DemoldStaffs)
-            .Include(j => j.GoodsReceiptItems).ThenInclude(g => g.GoodsReceiptSlots)
-            .Where(j => !j.IsCancelled);
+        var demoldQuery = _unitOfWork.Repository<DemoldItem>().Query()
+            .Include(d => d.Demold)
+            .Include(d => d.DemoldStaffs)
+            .Include(d => d.JobOrder).AsQueryable();
 
         // Filters
         if (!string.IsNullOrWhiteSpace(filter.JobNo))
-            query = query.Where(j => j.JobNo.Contains(filter.JobNo));
-        if (!string.IsNullOrWhiteSpace(filter.ProductCode))
-            query = query.Where(j => j.ProductCode.Contains(filter.ProductCode));
-        if (!string.IsNullOrWhiteSpace(filter.StartDate) && DateOnly.TryParse(filter.StartDate, out var sd))
-            query = query.Where(j => j.OrderDate >= sd);
-        if (!string.IsNullOrWhiteSpace(filter.EndDate) && DateOnly.TryParse(filter.EndDate, out var ed))
-            query = query.Where(j => j.OrderDate <= ed);
-
-        query = query.Where(j => j.DemoldItems.Any() || j.GoodsReceiptItems.Any());
-
-        var jobs = await query.OrderByDescending(j => j.OrderDate).ThenBy(j => j.JobNo).ToListAsync();
-
-        var items = jobs.Select(job =>
         {
-            var demoldItems = job.DemoldItems;
-            var whItems = job.GoodsReceiptItems;
+            whQuery = whQuery.Where(w => (w.JobOrder != null && w.JobOrder.JobNo.Contains(filter.JobNo)));
+            demoldQuery = demoldQuery.Where(d => (d.JobNo != null && d.JobNo.Contains(filter.JobNo)) || (d.JobOrder != null && d.JobOrder.JobNo.Contains(filter.JobNo)));
+        }
+        if (!string.IsNullOrWhiteSpace(filter.ProductCode))
+        {
+            whQuery = whQuery.Where(w => w.ProductCode.Contains(filter.ProductCode));
+            demoldQuery = demoldQuery.Where(d => d.ProductCode.Contains(filter.ProductCode));
+        }
 
-            // แกะสินค้า: รวม QtyA + QtyB จาก DemoldStaff ทุก item
-            var demoldTotalQty = demoldItems
-                .SelectMany(d => d.DemoldStaffs)
-                .Sum(s => (s.QtyA ?? 0) + (s.QtyB ?? 0));
+        var whItems = await whQuery.ToListAsync();
+        var demoldItems = await demoldQuery.ToListAsync();
 
-            // เข้าคลัง: นับกล่อง + ชิ้น จาก slots
-            var totalBoxes = 0;
-            var totalPcs = 0;
-            foreach (var whItem in whItems)
+        var left = whItems.Select(w => 
+        {
+            var slots = w.GoodsReceiptSlots.Select(s => s.Qty).ToList();
+            var totalPcs = slots.Where(v => v.HasValue).Sum(v => v!.Value) + (w.RemainderQty ?? 0);
+            return new 
             {
-                var slots = whItem.GoodsReceiptSlots.Select(s => s.Qty).ToList();
-                totalBoxes += slots.Count(v => v.HasValue && v.Value > 0);
-                totalPcs += slots.Where(v => v.HasValue).Sum(v => v!.Value) + (whItem.RemainderQty ?? 0);
-            }
-
-            return new DemoldVsWarehouseItemDto
-            {
-                JobOrderId = job.Id,
-                JobNo = job.JobNo,
-                ProductCode = job.ProductCode,
-                ProductName = job.ProductName,
-                OrderQty = job.OrderQty,
-                DemoldItemCount = demoldItems.Count,
-                DemoldTotalQty = demoldTotalQty,
-                WarehouseItemCount = whItems.Count,
-                WarehouseTotalBoxes = totalBoxes,
-                WarehouseTotalPcs = totalPcs,
-                StatusCode = job.JobStatus,
-                StatusName = statusLookup.TryGetValue(job.JobStatus, out var sn) ? sn : job.JobStatus,
+                OrderDate = w.GoodsReceipt?.ReceiptDate,
+                ProductCode = w.ProductCode,
+                JobNo = w.JobOrder?.JobNo ?? "",
+                WarehousePcs = totalPcs,
+                DemoldQty = 0
             };
-        }).ToList();
+        });
+
+        var right = demoldItems.Select(d => new
+        {
+            OrderDate = d.Demold?.DemoldDate,
+            ProductCode = d.ProductCode,
+            JobNo = d.JobNo ?? d.JobOrder?.JobNo ?? "",
+            WarehousePcs = 0,
+            DemoldQty = d.DemoldStaffs.Sum(s => (s.QtyA ?? 0) + (s.QtyB ?? 0))
+        });
+
+        var combinedRaw = left.Concat(right);
+
+        if (!string.IsNullOrWhiteSpace(filter.StartDate) && DateOnly.TryParse(filter.StartDate, out var sd))
+        {
+            combinedRaw = combinedRaw.Where(x => x.OrderDate >= sd);
+        }
+        if (!string.IsNullOrWhiteSpace(filter.EndDate) && DateOnly.TryParse(filter.EndDate, out var ed))
+        {
+            combinedRaw = combinedRaw.Where(x => x.OrderDate <= ed);
+        }
+
+        var allItems = combinedRaw
+            .GroupBy(x => new { x.OrderDate, x.ProductCode, x.JobNo })
+            .Select(g => new DemoldVsWarehouseItemDto
+            {
+                Date = g.Key.OrderDate?.ToString("yyyy-MM-dd") ?? "",
+                ProductCode = g.Key.ProductCode,
+                JobNo = string.IsNullOrEmpty(g.Key.JobNo) ? "-" : g.Key.JobNo,
+                WarehouseDate = g.Any(x => x.WarehousePcs > 0) ? g.Key.OrderDate?.ToString("dd/MM/yyyy") : null,
+                WarehouseTotalPcs = g.Sum(x => x.WarehousePcs),
+                DemoldDate = g.Any(x => x.DemoldQty > 0) ? g.Key.OrderDate?.ToString("dd/MM/yyyy") : null,
+                DemoldTotalQty = g.Sum(x => x.DemoldQty),
+                Difference = g.Sum(x => x.WarehousePcs) - g.Sum(x => x.DemoldQty)
+            })
+            .Where(x => x.WarehouseTotalPcs > 0 || x.DemoldTotalQty > 0)
+            .OrderByDescending(x => x.Date).ThenBy(x => x.ProductCode).ThenBy(x => x.JobNo)
+            .ToList();
 
         var summary = new DemoldVsWarehouseSummaryDto
         {
-            TotalJobs = items.Count,
-            TotalDemoldQty = items.Sum(i => i.DemoldTotalQty),
-            TotalWarehouseBoxes = items.Sum(i => i.WarehouseTotalBoxes),
-            TotalWarehousePcs = items.Sum(i => i.WarehouseTotalPcs),
-            JobsWithDemold = items.Count(i => i.DemoldItemCount > 0),
-            JobsWithWarehouse = items.Count(i => i.WarehouseItemCount > 0),
+            TotalWarehousePcs = allItems.Sum(i => i.WarehouseTotalPcs),
+            TotalDemoldQty = allItems.Sum(i => i.DemoldTotalQty),
         };
 
-        return Paginate(items, summary, filter);
+        return Paginate(allItems, summary, filter);
     }
 
     // ────────────── Helpers ──────────────

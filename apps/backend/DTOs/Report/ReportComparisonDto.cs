@@ -24,36 +24,26 @@ public class MoldingVsMaterialReportDto
 
 public class MoldingVsMaterialItemDto
 {
-    public Guid JobOrderId { get; set; }
-    public string JobNo { get; set; } = null!;
+    public string Date { get; set; } = null!;
     public string ProductCode { get; set; } = null!;
-    public string? ProductName { get; set; }
-    public decimal OrderQty { get; set; }
-
-    // ขึ้นรูป (Molding)
-    public int MoldingRecordCount { get; set; }     // จำนวน records
-    public int MoldingQtyA { get; set; }            // ชิ้นงานดี A
-    public int MoldingQtyB { get; set; }            // ชิ้นงานดี B
-    public int MoldingQtyDefect { get; set; }       // ชิ้นงานเสีย
-    public int MoldingTotalGood { get; set; }       // A + B
+    public string LotNo { get; set; } = null!;
 
     // เบิกวัตถุดิบ (Material)
-    public int MaterialItemCount { get; set; }      // จำนวนรายการเบิก
-    public int MaterialTotalRolls { get; set; }     // จำนวนม้วนรวม
+    public string? MaterialDate { get; set; }
+    public int MaterialTotalAmount { get; set; }
 
-    // สถานะ
-    public string StatusCode { get; set; } = null!;
-    public string StatusName { get; set; } = null!;
+    // ขึ้นรูป (Molding)
+    public string? MoldingDate { get; set; }
+    public int MoldingTotalGood { get; set; }
+
+    // ผลต่าง
+    public int Difference { get; set; }
 }
 
 public class MoldingVsMaterialSummaryDto
 {
-    public int TotalJobs { get; set; }
+    public int TotalMaterialAmount { get; set; }
     public int TotalMoldingGood { get; set; }
-    public int TotalMoldingDefect { get; set; }
-    public int TotalMaterialRolls { get; set; }
-    public int JobsWithMolding { get; set; }
-    public int JobsWithMaterial { get; set; }
 }
 
 // ── Report 2: แกะสินค้า vs เข้าคลัง ──
@@ -70,32 +60,24 @@ public class DemoldVsWarehouseReportDto
 
 public class DemoldVsWarehouseItemDto
 {
-    public Guid JobOrderId { get; set; }
-    public string JobNo { get; set; } = null!;
+    public string Date { get; set; } = null!;
     public string ProductCode { get; set; } = null!;
-    public string? ProductName { get; set; }
-    public decimal OrderQty { get; set; }
-
-    // แกะสินค้า (Demold)
-    public int DemoldItemCount { get; set; }        // จำนวนรายการแกะ
-    public int DemoldTotalQty { get; set; }         // จำนวนชิ้นแกะรวม (QtyA + QtyB from DemoldStaff)
+    public string JobNo { get; set; } = null!;
 
     // เข้าคลัง (Warehouse)
-    public int WarehouseItemCount { get; set; }     // จำนวนรายการเข้าคลัง
-    public int WarehouseTotalBoxes { get; set; }    // จำนวนกล่อง
-    public int WarehouseTotalPcs { get; set; }      // จำนวนชิ้น
+    public string? WarehouseDate { get; set; }
+    public int WarehouseTotalPcs { get; set; }
 
-    // สถานะ
-    public string StatusCode { get; set; } = null!;
-    public string StatusName { get; set; } = null!;
+    // แกะสินค้า (Demold)
+    public string? DemoldDate { get; set; }
+    public int DemoldTotalQty { get; set; }
+
+    // ผลต่าง
+    public int Difference { get; set; }
 }
 
 public class DemoldVsWarehouseSummaryDto
 {
-    public int TotalJobs { get; set; }
-    public int TotalDemoldQty { get; set; }
-    public int TotalWarehouseBoxes { get; set; }
     public int TotalWarehousePcs { get; set; }
-    public int JobsWithDemold { get; set; }
-    public int JobsWithWarehouse { get; set; }
+    public int TotalDemoldQty { get; set; }
 }

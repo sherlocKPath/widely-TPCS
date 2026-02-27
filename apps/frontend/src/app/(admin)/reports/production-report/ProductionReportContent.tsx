@@ -9,6 +9,10 @@ import {
     Download,
     FileText,
     ArrowUpDown,
+    RotateCcw,
+    Search,
+    ChevronDown,
+    ChevronUp,
     AlertCircle
 } from "lucide-react";
 import * as XLSX from "xlsx";
@@ -17,6 +21,8 @@ import autoTable from "jspdf-autotable";
 
 import Pagination from "@/components/ui/pagination/Pagination";
 import Badge from "@/components/ui/badge/Badge";
+import FlatpickrDateInput from "@/components/ui/datepicker/FlatpickrDateInput";
+import { btn } from "@/styles/button";
 import { reportService } from "@/services/reportService";
 import { dt } from "@/styles/dataTable";
 import type {
@@ -126,6 +132,10 @@ export default function ProductionReportContent() {
         setTempSearch((prev) => ({ ...prev, [name]: value }));
     };
 
+    const handleDateChange = (name: string, value: string) => {
+        setTempSearch((prev) => ({ ...prev, [name]: value }));
+    };
+
     const handleSearchSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         setActiveSearch(tempSearch);
@@ -160,30 +170,27 @@ export default function ProductionReportContent() {
 
         const title = "Report_Molding_Vs_Material";
         const headers = [
-            "Job No.",
-            "Product Code",
-            "Order Qty",
-            "Material Draw (Rolls)",
-            "Molding Good (Pcs)",
-            "Molding Defect (Pcs)",
-            "Job Status",
-            "Completeness",
+            "วันที่เบิกม้วน",
+            "รหัสสินค้า",
+            "lot no",
+            "จำนวนเบิก",
+            "วันที่ผลิต",
+            "รหัสสินค้า",
+            "lot no",
+            "จำนวนผลิต",
+            "ผลต่าง",
         ];
         const rows = report.items.map((item) => {
-            let statusStr = "-";
-            if (item.materialItemCount > 0 && item.moldingRecordCount > 0) statusStr = "Complete";
-            else if (item.materialItemCount > 0 && item.moldingRecordCount === 0) statusStr = "Waiting Molding";
-            else if (item.materialItemCount === 0 && item.moldingRecordCount > 0) statusStr = "Molded";
-
             return [
-                item.jobNo,
-                item.productCode,
-                item.orderQty,
-                item.materialTotalRolls,
-                item.moldingTotalGood,
-                item.moldingQtyDefect,
-                item.statusName,
-                statusStr,
+                item.materialDate || "null",
+                item.productCode || "null",
+                item.lotNo || "null",
+                item.materialTotalAmount > 0 ? item.materialTotalAmount : "null",
+                item.moldingDate || "null",
+                item.productCode || "null",
+                item.lotNo || "null",
+                item.moldingTotalGood > 0 ? item.moldingTotalGood : "null",
+                item.difference
             ];
         });
 
@@ -206,30 +213,17 @@ export default function ProductionReportContent() {
 
         const doc = new jsPDF("landscape", "pt", "a4");
         doc.setFontSize(16);
-        doc.text(title, 40, 40);
+        doc.text("Production Vs Material Report", 40, 40);
 
         autoTable(doc, {
             startY: 60,
             head: [headers],
             body: rows,
-            styles: { fontSize: 10 },
+            styles: { fontSize: 8 },
             headStyles: { fillColor: [52, 114, 247] },
         });
 
         doc.save(`${title}.pdf`);
-    };
-
-    const getStatusBadge = (item: MoldingVsMaterialItem) => {
-        if (item.materialItemCount > 0 && item.moldingRecordCount > 0) {
-            return <Badge variant="light" color="success" size="sm">ครบถ้วน</Badge>;
-        }
-        if (item.materialItemCount > 0 && item.moldingRecordCount === 0) {
-            return <Badge variant="light" color="warning" size="sm">รอขึ้นรูป</Badge>;
-        }
-        if (item.materialItemCount === 0 && item.moldingRecordCount > 0) {
-            return <Badge variant="light" color="info" size="sm">ขึ้นรูปแล้ว</Badge>;
-        }
-        return <Badge variant="light" color="light" size="sm">–</Badge>;
     };
 
     const sortedItems = React.useMemo(() => {
@@ -264,14 +258,14 @@ export default function ProductionReportContent() {
                 <div className="flex flex-wrap items-center gap-2">
                     <button
                         onClick={handleExportExcel}
-                        className="flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+                        className={`${btn.base} ${btn.secondary} ${btn.md}`}
                     >
                         <FileText className="h-4 w-4 text-emerald-600" />
                         Export Excel
                     </button>
                     <button
                         onClick={handleExportPDF}
-                        className="flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+                        className={`${btn.base} ${btn.secondary} ${btn.md}`}
                     >
                         <Download className="h-4 w-4 text-red-500" />
                         Export PDF
@@ -279,36 +273,29 @@ export default function ProductionReportContent() {
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {report && (
                     <>
                         <SummaryCard
-                            icon={<Package size={22} />}
-                            label="Job Orders ทั้งหมด"
-                            value={report.summary.totalJobs}
-                            sub={`พบข้อมูลเบิกวัตถุดิบ ${report.summary.jobsWithMaterial} Job`}
-                            accent="bg-indigo-600 shadow-indigo-200/50"
-                        />
-                        <SummaryCard
                             icon={<Layers size={22} />}
-                            label="วัตถุดิบเบิก (ม้วน)"
-                            value={report.summary.totalMaterialRolls}
-                            sub={`จาก ${report.summary.jobsWithMaterial} Jobs`}
+                            label="ยอดเบิกวัตถุดิบรวม (ม้วน)"
+                            value={report.summary.totalMaterialAmount}
+                            sub={`จำนวนเบิกสะสมทั้งหมด`}
                             accent="bg-blue-600 shadow-blue-200/50"
                         />
                         <SummaryCard
                             icon={<TrendingUp size={22} />}
-                            label="ขึ้นรูป ดี (ชิ้น)"
+                            label="ยอดผลิตรวม (ชิ้น)"
                             value={report.summary.totalMoldingGood}
-                            sub={`ยอดรวมชิ้นงานดี`}
+                            sub={`จำนวนขึ้นรูปสะสมทั้งหมด`}
                             accent="bg-emerald-600 shadow-emerald-200/50"
                         />
                         <SummaryCard
                             icon={<AlertCircle size={22} />}
-                            label="ขึ้นรูป เสีย (ชิ้น)"
-                            value={report.summary.totalMoldingDefect}
-                            sub="ยอดรวมของเสีย"
-                            accent="bg-red-500 shadow-red-200/50"
+                            label="ผลต่างรวม"
+                            value={report.summary.totalMoldingGood - report.summary.totalMaterialAmount}
+                            sub={`ขึ้นรูปสินค้า - เบิกวัตถุดิบ`}
+                            accent="bg-amber-500 shadow-amber-200/50"
                         />
                     </>
                 )}
@@ -320,36 +307,75 @@ export default function ProductionReportContent() {
                         <svg className="h-4 w-4 text-brand-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                         </svg>
-                        <span className="text-sm font-bold">ค้นหา / กรองข้อมูล</span>
+                        <span className="text-sm font-bold">ค้นหา</span>
                     </div>
-                    <svg className={`h-4 w-4 text-gray-500 transition-transform ${isSearchExpanded ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                    </svg>
+                    {isSearchExpanded ? (
+                        <ChevronUp className="h-4 w-4 text-gray-500" />
+                    ) : (
+                        <ChevronDown className="h-4 w-4 text-gray-500" />
+                    )}
                 </div>
 
                 {isSearchExpanded && (
                     <form onSubmit={handleSearchSubmit} className={dt.searchForm}>
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-                            <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">Job No.</label>
-                                <input name="jobNo" value={tempSearch.jobNo} onChange={handleInputChange} type="text" placeholder="ระบุเลขที่ Job" className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800 transition outline-none focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
+                        <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr]">
+                            <div className="space-y-2">
+                                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">Job No. / Lot No.</label>
+                                <input
+                                    name="jobNo"
+                                    value={tempSearch.jobNo}
+                                    onChange={handleInputChange}
+                                    type="text"
+                                    placeholder="ระบุเลขที่ Lot/Job"
+                                    className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                                />
                             </div>
-                            <div className="space-y-1.5">
+                            <div className="space-y-2">
                                 <label className="text-xs font-bold text-gray-600 dark:text-gray-400">รหัสสินค้า</label>
-                                <input name="productCode" value={tempSearch.productCode} onChange={handleInputChange} type="text" placeholder="ระบุรหัสสินค้า" className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800 transition outline-none focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
+                                <input
+                                    name="productCode"
+                                    value={tempSearch.productCode}
+                                    onChange={handleInputChange}
+                                    type="text"
+                                    placeholder="ระบุรหัสสินค้า"
+                                    className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                                />
                             </div>
-                            <div className="space-y-1.5 lg:col-span-2">
+                            <div className="space-y-2 sm:col-span-2 lg:col-span-2">
                                 <label className="text-xs font-bold text-gray-600 dark:text-gray-400">วันที่ (จาก – ถึง)</label>
                                 <div className="flex items-center gap-2">
-                                    <input name="startDate" value={tempSearch.startDate} onChange={handleInputChange} type="date" className="focus:border-brand-500 w-full rounded-md border border-gray-300 bg-white px-2 py-2 text-xs outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
-                                    <span className="text-xs text-gray-400">–</span>
-                                    <input name="endDate" value={tempSearch.endDate} onChange={handleInputChange} type="date" className="focus:border-brand-500 w-full rounded-md border border-gray-300 bg-white px-2 py-2 text-xs outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
+                                    <FlatpickrDateInput
+                                        name="startDate"
+                                        value={tempSearch.startDate}
+                                        onChange={handleDateChange}
+                                        maxDate={tempSearch.endDate || undefined}
+                                    />
+                                    <span className="shrink-0 text-xs text-gray-400">-</span>
+                                    <FlatpickrDateInput
+                                        name="endDate"
+                                        value={tempSearch.endDate}
+                                        onChange={handleDateChange}
+                                        minDate={tempSearch.startDate || undefined}
+                                    />
                                 </div>
                             </div>
                         </div>
-                        <div className="mt-5 flex justify-end gap-2">
-                            <button type="button" onClick={handleClearSearch} className="flex items-center gap-1.5 rounded-lg bg-gray-100 px-5 py-2 text-sm font-bold text-gray-700 transition hover:bg-gray-200 active:scale-95 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700">ล้างค่า</button>
-                            <button type="submit" className="bg-brand-500 hover:bg-brand-600 flex items-center gap-1.5 rounded-lg px-7 py-2 text-sm font-bold text-white shadow-md transition active:scale-95">ค้นหา</button>
+                        <div className="mt-6 flex justify-end gap-2">
+                            <button
+                                type="button"
+                                onClick={handleClearSearch}
+                                className={`${btn.base} ${btn.secondary} ${btn.md}`}
+                            >
+                                <RotateCcw className="h-4 w-4" />
+                                ล้างค่า
+                            </button>
+                            <button
+                                type="submit"
+                                className={`${btn.base} ${btn.primary} ${btn.md}`}
+                            >
+                                <Search className="h-4 w-4" />
+                                ค้นหา
+                            </button>
                         </div>
                     </form>
                 )}
@@ -358,35 +384,21 @@ export default function ProductionReportContent() {
                     <table className={dt.table}>
                         <thead className={dt.thead}>
                             <tr>
-                                <SortableTh field="jobNo" label="Job No." current={sortField} dir={sortDir} onSort={handleSort} />
+                                <SortableTh field="materialDate" label="วันที่เบิกม้วน" current={sortField} dir={sortDir} onSort={handleSort} center />
                                 <SortableTh field="productCode" label="รหัสสินค้า" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="orderQty" label="จำนวนสั่ง" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <th className={dt.thCenter}>
-                                    <div className="flex flex-col items-center">
-                                        <span className="text-blue-600 dark:text-blue-400">เบิกวัตถุดิบ</span>
-                                        <span className="text-[9px] font-semibold text-gray-400">(ม้วน)</span>
-                                    </div>
-                                </th>
-                                <th className={dt.thCenter}>
-                                    <div className="flex flex-col items-center">
-                                        <span className="text-emerald-600 dark:text-emerald-400">ขึ้นรูป ดี</span>
-                                        <span className="text-[9px] font-semibold text-gray-400">(ชิ้น)</span>
-                                    </div>
-                                </th>
-                                <th className={dt.thCenter}>
-                                    <div className="flex flex-col items-center">
-                                        <span className="text-red-500 dark:text-red-400">ขึ้นรูป เสีย</span>
-                                        <span className="text-[9px] font-semibold text-gray-400">(ชิ้น)</span>
-                                    </div>
-                                </th>
-                                <th className={dt.thCenter}>สถานะ Job</th>
-                                <th className={dt.thCenter}>ความสมบูรณ์</th>
+                                <SortableTh field="lotNo" label="lot no" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="materialTotalAmount" label="จำนวนเบิก" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="moldingDate" label="วันที่ผลิต" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="productCode" label="รหัสสินค้า" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="lotNo" label="lot no" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="moldingTotalGood" label="จำนวนผลิต" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="difference" label="ผลต่าง" current={sortField} dir={sortDir} onSort={handleSort} center />
                             </tr>
                         </thead>
                         <tbody className={dt.tbody}>
                             {isLoading ? (
                                 <tr>
-                                    <td colSpan={8} className={dt.empty}>
+                                    <td colSpan={9} className={dt.empty}>
                                         <div className="flex flex-col items-center gap-3">
                                             <div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-blue-500" />
                                             <span>กำลังโหลดข้อมูลรายงาน...</span>
@@ -395,44 +407,39 @@ export default function ProductionReportContent() {
                                 </tr>
                             ) : error ? (
                                 <tr>
-                                    <td colSpan={8} className={dt.empty}>
+                                    <td colSpan={9} className={dt.empty}>
                                         <span className="text-error-500">{error}</span>
                                     </td>
                                 </tr>
                             ) : sortedItems.length > 0 ? (
-                                sortedItems.map((item) => (
-                                    <tr key={item.jobOrderId} className={dt.tr}>
-                                        <td className={dt.td}>
-                                            <span className="text-brand-600 dark:text-brand-400 font-bold">{item.jobNo}</span>
-                                        </td>
-                                        <td className={`${dt.tdCenter} font-bold`}>{item.productCode}</td>
+                                sortedItems.map((item, idx) => (
+                                    <tr key={idx} className={dt.tr}>
+                                        <td className={dt.tdCenter}>{item.materialDate || "null"}</td>
+                                        <td className={dt.tdCenter}>{item.productCode || "null"}</td>
+                                        <td className={dt.tdCenter}>{item.lotNo || "null"}</td>
                                         <td className={dt.tdCenter}>
-                                            <span className="font-semibold text-gray-600 dark:text-gray-300">{formatNumber(item.orderQty)}</span>
+                                            {item.materialTotalAmount > 0 ? formatNumber(item.materialTotalAmount) : "null"}
                                         </td>
+                                        <td className={dt.tdCenter}>{item.moldingDate || "null"}</td>
+                                        <td className={dt.tdCenter}>{item.productCode || "null"}</td>
+                                        <td className={dt.tdCenter}>{item.lotNo || "null"}</td>
                                         <td className={dt.tdCenter}>
-                                            {item.materialTotalRolls > 0 ? (
-                                                <span className="inline-flex min-w-[3rem] items-center justify-center rounded-full border border-blue-100 bg-blue-50 px-3 py-1 font-bold text-blue-700">{formatNumber(item.materialTotalRolls)}</span>
-                                            ) : <span className="text-xs text-gray-400">–</span>}
-                                        </td>
-                                        <td className={dt.tdCenter}>
-                                            {item.moldingTotalGood > 0 ? (
-                                                <span className="inline-flex min-w-[3rem] items-center justify-center rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1 font-bold text-emerald-700">{formatNumber(item.moldingTotalGood)}</span>
-                                            ) : <span className="text-xs text-gray-400">–</span>}
+                                            {item.moldingTotalGood > 0 ? formatNumber(item.moldingTotalGood) : "null"}
                                         </td>
                                         <td className={dt.tdCenter}>
-                                            {item.moldingQtyDefect > 0 ? (
-                                                <span className="inline-flex min-w-[3rem] items-center justify-center rounded-full border border-red-100 bg-red-50 px-3 py-1 font-bold text-red-700">{formatNumber(item.moldingQtyDefect)}</span>
-                                            ) : <span className="text-xs text-gray-400">–</span>}
+                                            <span className={
+                                                item.difference > 0 ? "text-success-600 dark:text-success-500 font-bold" :
+                                                    item.difference < 0 ? "text-error-600 dark:text-error-500 font-bold" :
+                                                        "font-bold text-gray-700 dark:text-gray-300"
+                                            }>
+                                                {item.difference > 0 ? "+" : ""}{formatNumber(item.difference)}
+                                            </span>
                                         </td>
-                                        <td className={dt.tdCenter}>
-                                            <Badge variant="light" color="info" size="sm">{item.statusName}</Badge>
-                                        </td>
-                                        <td className={dt.tdCenter}>{getStatusBadge(item)}</td>
                                     </tr>
                                 ))
                             ) : (
                                 <tr>
-                                    <td colSpan={8} className={dt.empty}>ไม่พบข้อมูลที่ค้นหา...</td>
+                                    <td colSpan={9} className={dt.empty}>ไม่พบข้อมูลที่ค้นหา...</td>
                                 </tr>
                             )}
                         </tbody>
