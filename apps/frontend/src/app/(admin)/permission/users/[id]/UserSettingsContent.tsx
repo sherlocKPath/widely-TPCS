@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   UserCircleIcon,
   LockIcon,
-  ChevronLeftIcon,
   EnvelopeIcon,
   EyeIcon,
   EyeCloseIcon,

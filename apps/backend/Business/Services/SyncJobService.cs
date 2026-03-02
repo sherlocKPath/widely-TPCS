@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TPCS.Api.Business.Interfaces;
+using TPCS.Api.DataAccess.Context;
 using TPCS.Api.DataAccess.Entities;
 using TPCS.Api.DataAccess.Repositories.Interfaces;
 using TPCS.Api.DTOs.Production;
@@ -10,28 +11,28 @@ public class SyncJobService : ISyncJobService
 {
     private const string DefaultStatusCode = "PENDING_MAT";
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ThepvimolDbContext _thepvimolDb;
 
-    public SyncJobService(IUnitOfWork unitOfWork)
+    public SyncJobService(IUnitOfWork unitOfWork, ThepvimolDbContext thepvimolDb)
     {
         _unitOfWork = unitOfWork;
+        _thepvimolDb = thepvimolDb;
     }
 
     public async Task<SyncJobResultDto> SyncAsync()
     {
         var result = new SyncJobResultDto();
-        var cutoffDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-30));
 
-        // 1. ดึง VwOrder ย้อนหลัง 30 วัน
-        var vwOrders = await _unitOfWork.Repository<VwOrder>().Query()
-            .Where(v => v.OrderDate >= cutoffDate)
+        // 1. ดึง VwOrder ทั้งหมดจาก remote server (thepvimol)
+        var vwOrders = await _thepvimolDb.VwOrders
             .ToListAsync();
 
         // 2. ดึง job_order ทั้งหมด → Dictionary by JobNo
         var existingJobs = await _unitOfWork.Repository<JobOrder>().Query()
             .ToDictionaryAsync(j => j.JobNo, j => j);
 
-        // 3. ดึง vw_product → Dictionary by ProductCode (สำหรับ ProductName)
-        var productLookup = await _unitOfWork.Repository<VwProduct>().Query()
+        // 3. ดึง vw_product จาก remote server → Dictionary by ProductCode (สำหรับ ProductName)
+        var productLookup = await _thepvimolDb.VwProducts
             .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
 
         var jobOrderRepo = _unitOfWork.Repository<JobOrder>();
@@ -40,20 +41,32 @@ public class SyncJobService : ISyncJobService
 
         foreach (var vw in vwOrders)
         {
+            // แปลง type ให้ตรงกับ JobOrder (decimal, DateOnly)
+            var vwOrderQty = (decimal)(vw.OrderQty ?? 0);
+            var vwOrderDate = vw.OrderDate.HasValue
+                ? DateOnly.FromDateTime(vw.OrderDate.Value)
+                : DateOnly.FromDateTime(DateTime.UtcNow);
+
             if (existingJobs.TryGetValue(vw.JobNo, out var existing))
             {
                 // UPDATE: เฉพาะ field จาก ERP (ไม่แตะ JobStatus, IsCancelled, Remark)
                 bool changed = false;
 
-                if (existing.OrderQty != vw.OrderQty)
+                if (existing.OrderQty != vwOrderQty)
                 {
-                    existing.OrderQty = vw.OrderQty;
+                    existing.OrderQty = vwOrderQty;
                     changed = true;
                 }
 
-                if (existing.OrderDate != vw.OrderDate)
+                if (existing.OrderDate != vwOrderDate)
                 {
-                    existing.OrderDate = vw.OrderDate;
+                    existing.OrderDate = vwOrderDate;
+                    changed = true;
+                }
+
+                if (existing.JobId != (uint)vw.Id)
+                {
+                    existing.JobId = (uint)vw.Id;
                     changed = true;
                 }
 
@@ -85,10 +98,11 @@ public class SyncJobService : ISyncJobService
                 {
                     Id           = Guid.NewGuid(),
                     JobNo        = vw.JobNo,
+                    JobId        = (uint)vw.Id,
                     ProductCode  = vw.ProductCode,
                     ProductName  = productName,
-                    OrderQty     = vw.OrderQty,
-                    OrderDate    = vw.OrderDate,
+                    OrderQty     = vwOrderQty,
+                    OrderDate    = vwOrderDate,
                     JobStatus    = DefaultStatusCode,
                     MaterialCode = vw.MaterialCode,
                     IsCancelled  = false,

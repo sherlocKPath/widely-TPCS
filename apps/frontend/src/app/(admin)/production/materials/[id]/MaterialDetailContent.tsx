@@ -13,18 +13,39 @@ import {
   Edit3,
   Package,
   X,
+  ChevronsUpDown,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Modal } from "@/components/ui/modal";
+import { Button } from "@/components/ui/button";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  PopoverPortal,
+} from "@/components/ui/popover";
 import { materialService } from "@/services/materialService";
+import { masterService } from "@/services/masterService";
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm";
 import type {
   MaterialRequisitionDetailDto,
   MaterialRequisitionItemDto,
-  MaterialRequisitionSaveRequest,
 } from "@/types/production";
+import type {
+  ProductLookupDto,
+  StockLocationLookupDto,
+  InventoryLotLookupDto,
+} from "@/types/master";
 
 interface MaterialDetailContentProps {
   id: string;
@@ -32,6 +53,7 @@ interface MaterialDetailContentProps {
 
 interface LocalItemFormData {
   materialCode: string;
+  locationCode: string;
   lotNo: string;
   productionDate: string;
   amount: string | number;
@@ -40,6 +62,7 @@ interface LocalItemFormData {
 
 const emptyForm: LocalItemFormData = {
   materialCode: "",
+  locationCode: "",
   lotNo: "",
   productionDate: "",
   amount: "",
@@ -54,13 +77,30 @@ export default function MaterialDetailContent({
     null,
   );
   const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // --- Local items state ---
   const [localItems, setLocalItems] = useState<MaterialRequisitionItemDto[]>(
     [],
   );
+
+  // --- Material combobox state ---
+  const [materialPopoverOpen, setMaterialPopoverOpen] = useState(false);
+  const [materialSearch, setMaterialSearch] = useState("");
+  const [productOptions, setProductOptions] = useState<ProductLookupDto[]>([]);
+  const [isLoadingProducts, setIsLoadingProducts] = useState(false);
+
+  // --- Location combobox state ---
+  const [locationPopoverOpen, setLocationPopoverOpen] = useState(false);
+  const [locationSearch, setLocationSearch] = useState("");
+  const [locationOptions, setLocationOptions] = useState<StockLocationLookupDto[]>([]);
+  const [isLoadingLocations, setIsLoadingLocations] = useState(false);
+
+  // --- Lot No combobox state ---
+  const [lotPopoverOpen, setLotPopoverOpen] = useState(false);
+  const [lotOptions, setLotOptions] = useState<InventoryLotLookupDto[]>([]);
+  const [isLoadingLots, setIsLoadingLots] = useState(false);
 
   // --- Modal state ---
   const [showFormModal, setShowFormModal] = useState(false);
@@ -70,16 +110,12 @@ export default function MaterialDetailContent({
   const [formData, setFormData] = useState<LocalItemFormData>(emptyForm);
   const [formErrors, setFormErrors] = useState<string | null>(null);
 
-  const isCreate = detail?.mode === "create";
-
   const loadDetail = useCallback(async () => {
     try {
       setIsLoading(true);
       setError(null);
       const res = await materialService.getDetail(id);
       if (res.data.success && res.data.data) {
-        console.log('mat details', res.data.data);
-        
         setDetail(res.data.data);
         setLocalItems(res.data.data.items ?? []);
       } else {
@@ -96,6 +132,85 @@ export default function MaterialDetailContent({
     loadDetail();
   }, [loadDetail]);
 
+  // --- Debounced product search for combobox ---
+  useEffect(() => {
+    if (!showFormModal) return;
+
+    let isMounted = true;
+    const delayDebounceFn = setTimeout(() => {
+      if (isMounted) setIsLoadingProducts(true);
+      masterService
+        .getProductLookup(materialSearch || undefined)
+        .then((res) => {
+          if (isMounted && res.data.success && res.data.data) {
+            setProductOptions(res.data.data);
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (isMounted) setIsLoadingProducts(false);
+        });
+    }, 500);
+
+    return () => {
+      isMounted = false;
+      clearTimeout(delayDebounceFn);
+    };
+  }, [showFormModal, materialSearch]);
+
+  // --- Debounced location search for combobox ---
+  useEffect(() => {
+    if (!showFormModal) return;
+
+    let isMounted = true;
+    const delayDebounceFn = setTimeout(() => {
+      if (isMounted) setIsLoadingLocations(true);
+      masterService
+        .getStockLocationLookup(locationSearch || undefined)
+        .then((res) => {
+          if (isMounted && res.data.success && res.data.data) {
+            setLocationOptions(res.data.data);
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (isMounted) setIsLoadingLocations(false);
+        });
+    }, 500);
+
+    return () => {
+      isMounted = false;
+      clearTimeout(delayDebounceFn);
+    };
+  }, [showFormModal, locationSearch]);
+
+  // --- Fetch lot options when materialCode + locationCode are set ---
+  useEffect(() => {
+    if (!showFormModal) return;
+    if (!formData.materialCode || !formData.locationCode) {
+      setLotOptions([]);
+      return;
+    }
+
+    let isMounted = true;
+    setIsLoadingLots(true);
+    masterService
+      .getInventoryLotLookup(formData.materialCode, formData.locationCode)
+      .then((res) => {
+        if (isMounted && res.data.success && res.data.data) {
+          setLotOptions(res.data.data);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (isMounted) setIsLoadingLots(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [showFormModal, formData.materialCode, formData.locationCode]);
+
   const handleBack = () => {
     router.push("/production/materials");
   };
@@ -104,6 +219,8 @@ export default function MaterialDetailContent({
     setEditingIndex(null);
     setFormData(emptyForm);
     setFormErrors(null);
+    setMaterialSearch("");
+    setLocationSearch("");
     setShowFormModal(true);
   };
 
@@ -112,67 +229,75 @@ export default function MaterialDetailContent({
     setEditingIndex(index);
     setFormData({
       materialCode: item.materialCode ?? "",
+      locationCode: item.locationCode ?? "",
       lotNo: item.lotNo ?? "",
       productionDate: item.productionDate ?? "",
       amount: item.amount ?? "",
       remark: item.remark ?? "",
     });
     setFormErrors(null);
+    setMaterialSearch("");
+    setLocationSearch("");
     setShowFormModal(true);
   };
 
-  const handleFormSave = () => {
+  const handleFormSave = async () => {
     if (!detail) return;
-    if (!formData.materialCode || !formData.lotNo || !formData.amount) {
-      setFormErrors("กรุณากรอก รหัสวัตถุดิบ, Lot No. และ จำนวน ให้ครบถ้วน");
+
+    const matCode = String(formData.materialCode).trim();
+    const lotNo = String(formData.lotNo).trim();
+    const amtStr = String(formData.amount).trim();
+
+    const missing: string[] = [];
+    if (!matCode) missing.push("รหัสวัตถุดิบ");
+    if (!lotNo) missing.push("Lot No.");
+    if (!amtStr) missing.push("จำนวน");
+
+    if (missing.length > 0) {
+      setFormErrors(`กรุณากรอก ${missing.join(", ")} ให้ครบถ้วน`);
       return;
     }
 
-    const amount = Number(formData.amount);
+    const amount = Number(amtStr);
     if (isNaN(amount) || amount <= 0) {
       setFormErrors("จำนวนต้องมากกว่า 0");
       return;
     }
 
-    if (editingIndex !== null) {
-      // แก้ไข item ใน local state
-      setLocalItems((prev) =>
-        prev.map((item, i) =>
-          i === editingIndex
-            ? {
-                ...item,
-                materialCode: formData.materialCode,
-                lotNo: formData.lotNo,
-                productionDate: formData.productionDate || null,
-                amount,
-                remark: formData.remark || null,
-              }
-            : item,
-        ),
-      );
-    } else {
-      // เพิ่ม item ใหม่ใน local state
-      const newSeq =
-        localItems.length > 0
-          ? Math.max(...localItems.map((i) => i.seq)) + 1
-          : 1;
-
-      const newItem: MaterialRequisitionItemDto = {
-        id: `temp-${Date.now()}`,
-        seq: newSeq,
-        materialCode: formData.materialCode,
-        lotNo: formData.lotNo,
-        productionDate: formData.productionDate || null,
+    try {
+      setIsSubmitting(true);
+      const itemData = {
+        materialCode: formData.materialCode || undefined,
+        locationCode: formData.locationCode || undefined,
+        lotNo: formData.lotNo || undefined,
+        productionDate: formData.productionDate || undefined,
         amount,
-        remark: formData.remark || null,
+        remark: formData.remark || undefined,
       };
-      setLocalItems((prev) => [...prev, newItem]);
-    }
 
-    setShowFormModal(false);
-    setEditingIndex(null);
-    setFormData(emptyForm);
-    setFormErrors(null);
+      if (editingIndex !== null) {
+        // แก้ไข item → เรียก API ทันที
+        const itemId = localItems[editingIndex].id;
+        await materialService.updateItem(id, itemId, itemData);
+        toast.success("อัปเดตรายการเบิกวัตถุดิบสำเร็จ");
+      } else {
+        // เพิ่ม item ใหม่ → เรียก API ทันที (backend จะเปลี่ยนสถานะเป็น MAT_ISSUED)
+        await materialService.addItem(id, itemData);
+        toast.success("เพิ่มรายการเบิกวัตถุดิบสำเร็จ");
+      }
+
+      setShowFormModal(false);
+      setEditingIndex(null);
+      setFormData(emptyForm);
+      setFormErrors(null);
+
+      // reload ข้อมูลจาก API
+      await loadDetail();
+    } catch {
+      toast.error("เกิดข้อผิดพลาดในการบันทึกข้อมูล");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleDeleteClick = (index: number) => {
@@ -180,52 +305,24 @@ export default function MaterialDetailContent({
     setShowDeleteConfirm(true);
   };
 
-  const handleDeleteConfirm = () => {
+  const handleDeleteConfirm = async () => {
     if (deletingIndex !== null) {
-      setLocalItems((prev) => {
-        const updated = prev.filter((_, i) => i !== deletingIndex);
-        return updated.map((item, i) => ({ ...item, seq: i + 1 }));
-      });
+      try {
+        setIsSubmitting(true);
+        const itemId = localItems[deletingIndex].id;
+        await materialService.deleteItem(id, itemId);
+        toast.success("ลบรายการเบิกวัตถุดิบสำเร็จ");
+
+        // reload ข้อมูลจาก API
+        await loadDetail();
+      } catch {
+        toast.error("เกิดข้อผิดพลาดในการลบข้อมูล");
+      } finally {
+        setIsSubmitting(false);
+      }
     }
     setShowDeleteConfirm(false);
     setDeletingIndex(null);
-  };
-
-  const handleSaveAll = async () => {
-    if (!detail) return;
-    if (localItems.length === 0) {
-      toast.warning("กรุณาเพิ่มรายการเบิกอย่างน้อย 1 รายการ");
-      return;
-    }
-
-    try {
-      setIsSaving(true);
-      const request: MaterialRequisitionSaveRequest = {
-        jobOrderId: detail.jobOrderId,
-        jobNo: detail.jobNo,
-        productCode: detail.productCode,
-        items: localItems.map((item) => ({
-          id: item.id.startsWith("temp-") ? undefined : item.id,
-          materialCode: item.materialCode ?? undefined,
-          lotNo: item.lotNo ?? undefined,
-          productionDate: item.productionDate ?? undefined,
-          amount: item.amount ?? undefined,
-          remark: item.remark ?? undefined,
-        })),
-      };
-
-      if (isCreate) {
-        await materialService.create(request);
-      } else {
-        await materialService.update(detail.jobOrderId, request);
-      }
-
-      router.push("/production/materials");
-    } catch {
-      toast.error("เกิดข้อผิดพลาดในการบันทึกข้อมูล");
-    } finally {
-      setIsSaving(false);
-    }
   };
 
   const handleInputChange = (
@@ -271,29 +368,19 @@ export default function MaterialDetailContent({
             </span>
             <div>
             <h1 className="text-xl font-bold tracking-tight text-slate-800 dark:text-white">
-              {isCreate ? "สร้างใบเบิกวัตถุดิบ" : "แก้ไขใบเบิกวัตถุดิบ"}{" "}
+              ใบเบิกวัตถุดิบ{" "}
               <span className="text-brand-600 dark:text-brand-400">
                 {detail?.jobNo ?? ""}
               </span>
             </h1>
             </div>
           </div>
-          <div className="flex items-center space-x-3">
-             <button
-              onClick={handleBack}
-              className={`${btn.base} ${btn.md} ${btn.secondary} uppercase`}
-            >
-              <ChevronLeft size={16} /> <span>Back to list</span>
-            </button>
-            <button
-              onClick={handleSaveAll}
-              disabled={isSaving}
-              className={`${btn.base} ${btn.md} ${btn.primary} px-6 uppercase`}
-            >
-              <Save size={16} />
-              <span>{isSaving ? "Saving..." : "Save & Exit"}</span>
-            </button>
-          </div>
+          <button
+            onClick={handleBack}
+            className={`${btn.base} ${btn.md} ${btn.secondary} uppercase`}
+          >
+            <ChevronLeft size={16} /> <span>Back to list</span>
+          </button>
         </div>
 
         {/* --- 2. INFORMATION CARDS --- */}
@@ -322,12 +409,6 @@ export default function MaterialDetailContent({
               }
               isStrong
             />
-          </InfoCard>
-
-          <InfoCard
-            title="Product Information"
-            icon={<Layers size={18} className="text-indigo-600" />}
-          >
             <DetailRow
               label="รหัสสินค้า"
               value={detail?.productCode ?? "-"}
@@ -341,12 +422,59 @@ export default function MaterialDetailContent({
           </InfoCard>
 
           <InfoCard
+            title="Mol Information"
+            icon={<Layers size={18} className="text-indigo-600" />}
+          >
+            <DetailRow
+              label="รหัสโมล"
+              value={detail?.molCode ?? "-"}
+              isStrong
+            />
+            <DetailRow
+              label="โมลยาว"
+              value={
+                detail?.molLenght != null
+                  ? detail.molLenght.toLocaleString()
+                  : "-"
+              }
+              isStrong
+            />
+            <DetailRow
+              label="จน. ชิ้น/โมล"
+              value={
+                detail?.molPiece != null
+                  ? detail.molPiece.toLocaleString()
+                  : "-"
+              }
+              isStrong
+            />
+          </InfoCard>
+
+          <InfoCard
             title="Material Information"
             icon={<Package size={18} className="text-emerald-600" />}
           >
             <DetailRow
               label="รหัสวัตถุดิบ"
               value={detail?.materialCode ?? "-"}
+              isStrong
+            />
+            <DetailRow
+              label="ม้วนยาว"
+              value={
+                detail?.matRollLenght != null
+                  ? detail.matRollLenght.toLocaleString()
+                  : "-"
+              }
+              isStrong
+            />
+            <DetailRow
+              label="จำนวนม้วน"
+              value={
+                detail?.matRollQty != null
+                  ? detail.matRollQty.toLocaleString()
+                  : "-"
+              }
               isStrong
             />
           </InfoCard>
@@ -442,7 +570,7 @@ export default function MaterialDetailContent({
           isOpen={showFormModal}
           onClose={() => setShowFormModal(false)}
           showCloseButton={false}
-          className="max-w-2xl"
+          className="max-w-[56rem]"
         >
           {/* Modal Header */}
           <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
@@ -473,52 +601,207 @@ export default function MaterialDetailContent({
               </div>
             )}
 
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              {/* Material Code */}
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+              {/* Material Code — Combobox Search */}
               <div className={form.field}>
                 <label className={form.label}>รหัสวัตถุดิบ *</label>
-                <div className="relative">
-                  <select
-                    name="materialCode"
-                    className={form.select}
-                    value={formData.materialCode}
-                    onChange={handleInputChange}
-                  >
-                    <option value="" disabled>
-                      เลือกรายการรหัสวัตถุดิบ
-                    </option>
-                    <option value="5B660055FB">5B660055FB</option>
-                    <option value="5T660055FT">5T660055FT</option>
-                    <option value="5A660055FA">5A660055FA</option>
-                    <option value="5C660055FC">5C660055FC</option>
-                    <option value="5D660055FD">5D660055FD</option>
-                  </select>
-                  {/* <div className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-gray-400">
-                    <ChevronDown size={18} />
-                  </div> */}
-                </div>
+                <Popover open={materialPopoverOpen} onOpenChange={setMaterialPopoverOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={materialPopoverOpen}
+                      className="w-full justify-between font-normal text-slate-800 dark:text-gray-200"
+                    >
+                      {formData.materialCode
+                        ? formData.materialCode
+                        : "เลือกรหัสวัตถุดิบ..."}
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverPortal>
+                    <PopoverContent className="w-80 p-0">
+                      <Command>
+                        <CommandInput
+                          placeholder="ค้นหารหัสหรือชื่อวัตถุดิบ..."
+                          value={materialSearch}
+                          onValueChange={setMaterialSearch}
+                        />
+                        <CommandList>
+                          {isLoadingProducts && (
+                            <div className="p-2 text-center text-xs text-slate-400">
+                              Loading...
+                            </div>
+                          )}
+                          <CommandEmpty>ไม่พบข้อมูล</CommandEmpty>
+                          <CommandGroup>
+                            {productOptions.map((p) => (
+                              <CommandItem
+                                key={p.productCode}
+                                value={`${p.productCode} ${p.productName}`}
+                                onSelect={() => {
+                                  setFormData((prev) => ({
+                                    ...prev,
+                                    materialCode: p.productCode,
+                                    locationCode: "",
+                                    lotNo: "",
+                                  }));
+                                  setLocationSearch("");
+                                  if (formErrors) setFormErrors(null);
+                                  setMaterialPopoverOpen(false);
+                                }}
+                              >
+                                <span className="font-semibold">{p.productCode}</span>
+                                <span className="ml-2 text-xs text-slate-400">
+                                  {p.productName}
+                                </span>
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </PopoverPortal>
+                </Popover>
               </div>
 
-              {/* Lot No */}
+              {/* Location — Combobox Search */}
+              <div className={form.field}>
+                <label className={form.label}>Location *</label>
+                <Popover open={locationPopoverOpen} onOpenChange={setLocationPopoverOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={locationPopoverOpen}
+                      className="w-full justify-between font-normal text-slate-800 dark:text-gray-200"
+                    >
+                      {formData.locationCode
+                        ? formData.locationCode
+                        : "เลือก Location..."}
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverPortal>
+                    <PopoverContent className="w-80 p-0">
+                      <Command>
+                        <CommandInput
+                          placeholder="ค้นหารหัสหรือชื่อ Location..."
+                          value={locationSearch}
+                          onValueChange={setLocationSearch}
+                        />
+                        <CommandList>
+                          {isLoadingLocations && (
+                            <div className="p-2 text-center text-xs text-slate-400">
+                              Loading...
+                            </div>
+                          )}
+                          <CommandEmpty>ไม่พบข้อมูล</CommandEmpty>
+                          <CommandGroup>
+                            {locationOptions.map((loc) => (
+                              <CommandItem
+                                key={loc.locationCode}
+                                value={`${loc.locationCode} ${loc.locationName ?? ""}`}
+                                onSelect={() => {
+                                  setFormData((prev) => ({
+                                    ...prev,
+                                    locationCode: loc.locationCode,
+                                    lotNo: "",
+                                  }));
+                                  if (formErrors) setFormErrors(null);
+                                  setLocationPopoverOpen(false);
+                                }}
+                              >
+                                <span className="font-semibold">{loc.locationCode}</span>
+                                <span className="ml-2 text-xs text-slate-400">
+                                  {loc.locationName}
+                                </span>
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </PopoverPortal>
+                </Popover>
+              </div>
+
+              {/* Lot No — Combobox (depends on materialCode + locationCode) */}
               <div className={form.field}>
                 <label className={form.label}>Lot No. *</label>
-                <input
-                  type="text"
-                  name="lotNo"
-                  placeholder="ระบุหมายเลข Lot"
-                  className={form.input}
-                  value={formData.lotNo}
-                  onChange={handleInputChange}
-                />
+                {formData.materialCode && formData.locationCode ? (
+                  <Popover open={lotPopoverOpen} onOpenChange={setLotPopoverOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={lotPopoverOpen}
+                        className="w-full justify-between font-normal text-slate-800 dark:text-gray-200"
+                      >
+                        {formData.lotNo
+                          ? formData.lotNo
+                          : "เลือก Lot No..."}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverPortal>
+                      <PopoverContent className="w-80 p-0">
+                        <Command>
+                          <CommandInput placeholder="ค้นหา Lot No..." />
+                          <CommandList>
+                            {isLoadingLots && (
+                              <div className="p-2 text-center text-xs text-slate-400">
+                                Loading...
+                              </div>
+                            )}
+                            <CommandEmpty>ไม่พบข้อมูล</CommandEmpty>
+                            <CommandGroup>
+                              {lotOptions.map((lot) => (
+                                <CommandItem
+                                  key={`${lot.lotNo}-${lot.seqNo ?? ""}`}
+                                  value={`${lot.lotNo} ${lot.seqNo ?? ""}`}
+                                  onSelect={() => {
+                                    setFormData((prev) => ({
+                                      ...prev,
+                                      lotNo: lot.lotNo,
+                                    }));
+                                    if (formErrors) setFormErrors(null);
+                                    setLotPopoverOpen(false);
+                                  }}
+                                >
+                                  <span className="font-semibold">{lot.lotNo}</span>
+                                  <span className="ml-2 text-xs text-slate-400">
+                                    คงเหลือ {lot.currentStockQty?.toLocaleString() ?? 0}
+                                  </span>
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </PopoverPortal>
+                  </Popover>
+                ) : (
+                  <Button
+                    variant="outline"
+                    disabled
+                    className="w-full justify-between font-normal text-slate-400"
+                  >
+                    กรุณาเลือกรหัสวัตถุดิบและ Location ก่อน
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                )}
               </div>
+            </div>
 
-              {/* Production Date */}
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+              {/* Production Date — molding list style */}
               <div className={form.field}>
                 <label className={form.label}>วันที่ผลิตวัตถุดิบ</label>
                 <input
                   type="date"
                   name="productionDate"
-                  className={form.input}
+                  className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                   value={formData.productionDate}
                   onChange={handleInputChange}
                 />
@@ -531,7 +814,7 @@ export default function MaterialDetailContent({
                   type="number"
                   name="amount"
                   placeholder="0"
-                  className={`${form.input} text-xl font-black text-brand-600 dark:text-brand-400`}
+                  className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                   value={formData.amount}
                   onChange={handleInputChange}
                 />
@@ -540,11 +823,11 @@ export default function MaterialDetailContent({
 
             {/* Remark */}
             <div className={form.field}>
-              <label className={form.label}>หมายเหตุ / REMARK</label>
+              <label className={form.label}>หมายเหตุ</label>
               <textarea
                 name="remark"
                 rows={3}
-                className={`${form.input} h-auto`}
+                className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 placeholder="ระบุข้อมูลเพิ่มเติม (ถ้ามี)"
                 value={formData.remark}
                 onChange={handleInputChange}
@@ -562,11 +845,16 @@ export default function MaterialDetailContent({
             </button>
             <button
               onClick={handleFormSave}
+              disabled={isSubmitting}
               className={`${btn.base} ${btn.md} ${btn.primary} px-8 uppercase`}
             >
               <Save size={16} />
               <span>
-                {editingIndex !== null ? "บันทึกการแก้ไข" : "เพิ่มรายการ"}
+                {isSubmitting
+                  ? "กำลังบันทึก..."
+                  : editingIndex !== null
+                    ? "บันทึกการแก้ไข"
+                    : "เพิ่มรายการ"}
               </span>
             </button>
           </div>

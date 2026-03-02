@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TPCS.Api.Business.Interfaces;
+using TPCS.Api.DataAccess.Context;
 using TPCS.Api.DataAccess.Entities;
 using TPCS.Api.DataAccess.Repositories.Interfaces;
 using TPCS.Api.DTOs.PackSize;
@@ -9,15 +10,17 @@ namespace TPCS.Api.Business.Services
     public class PackSizeService : IPackSizeService
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly ThepvimolDbContext _thepvimolDb;
 
-        public PackSizeService(IUnitOfWork unitOfWork)
+        public PackSizeService(IUnitOfWork unitOfWork, ThepvimolDbContext thepvimolDb)
         {
             _unitOfWork = unitOfWork;
+            _thepvimolDb = thepvimolDb;
         }
 
         public async Task<List<ProductOptionDto>> GetProductsAsync()
         {
-            return await _unitOfWork.Repository<VwProduct>().Query()
+            return await _thepvimolDb.VwProducts
                 .OrderBy(p => p.ProductCode)
                 .Select(p => new ProductOptionDto
                 {
@@ -52,7 +55,7 @@ namespace TPCS.Api.Business.Services
                 .ToListAsync();
 
             var productCodes = items.Select(p => p.ProductCode).Distinct().ToList();
-            var productLookup = await _unitOfWork.Repository<VwProduct>().Query()
+            var productLookup = await _thepvimolDb.VwProducts
                 .Where(p => productCodes.Contains(p.ProductCode))
                 .ToDictionaryAsync(p => p.ProductCode, p => new { p.ProductName, p.ProductShortName });
 
@@ -79,7 +82,7 @@ namespace TPCS.Api.Business.Services
             var packSizeCode = request.PackSizeCode?.Trim();
 
             // Validate product exists
-            var productExists = await _unitOfWork.Repository<VwProduct>().Query()
+            var productExists = await _thepvimolDb.VwProducts
                 .AnyAsync(p => p.ProductCode == productCode);
             if (!productExists)
                 throw new InvalidOperationException("ไม่พบรหัสสินค้านี้ในระบบ");
@@ -108,7 +111,7 @@ namespace TPCS.Api.Business.Services
             await repo.AddAsync(entity);
             await _unitOfWork.SaveChangesAsync();
 
-            var product = await _unitOfWork.Repository<VwProduct>().GetByIdAsync(productCode);
+            var product = await _thepvimolDb.VwProducts.FirstOrDefaultAsync(p => p.ProductCode == productCode);
             return new PackSizeListDto
             {
                 Id = entity.Id,
@@ -139,7 +142,7 @@ namespace TPCS.Api.Business.Services
             repo.Update(entity);
             await _unitOfWork.SaveChangesAsync();
 
-            var product = await _unitOfWork.Repository<VwProduct>().GetByIdAsync(entity.ProductCode);
+            var product = await _thepvimolDb.VwProducts.FirstOrDefaultAsync(p => p.ProductCode == entity.ProductCode);
             return new PackSizeListDto
             {
                 Id = entity.Id,

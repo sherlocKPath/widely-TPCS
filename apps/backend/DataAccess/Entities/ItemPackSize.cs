@@ -15,5 +15,17 @@ public partial class ItemPackSize
 
     public int? Amount { get; set; }
 
+    public sbyte IsActive { get; set; }
+
+    public string? Description { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+
+    public string? CreatedBy { get; set; }
+
+    public DateTime UpdatedAt { get; set; }
+
+    public string? UpdatedBy { get; set; }
+
     public virtual ICollection<DemoldItem> DemoldItems { get; set; } = new List<DemoldItem>();
 }

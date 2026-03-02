@@ -61,6 +61,7 @@ export interface MaterialRequisitionItemDto {
   id: string;
   seq: number;
   materialCode: string | null;
+  locationCode: string | null;
   lotNo: string | null;
   productionDate: string | null;
   amount: number | null;
@@ -77,6 +78,11 @@ export interface MaterialRequisitionDetailDto {
   statusName: string;
   orderQty: number;
   orderDate: string;
+  molCode: string | null;
+  molLenght: number | null;
+  molPiece: number | null;
+  matRollLenght: number | null;
+  matRollQty: number | null;
   mode: "create" | "edit";
   items: MaterialRequisitionItemDto[];
 }
@@ -92,6 +98,7 @@ export interface MaterialRequisitionItemRequest {
   id?: string;
   materialCode?: string;
   materialName?: string;
+  locationCode?: string;
   lotNo?: string;
   productionDate?: string;
   amount?: number;
@@ -114,4 +121,9 @@ export interface MaterialRequisitionGroupDto {
   itemCount: number;
   totalAmount: number;
   items: MaterialRequisitionItemDto[];
+}
+
+export interface MaterialLookupDto {
+  matCode: string;
+  matName: string;
 }

@@ -6,9 +6,9 @@ namespace TPCS.Api.Business.Interfaces;
 public interface IDemoldService
 {
     Task<PaginatedResult<DemoldListDto>> GetListAsync(DemoldFilterRequest filter);
-    Task<CreateDemoldResponse> CreateAsync(CreateDemoldRequest request);
+    Task<CreateDemoldResponse> CreateAsync(CreateDemoldRequest request, string? username);
     Task<DemoldDetailDto?> GetDetailAsync(Guid id);
-    Task SaveAsync(Guid id, SaveDemoldRequest request);
+    Task SaveAsync(Guid id, SaveDemoldRequest request, string? username);
     Task<List<JobOrderLookupDto>> LookupJobOrdersAsync(string? search);
     Task<List<PackSizeLookupDto>> LookupPackSizesAsync(string productCode);
 }

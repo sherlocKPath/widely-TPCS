@@ -13,6 +13,7 @@ import type {
   MaterialFilterParams,
 } from "@/types/production";
 import { ChevronDown, ChevronUp, ClipboardList } from "lucide-react";
+import Pagination from "@/components/ui/pagination/Pagination";
 
 const PAGE_SIZE = 10;
 
@@ -173,8 +174,8 @@ export default function MaterialsContent() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-3">
-          <span className="text-slate-500">
-            <ClipboardList className="h-6 w-6" />
+          <span className="text-brand-500">
+            <ClipboardList className="h-8 w-8" fill="currentColor" stroke="white" strokeWidth={1.5} />
           </span>
           <h2 className="text-xl font-semibold text-gray-800 dark:text-white/90">
             รายการเบิกวัตถุดิบ (Materials)
@@ -620,68 +621,13 @@ export default function MaterialsContent() {
         </div>
 
         {/* Pagination */}
-        {totalCount > 0 && (
-          <div className={dt.footer}>
-            <span className={dt.footerText}>
-              Showing {totalCount} Job Groups
-            </span>
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => handlePageChange(Math.max(currentPage - 1, 1))}
-                disabled={currentPage === 1}
-                className={dt.navBtn}
-              >
-                <svg
-                  className="h-4 w-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M15 19l-7-7 7-7"
-                  />
-                </svg>
-              </button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                (page) => (
-                  <button
-                    key={page}
-                    onClick={() => handlePageChange(page)}
-                    className={
-                      currentPage === page ? dt.pageBtnActive : dt.pageBtn
-                    }
-                  >
-                    {page}
-                  </button>
-                ),
-              )}
-              <button
-                onClick={() =>
-                  handlePageChange(Math.min(currentPage + 1, totalPages))
-                }
-                disabled={currentPage === totalPages}
-                className={dt.navBtn}
-              >
-                <svg
-                  className="h-4 w-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M9 5l7 7-7 7"
-                  />
-                </svg>
-              </button>
-            </div>
-          </div>
-        )}
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalCount={totalCount}
+          pageSize={PAGE_SIZE}
+          onPageChange={handlePageChange}
+        />
       </div>
     </div>
   );

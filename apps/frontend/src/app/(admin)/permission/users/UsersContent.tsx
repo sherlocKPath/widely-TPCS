@@ -8,7 +8,6 @@ import {
   PencilIcon,
   TrashBinIcon,
   ChevronDownIcon,
-  ChevronLeftIcon,
   CloseIcon,
   UserIcon,
   LockIcon,
@@ -16,6 +15,8 @@ import {
   EyeIcon,
   EyeCloseIcon,
 } from "@/icons";
+import Pagination from "@/components/ui/pagination/Pagination";
+import { toast } from "sonner";
 import { userService } from "@/services/userService";
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
@@ -193,6 +194,7 @@ export default function UsersContent() {
         });
         setShowPassword(false);
         fetchUsers();
+        toast.success("สร้างผู้ใช้งานสำเร็จ");
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: ApiResponse<object> } };
@@ -220,6 +222,7 @@ export default function UsersContent() {
         setShowDeleteModal(false);
         setDeleteTarget(null);
         fetchUsers();
+        toast.success("ลบผู้ใช้งานสำเร็จ");
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: ApiResponse<object> } };
@@ -456,47 +459,14 @@ export default function UsersContent() {
           </table>
         </div>
 
-        {/* Footer / Pagination */}
-        {filteredUsers.length > 0 && (
-          <div className={dt.footer}>
-            <div className={dt.footerText}>
-              Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}–
-              {Math.min(currentPage * ITEMS_PER_PAGE, filteredUsers.length)} of{" "}
-              {filteredUsers.length} entries
-            </div>
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage <= 1}
-                className={dt.navBtn}
-              >
-                <ChevronLeftIcon />
-              </button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                (page) => (
-                  <button
-                    key={page}
-                    onClick={() => setCurrentPage(page)}
-                    className={
-                      currentPage === page ? dt.pageBtnActive : dt.pageBtn
-                    }
-                  >
-                    {page}
-                  </button>
-                ),
-              )}
-              <button
-                onClick={() =>
-                  setCurrentPage((p) => Math.min(totalPages, p + 1))
-                }
-                disabled={currentPage >= totalPages}
-                className={`${dt.navBtn} rotate-180`}
-              >
-                <ChevronLeftIcon />
-              </button>
-            </div>
-          </div>
-        )}
+        {/* Pagination */}
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalCount={filteredUsers.length}
+          pageSize={ITEMS_PER_PAGE}
+          onPageChange={setCurrentPage}
+        />
       </div>
 
       {/* Create User Modal */}

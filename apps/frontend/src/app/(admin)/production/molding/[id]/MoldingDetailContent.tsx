@@ -7,7 +7,6 @@ import {
   Edit2,
   Plus,
   Settings,
-  Clock,
   ClipboardList,
   Activity,
   AlertTriangle,
@@ -150,6 +149,16 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
     [detail, pendingChanges]
   );
 
+  // Production hours — คำนวณจาก startTime / endTime ของ shift
+  const productionHours = useMemo(() => {
+    if (!displayDetail?.startTime || !displayDetail?.endTime) return null;
+    const [sh, sm] = displayDetail.startTime.split(":").map(Number);
+    const [eh, em] = displayDetail.endTime.split(":").map(Number);
+    let mins = eh * 60 + em - (sh * 60 + sm);
+    if (mins <= 0) mins += 24 * 60; // กะกลางคืน (ข้ามวัน)
+    return mins / 60;
+  }, [displayDetail?.startTime, displayDetail?.endTime]);
+
   // Size display — uses displayDetail to reflect pending changes immediately
   const sizeDisplay = useMemo(() => {
     if (!displayDetail) return "-";
@@ -177,8 +186,8 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
       const merged = { ...detail, ...pendingChanges };
       await productionService.updateProductionDetails(detail.id, {
         productionDate: merged.productionDate,
-        machineCode: merged.machineCode,
-        shift: merged.shift ?? null,
+        machineId: merged.machineId,
+        shiftId: merged.shiftId ?? null,
         startTime: (merged.startTime ?? "").slice(0, 5),
         endTime: (merged.endTime ?? "").slice(0, 5),
         filmCode: merged.filmCode ?? null,
@@ -254,15 +263,15 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
             onClick={handleBack}
             className={`${btn.base} ${btn.secondary} ${btn.sm} uppercase`}
           >
-            <ChevronLeft size={16} /> <span>Back To List</span>
+            <ChevronLeft size={16} /> <span>กลับหน้าหลัก</span>
           </button>
-          <button
+          {/* <button
             onClick={handleSaveAndExit}
             disabled={isSaving}
             className={`${btn.base} ${btn.primary} ${btn.sm} uppercase disabled:opacity-60`}
           >
             <Save size={16} /> <span>{isSaving ? "กำลังบันทึก..." : "Save & Exit"}</span>
-          </button>
+          </button> */}
         </div>
       </div>
 
@@ -270,102 +279,39 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
         {/* --- 2. SUMMARY CARDS --- */}
         <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           <InfoCard
-            title="Production Details"
+            title="รายละเอียดการผลิต"
             icon={<ClipboardList size={18} className="text-blue-600" />}
             onEdit={() => setActiveModal("production details")}
           >
-            <DetailRow label="วันที่ผลิต" value={displayDetail?.productionDate ?? "-"} />
-            <DetailRow label="รหัสสินค้า" value={displayDetail?.productCode ?? "-"} isStrong />
-            <DetailRow label="ชื่อสินค้า" value={displayDetail?.productName ?? "-"} />
-            <DetailRow label="Job No." value={displayDetail?.jobNo ?? "-"} isStrong />
-            <DetailRow label="จำนวนสั่งผลิต" value={displayDetail?.orderQty ? `${displayDetail.orderQty.toLocaleString()} ชิ้น` : "-"} isStrong />
-            {!isCreateMode && (
-              <>
-                <DetailRow
-                  label="รหัสเครื่องจักร"
-                  value={`${displayDetail?.machineCode ?? "-"} (${displayDetail?.machineName ?? ""})`}
-                  color="text-indigo-600"
-                  isStrong
-                />
-                <DetailRow label="กะผลิต" value={displayDetail?.shift ? `กะ ${displayDetail.shift}` : "-"} />
-                <DetailRow label="เวลา" value={`${displayDetail?.startTime ?? ""} - ${displayDetail?.endTime ?? ""} น.`} />
-              </>
-            )}
+            <DetailRow label="วันที่ผลิต" value={displayDetail?.productionDate ? new Date(displayDetail.productionDate).toLocaleDateString("th-TH", { day: "2-digit", month: "2-digit", year: "numeric" }) : "-"} />
+            <DetailRow label="เครื่องจักร" value={displayDetail?.machineCode || "-"} color="text-indigo-600" isStrong />
+            <DetailRow label="กะผลิต" value={displayDetail?.shift ? `กะ ${displayDetail.shift}` : "-"} />
+            <DetailRow label="เวลา" value={`${(displayDetail?.startTime ?? "").slice(0, 5)} - ${(displayDetail?.endTime ?? "").slice(0, 5)} น.`} />
           </InfoCard>
 
           <InfoCard
-            title="Quality Standards"
+            title="ข้อมูลสินค้า"
             icon={<Settings size={18} className="text-emerald-600" />}
             onEdit={() => setActiveModal("quality standards")}
           >
-            {isCreateMode ? (
-              <div className="flex min-h-[120px] items-center justify-center">
-                <p className="text-xs italic text-slate-400">
-                  ยังไม่มีข้อมูล — รอบันทึกการผลิต
-                </p>
-              </div>
-            ) : (
-              <>
-                <DetailRow label="ขนาด (กxยxส)" value={sizeDisplay} />
-                <DetailRow
-                  label="ความหนา"
-                  value={displayDetail?.thickness != null ? `${displayDetail.thickness} micron` : "-"}
-                  isStrong
-                />
-                <DetailRow label="สีสินค้า" value={displayDetail?.color ?? "-"} />
-                <DetailRow label="รหัสฟิล์ม" value={displayDetail?.filmCode ?? "-"} />
-              </>
-            )}
+            <DetailRow label="รหัสสินค้า" value={displayDetail?.productCode || "-"} isStrong />
+            <DetailRow label="ขนาด (กxยxส)" value={sizeDisplay} />
+            <DetailRow
+              label="ความหนา"
+              value={displayDetail?.thickness != null ? `${displayDetail.thickness} micron` : "-"}
+            />
+            <DetailRow label="สี" value={displayDetail?.color ?? "-"} />
+            <DetailRow label="รหัสฟิลม์" value={displayDetail?.filmCode ?? "-"} />
           </InfoCard>
 
           <InfoCard
-            title="Production Statistics"
-            icon={<Clock size={18} className="text-blue-600" />}
-            onEdit={() => setActiveModal("production statistics")}
+            title="ข้อมูลการผลิต"
+            icon={<Package size={18} className="text-amber-600" />}
           >
-            {isCreateMode ? (
-              <div className="flex min-h-[120px] items-center justify-center">
-                <p className="text-xs italic text-slate-400">
-                  ยังไม่มีข้อมูลการผลิต
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-4 pt-1">
-                <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 p-3">
-                  <span className="text-[11px] font-bold uppercase tracking-tight text-slate-500">
-                    จำนวนม้วนทั้งหมด
-                  </span>
-                  <span className="text-sm font-black text-slate-700">
-                    {detail?.records.length ?? 0}{" "}
-                    <span className="text-[10px] font-normal text-slate-400">ม้วน</span>
-                  </span>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
-                    <p className="mb-1 text-[9px] font-bold uppercase text-slate-400">ผลผลิต A</p>
-                    <p className="text-sm font-black text-emerald-600">{totals.qtyA.toLocaleString()}</p>
-                  </div>
-                  <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
-                    <p className="mb-1 text-[9px] font-bold uppercase text-slate-400">ผลผลิต B</p>
-                    <p className="text-sm font-black text-orange-600">{totals.qtyB.toLocaleString()}</p>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between rounded-2xl bg-blue-600 p-4 shadow-lg shadow-blue-100">
-                  <div>
-                    <p className="text-[10px] font-black uppercase leading-none tracking-widest text-blue-100">
-                      ผลผลิตรวม (A+B+เสีย)
-                    </p>
-                    <p className="mt-1 text-[9px] italic text-blue-200">Total Production Output</p>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-2xl font-black leading-none text-white">
-                      {totals.total.toLocaleString()}
-                    </span>
-                    <p className="mt-1 text-center text-[10px] font-bold uppercase text-blue-100">Pcs</p>
-                  </div>
-                </div>
-              </div>
-            )}
+            <DetailRow label="รหัสวัตถุดิบ" value={displayDetail?.materialCode || "-"} isStrong />
+            <DetailRow label="จน.ชิ้นต่อเฟรม" value={displayDetail?.molPiece != null ? `${displayDetail.molPiece} ชิ้น` : "-"} />
+            <DetailRow label="เวลาในการผลิต" value={productionHours != null ? `${productionHours} ชม.` : "-"} />
+            <DetailRow label="จน.ม้วนที่ได้ใน 1 ชม" value="-" />
           </InfoCard>
         </div>
 
@@ -593,18 +539,20 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
         </div>
 
         {/* --- 4. PRODUCTION HEIGHT LOG --- */}
-        <HeightRecord
+        {/* <HeightRecord
           productionOrderId={detail?.id || ""}
           rollHeights={detail ? detail.rollHeights || [] : []}
           heightStats={heightStats}
           onSaved={loadDetail}
-        />
+        /> */}
 
         {/* --- 5. PRODUCTION ISSUES (TEXT BLOCK) --- */}
         <GeneralIssuesRecord
           productionOrderId={detail?.id || ""}
           remark={detail?.remark || null}
-          onSaved={loadDetail}
+          onSaved={(newRemark) => {
+            if (detail) setDetail({ ...detail, remark: newRemark });
+          }}
         />
       </main>
 
@@ -622,6 +570,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
       {showAddModal && (
         <AddRollModal
           productionOrderId={detail?.id || ""}
+          productCode={detail?.productCode || ""}
           rollNumber={(detail?.records.length ?? 0) + 1}
           onClose={() => setShowAddModal(false)}
           onSaved={loadDetail}
@@ -630,6 +579,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
       {editingRoll && (
         <AddRollModal
           productionOrderId={detail?.id || ""}
+          productCode={detail?.productCode || ""}
           rollNumber={editingRoll.seq ?? 0}
           recordId={editingRoll.id}
           initialData={editingRoll}

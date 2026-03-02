@@ -7,11 +7,13 @@ public class ProductionOrderDetailDto
     public string JobNo { get; set; } = "";
     public string ProductCode { get; set; } = "";
     public string? ProductName { get; set; }
+    public int MachineId { get; set; }
     public string MachineCode { get; set; } = "";
     public string MachineName { get; set; } = "";
     public DateOnly ProductionDate { get; set; }
     public TimeOnly StartTime { get; set; }
     public TimeOnly EndTime { get; set; }
+    public int? ShiftId { get; set; }
     public string? Shift { get; set; }
     public decimal? Width { get; set; }
     public decimal? Length { get; set; }
@@ -21,6 +23,8 @@ public class ProductionOrderDetailDto
     public string? FilmCode { get; set; }
     public string? Remark { get; set; }
     public int OrderQty { get; set; }
+    public string? MaterialCode { get; set; }
+    public double? MolPiece { get; set; }
     public string Mode { get; set; } = "edit";
     public List<ProductionRecordDto> Records { get; set; } = [];
     public List<ProductionRollHeightDto> RollHeights { get; set; } = [];

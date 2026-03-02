@@ -37,14 +37,77 @@ public class MaterialController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] MaterialRequisitionSaveRequest request)
     {
-        await _materialService.CreateAsync(request);
-        return Ok(ApiResponse<string>.Ok("", "สร้างใบเบิกวัตถุดิบสำเร็จ"));
+        try
+        {
+            await _materialService.CreateAsync(request);
+            return Ok(ApiResponse<string>.Ok("", "สร้างใบเบิกวัตถุดิบสำเร็จ"));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ApiResponse<string>.Fail(ex.Message));
+        }
     }
 
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, [FromBody] MaterialRequisitionSaveRequest request)
     {
-        await _materialService.UpdateAsync(id, request);
-        return Ok(ApiResponse<string>.Ok("", "อัปเดตใบเบิกวัตถุดิบสำเร็จ"));
+        try
+        {
+            await _materialService.UpdateAsync(id, request);
+            return Ok(ApiResponse<string>.Ok("", "อัปเดตใบเบิกวัตถุดิบสำเร็จ"));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ApiResponse<string>.Fail(ex.Message));
+        }
+    }
+
+    [HttpPost("{jobOrderId:guid}/items")]
+    public async Task<IActionResult> AddItem(Guid jobOrderId, [FromBody] MaterialRequisitionItemRequest item)
+    {
+        try
+        {
+            var result = await _materialService.AddItemAsync(jobOrderId, item);
+            return Ok(ApiResponse<MaterialRequisitionItemDto>.Ok(result, "เพิ่มรายการเบิกวัตถุดิบสำเร็จ"));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ApiResponse<string>.Fail(ex.Message));
+        }
+    }
+
+    [HttpPut("{jobOrderId:guid}/items/{itemId:guid}")]
+    public async Task<IActionResult> UpdateItem(Guid jobOrderId, Guid itemId, [FromBody] MaterialRequisitionItemRequest item)
+    {
+        try
+        {
+            await _materialService.UpdateItemAsync(jobOrderId, itemId, item);
+            return Ok(ApiResponse<string>.Ok("", "อัปเดตรายการเบิกวัตถุดิบสำเร็จ"));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ApiResponse<string>.Fail(ex.Message));
+        }
+    }
+
+    [HttpDelete("{jobOrderId:guid}/items/{itemId:guid}")]
+    public async Task<IActionResult> DeleteItem(Guid jobOrderId, Guid itemId)
+    {
+        try
+        {
+            await _materialService.DeleteItemAsync(jobOrderId, itemId);
+            return Ok(ApiResponse<string>.Ok("", "ลบรายการเบิกวัตถุดิบสำเร็จ"));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ApiResponse<string>.Fail(ex.Message));
+        }
+    }
+
+    [HttpGet("lookup/materials")]
+    public async Task<IActionResult> LookupMaterials([FromQuery] string? search)
+    {
+        var result = await _materialService.LookupMaterialsAsync(search);
+        return Ok(ApiResponse<List<MaterialLookupDto>>.Ok(result));
     }
 }

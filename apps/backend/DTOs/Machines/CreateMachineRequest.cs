@@ -10,4 +10,12 @@ public class CreateMachineRequest
 
     [MaxLength(100)]
     public string? MachineName { get; set; }
+
+    [MaxLength(100)]
+    public string? MachineType { get; set; }
+
+    [MaxLength(255)]
+    public string? Description { get; set; }
+
+    public bool IsActive { get; set; } = true;
 }

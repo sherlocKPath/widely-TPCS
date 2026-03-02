@@ -4,8 +4,8 @@ public class UpdateProductionDetailsRequest
 {
     // Production Details
     public DateOnly ProductionDate { get; set; }
-    public string MachineCode { get; set; } = "";
-    public string? Shift { get; set; }
+    public int MachineId { get; set; }
+    public int? ShiftId { get; set; }
     public TimeOnly StartTime { get; set; }
     public TimeOnly EndTime { get; set; }
 

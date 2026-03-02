@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TPCS.Api.Business.Interfaces;
+using TPCS.Api.DataAccess.Context;
 using TPCS.Api.DataAccess.Entities;
 using TPCS.Api.DataAccess.Repositories.Interfaces;
 using TPCS.Api.DTOs.Common;
@@ -10,10 +11,12 @@ namespace TPCS.Api.Business.Services;
 public class MaterialService : IMaterialService
 {
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ThepvimolDbContext _thepvimolDb;
 
-    public MaterialService(IUnitOfWork unitOfWork)
+    public MaterialService(IUnitOfWork unitOfWork, ThepvimolDbContext thepvimolDb)
     {
         _unitOfWork = unitOfWork;
+        _thepvimolDb = thepvimolDb;
     }
 
     public async Task<PaginatedResult<MaterialRequisitionGroupDto>> GetListAsync(MaterialFilterRequest filter)
@@ -22,7 +25,7 @@ public class MaterialService : IMaterialService
         var statusLookup = await _unitOfWork.Repository<JobStatus>().Query()
             .ToDictionaryAsync(s => s.StatusCode, s => s.StatusName);
 
-        var productLookup = await _unitOfWork.Repository<VwProduct>().Query()
+        var productLookup = await _thepvimolDb.VwProducts
             .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
 
         // 2. ดึง JobOrder ที่สถานะ PENDING_MAT หรือ MAT_ISSUED (ไม่ cancelled) พร้อม MaterialRequisitions
@@ -93,6 +96,7 @@ public class MaterialService : IMaterialService
                     Id             = r.Id,
                     Seq            = i + 1,
                     MaterialCode   = r.MaterialCode,
+                    LocationCode   = r.LocationCode,
                     LotNo          = r.LotNo,
                     ProductionDate = r.ProductionDate,
                     Amount         = r.Amount,
@@ -121,10 +125,18 @@ public class MaterialService : IMaterialService
         var statusLookup = await _unitOfWork.Repository<JobStatus>().Query()
             .ToDictionaryAsync(s => s.StatusCode, s => s.StatusName);
 
-        var productLookup = await _unitOfWork.Repository<VwProduct>().Query()
+        var productLookup = await _thepvimolDb.VwProducts
             .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
 
-        // 4. ดึง material requisition items
+        // 4. ดึงข้อมูลเพิ่มเติมจาก vw_order (โมล, ม้วนวัตถุดิบ) ผ่าน job_id
+        VwOrder? vwOrder = null;
+        if (jobOrder.JobId.HasValue)
+        {
+            vwOrder = await _thepvimolDb.VwOrders
+                .FirstOrDefaultAsync(v => v.Id == (int)jobOrder.JobId.Value);
+        }
+
+        // 5. ดึง material requisition items
         var reqs = await _unitOfWork.Repository<MaterialRequisition>().Query()
             .Where(r => r.JobOrderId == jobOrder.Id)
             .ToListAsync();
@@ -136,16 +148,22 @@ public class MaterialService : IMaterialService
             ProductCode   = jobOrder.ProductCode,
             MaterialCode  = jobOrder.MaterialCode,
             ShortCode     = productLookup.TryGetValue(jobOrder.ProductCode, out var sc) ? sc : jobOrder.ProductCode,
-            StatusCode  = jobOrder.JobStatus,
-            StatusName  = statusLookup.TryGetValue(jobOrder.JobStatus, out var sn) ? sn : jobOrder.JobStatus,
-            OrderQty    = jobOrder.OrderQty,
-            OrderDate   = jobOrder.OrderDate,
-            Mode        = reqs.Count > 0 ? "edit" : "create",
-            Items       = reqs.Select((r, i) => new MaterialRequisitionItemDto
+            StatusCode    = jobOrder.JobStatus,
+            StatusName    = statusLookup.TryGetValue(jobOrder.JobStatus, out var sn) ? sn : jobOrder.JobStatus,
+            OrderQty      = jobOrder.OrderQty,
+            OrderDate     = jobOrder.OrderDate,
+            MolCode       = vwOrder?.MolCode,
+            MolLenght     = vwOrder?.MolLenght,
+            MolPiece      = vwOrder?.MolPiece,
+            MatRollLenght = vwOrder?.MatRollLenght,
+            MatRollQty    = vwOrder?.MatRollQty,
+            Mode          = reqs.Count > 0 ? "edit" : "create",
+            Items         = reqs.Select((r, i) => new MaterialRequisitionItemDto
             {
                 Id             = r.Id,
                 Seq            = i + 1,
                 MaterialCode   = r.MaterialCode,
+                LocationCode   = r.LocationCode,
                 LotNo          = r.LotNo,
                 ProductionDate = r.ProductionDate,
                 Amount         = r.Amount,
@@ -171,6 +189,7 @@ public class MaterialService : IMaterialService
                 JobNo          = jobOrder.JobNo,
                 MaterialCode   = item.MaterialCode,
                 MaterialName   = item.MaterialName,
+                LocationCode   = item.LocationCode,
                 LotNo          = item.LotNo,
                 ProductionDate = item.ProductionDate,
                 ProductCode    = jobOrder.ProductCode,
@@ -219,6 +238,7 @@ public class MaterialService : IMaterialService
                 {
                     entity.MaterialCode   = item.MaterialCode;
                     entity.MaterialName   = item.MaterialName;
+                    entity.LocationCode   = item.LocationCode;
                     entity.LotNo          = item.LotNo;
                     entity.ProductionDate = item.ProductionDate;
                     entity.Amount         = item.Amount;
@@ -236,6 +256,7 @@ public class MaterialService : IMaterialService
                     JobNo          = jobOrder.JobNo,
                     MaterialCode   = item.MaterialCode,
                     MaterialName   = item.MaterialName,
+                    LocationCode   = item.LocationCode,
                     LotNo          = item.LotNo,
                     ProductionDate = item.ProductionDate,
                     ProductCode    = jobOrder.ProductCode,
@@ -250,5 +271,104 @@ public class MaterialService : IMaterialService
         _unitOfWork.Repository<JobOrder>().Update(jobOrder);
 
         await _unitOfWork.SaveChangesAsync();
+    }
+
+    public async Task<MaterialRequisitionItemDto> AddItemAsync(Guid jobOrderId, MaterialRequisitionItemRequest item)
+    {
+        var jobOrder = await _unitOfWork.Repository<JobOrder>().Query()
+            .FirstOrDefaultAsync(j => j.Id == jobOrderId)
+            ?? throw new InvalidOperationException("ไม่พบ Job Order");
+
+        var entity = new MaterialRequisition
+        {
+            Id             = Guid.NewGuid(),
+            JobOrderId     = jobOrder.Id,
+            JobNo          = jobOrder.JobNo,
+            MaterialCode   = item.MaterialCode,
+            MaterialName   = item.MaterialName,
+            LocationCode   = item.LocationCode,
+            LotNo          = item.LotNo,
+            ProductionDate = item.ProductionDate,
+            ProductCode    = jobOrder.ProductCode,
+            Amount         = item.Amount,
+            Remark         = item.Remark,
+        };
+
+        await _unitOfWork.Repository<MaterialRequisition>().AddAsync(entity);
+
+        // เปลี่ยนสถานะเป็น MAT_ISSUED เมื่อเพิ่มรายการเบิก (เฉพาะตอนที่ยังเป็น PENDING_MAT)
+        if (jobOrder.JobStatus == "PENDING_MAT")
+        {
+            jobOrder.JobStatus = "MAT_ISSUED";
+            _unitOfWork.Repository<JobOrder>().Update(jobOrder);
+        }
+
+        await _unitOfWork.SaveChangesAsync();
+
+        // คำนวณ seq จากจำนวน items ทั้งหมดของ job นี้
+        var totalItems = await _unitOfWork.Repository<MaterialRequisition>().Query()
+            .CountAsync(r => r.JobOrderId == jobOrderId);
+
+        return new MaterialRequisitionItemDto
+        {
+            Id             = entity.Id,
+            Seq            = totalItems,
+            MaterialCode   = entity.MaterialCode,
+            LocationCode   = entity.LocationCode,
+            LotNo          = entity.LotNo,
+            ProductionDate = entity.ProductionDate,
+            Amount         = entity.Amount,
+            Remark         = entity.Remark,
+        };
+    }
+
+    public async Task UpdateItemAsync(Guid jobOrderId, Guid itemId, MaterialRequisitionItemRequest item)
+    {
+        var entity = await _unitOfWork.Repository<MaterialRequisition>().Query()
+            .FirstOrDefaultAsync(r => r.Id == itemId && r.JobOrderId == jobOrderId)
+            ?? throw new InvalidOperationException("ไม่พบรายการเบิกวัตถุดิบ");
+
+        entity.MaterialCode   = item.MaterialCode;
+        entity.MaterialName   = item.MaterialName;
+        entity.LocationCode   = item.LocationCode;
+        entity.LotNo          = item.LotNo;
+        entity.ProductionDate = item.ProductionDate;
+        entity.Amount         = item.Amount;
+        entity.Remark         = item.Remark;
+
+        _unitOfWork.Repository<MaterialRequisition>().Update(entity);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    public async Task DeleteItemAsync(Guid jobOrderId, Guid itemId)
+    {
+        var entity = await _unitOfWork.Repository<MaterialRequisition>().Query()
+            .FirstOrDefaultAsync(r => r.Id == itemId && r.JobOrderId == jobOrderId)
+            ?? throw new InvalidOperationException("ไม่พบรายการเบิกวัตถุดิบ");
+
+        _unitOfWork.Repository<MaterialRequisition>().Delete(entity);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    public async Task<List<MaterialLookupDto>> LookupMaterialsAsync(string? search)
+    {
+        var query = _unitOfWork.Repository<VwMaterial>().Query();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(m => m.MatCode.Contains(term) || m.MatName.Contains(term));
+        }
+
+        var materials = await query
+            .OrderBy(m => m.MatCode)
+            .Take(100)
+            .ToListAsync();
+
+        return materials.Select(m => new MaterialLookupDto
+        {
+            MatCode = m.MatCode,
+            MatName = m.MatName,
+        }).ToList();
     }
 }

@@ -322,10 +322,57 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
           <h2 className="text-lg font-bold text-gray-800 dark:text-white/90">
             สรุปการแกะสินค้าประจำวันที่ : {formatDate(detail?.demoldDate)}
           </h2>
-          <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-            เวลา {startTime || "-"} - {endTime || "-"}
-            {detail?.createdBy && <span className="ml-3">สร้างโดย: {detail.createdBy}</span>}
-          </p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-3">
+            <span className="text-xs font-bold text-gray-500 dark:text-gray-400">เวลา</span>
+            {/* Start time */}
+            <div className="flex items-center gap-1">
+              <select
+                value={startTime.slice(0, 2)}
+                onChange={(e) => setStartTime(`${e.target.value}:${startTime.slice(3, 5) || "00"}`)}
+                className="rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs font-semibold text-gray-800 outline-none focus:border-brand-400 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+              >
+                {Array.from({ length: 24 }, (_, i) => i).map((h) => (
+                  <option key={h} value={String(h).padStart(2, "0")}>{String(h).padStart(2, "0")}</option>
+                ))}
+              </select>
+              <span className="text-xs font-bold text-gray-400">:</span>
+              <select
+                value={startTime.slice(3, 5)}
+                onChange={(e) => setStartTime(`${startTime.slice(0, 2) || "00"}:${e.target.value}`)}
+                className="rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs font-semibold text-gray-800 outline-none focus:border-brand-400 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+              >
+                {[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((m) => (
+                  <option key={m} value={String(m).padStart(2, "0")}>{String(m).padStart(2, "0")}</option>
+                ))}
+              </select>
+            </div>
+            <span className="text-xs font-bold text-gray-400">-</span>
+            {/* End time */}
+            <div className="flex items-center gap-1">
+              <select
+                value={endTime.slice(0, 2)}
+                onChange={(e) => setEndTime(`${e.target.value}:${endTime.slice(3, 5) || "00"}`)}
+                className="rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs font-semibold text-gray-800 outline-none focus:border-brand-400 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+              >
+                {Array.from({ length: 24 }, (_, i) => i).map((h) => (
+                  <option key={h} value={String(h).padStart(2, "0")}>{String(h).padStart(2, "0")}</option>
+                ))}
+              </select>
+              <span className="text-xs font-bold text-gray-400">:</span>
+              <select
+                value={endTime.slice(3, 5)}
+                onChange={(e) => setEndTime(`${endTime.slice(0, 2) || "00"}:${e.target.value}`)}
+                className="rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs font-semibold text-gray-800 outline-none focus:border-brand-400 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+              >
+                {[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((m) => (
+                  <option key={m} value={String(m).padStart(2, "0")}>{String(m).padStart(2, "0")}</option>
+                ))}
+              </select>
+            </div>
+            {detail?.createdBy && (
+              <span className="text-xs text-gray-400">สร้างโดย: {detail.createdBy}</span>
+            )}
+          </div>
         </div>
         <div className="flex gap-2">
           <button

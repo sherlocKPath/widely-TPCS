@@ -13,6 +13,7 @@ public class MaterialRequisitionItemRequest
     public Guid? Id { get; set; }
     public string? MaterialCode { get; set; }
     public string? MaterialName { get; set; }
+    public string? LocationCode { get; set; }
     public string? LotNo { get; set; }
     public DateOnly? ProductionDate { get; set; }
     public int? Amount { get; set; }

@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Layers, Plus, Edit2 } from "lucide-react";
+import Pagination from "@/components/ui/pagination/Pagination";
 import { jobOrderService } from "@/services/jobOrderService";
 import Badge from "@/components/ui/badge/Badge";
 import { dt } from "@/styles/dataTable";
@@ -10,6 +11,7 @@ import type {
   JobOrderItem,
   JobOrderFilterParams,
 } from "@/types/production";
+import CreateMoldingModal from "./components/CreateMoldingModal";
 
 const PAGE_SIZE = 10;
 
@@ -42,6 +44,7 @@ export default function MoldingContent() {
   const [tempSearch, setTempSearch] = useState(EMPTY_SEARCH);
   const [activeSearch, setActiveSearch] = useState(EMPTY_SEARCH);
   const [currentPage, setCurrentPage] = useState(1);
+  const [selectedJobOrder, setSelectedJobOrder] = useState<JobOrderItem | null>(null);
 
   const fetchList = useCallback(async (filters: typeof EMPTY_SEARCH, page: number) => {
     try {
@@ -112,15 +115,15 @@ export default function MoldingContent() {
     router.push(`/production/molding/${order.id}`);
   };
 
-  const indexOfFirst = (currentPage - 1) * PAGE_SIZE;
-  const indexOfLast = Math.min(indexOfFirst + PAGE_SIZE, totalCount);
 
   return (
     <div className="space-y-4 p-4 md:p-6 ">
       {/* Header */}
       <div className="flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-800 dark:text-white/90">
-          <Layers className="h-5 w-5 text-blue-500" />
+          <span className="text-brand-500">
+            <Layers className="h-8 w-8" fill="currentColor" stroke="white" strokeWidth={1.5} />
+          </span>
           รายการบันทึกขึ้นรูปสินค้า (Molding)
         </h2>
       </div>
@@ -254,7 +257,7 @@ export default function MoldingContent() {
                         ) : (
                           <button
                             title="เพิ่มบันทึกขึ้นรูป"
-                            onClick={() => handleEdit(order)}
+                            onClick={() => setSelectedJobOrder(order)}
                             className="flex items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-emerald-600 shadow-sm transition hover:border-emerald-600 hover:bg-emerald-600 hover:text-white active:scale-90 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400"
                           >
                             <Plus size={16} />
@@ -272,32 +275,26 @@ export default function MoldingContent() {
         </div>
 
         {/* Pagination */}
-        {totalCount > 0 && (
-          <div className={dt.footer}>
-            <span className={dt.footerText}>
-              Showing {indexOfFirst + 1}-{indexOfLast} of {totalCount} entries
-            </span>
-            <div className="flex items-center gap-1">
-              <button onClick={() => handlePageChange(Math.max(currentPage - 1, 1))} disabled={currentPage === 1} className={dt.navBtn}>
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-                </svg>
-              </button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                <button key={page} onClick={() => handlePageChange(page)}
-                  className={currentPage === page ? dt.pageBtnActive : dt.pageBtn}>
-                  {page}
-                </button>
-              ))}
-              <button onClick={() => handlePageChange(Math.min(currentPage + 1, totalPages))} disabled={currentPage === totalPages} className={dt.navBtn}>
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                </svg>
-              </button>
-            </div>
-          </div>
-        )}
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalCount={totalCount}
+          pageSize={PAGE_SIZE}
+          onPageChange={handlePageChange}
+        />
       </div>
+
+      {/* Create Molding Modal */}
+      {selectedJobOrder && (
+        <CreateMoldingModal
+          jobOrder={selectedJobOrder}
+          onClose={() => setSelectedJobOrder(null)}
+          onCreated={() => {
+            router.push(`/production/molding/${selectedJobOrder!.id}`);
+            setSelectedJobOrder(null);
+          }}
+        />
+      )}
     </div>
   );
 }

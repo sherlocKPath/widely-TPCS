@@ -7,19 +7,19 @@ public partial class ProductionOrder
 {
     public Guid Id { get; set; }
 
-    public DateOnly ProductionDate { get; set; }
-
     public Guid? JobOrderId { get; set; }
 
-    public string? JobNo { get; set; }
+    public DateOnly ProductionDate { get; set; }
+
+    public DateOnly KeyDate { get; set; }
 
     public TimeOnly StartTime { get; set; }
 
     public TimeOnly EndTime { get; set; }
 
-    public string? Shift { get; set; }
+    public int? ShiftId { get; set; }
 
-    public string MachineCode { get; set; } = null!;
+    public int MachineId { get; set; }
 
     public decimal? Width { get; set; }
 
@@ -37,9 +37,11 @@ public partial class ProductionOrder
 
     public virtual JobOrder? JobOrder { get; set; }
 
-    public virtual Machine MachineCodeNavigation { get; set; } = null!;
+    public virtual Machine Machine { get; set; } = null!;
 
     public virtual ICollection<ProductionRecord> ProductionRecords { get; set; } = new List<ProductionRecord>();
 
     public virtual ICollection<ProductionRollHeight> ProductionRollHeights { get; set; } = new List<ProductionRollHeight>();
+
+    public virtual Shift? Shift { get; set; }
 }
