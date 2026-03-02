@@ -44,7 +44,9 @@
       "WebFetch(domain:raw.githubusercontent.com)",
       "Bash(npx next build:*)",
       "Bash(Select-String:*)",
-      "Bash(head:*)"
+      "Bash(head:*)",
+      "Bash(git status -u)",
+      "Bash(git push origin develop)"
     ]
   }
 }
