@@ -80,10 +80,17 @@ public class MasterService : IMasterService
             .ToListAsync();
     }
 
-    public async Task<List<InventoryLotLookupDto>> GetInventoryLotLookupAsync(string productCode, string locationCode)
+    public async Task<List<InventoryLotLookupDto>> GetInventoryLotLookupAsync(string productCode, string? locationCode = null)
     {
-        return await _thepvimolDb.VwInventoryLots
-            .Where(l => l.ItemCode == productCode && l.LocationCode == locationCode)
+        var query = _thepvimolDb.VwInventoryLots
+            .Where(l => l.ItemCode == productCode);
+
+        if (!string.IsNullOrWhiteSpace(locationCode))
+        {
+            query = query.Where(l => l.LocationCode == locationCode);
+        }
+
+        return await query
             .OrderBy(l => l.LotNo)
             .Select(l => new InventoryLotLookupDto
             {
@@ -121,10 +128,17 @@ public class MasterService : IMasterService
             .ToListAsync();
     }
 
-    public async Task<List<MachineLookupDto>> GetMachineLookupAsync()
+    public async Task<List<MachineLookupDto>> GetMachineLookupAsync(string? type = null)
     {
-        return await _unitOfWork.Repository<Machine>().Query()
-            .Where(m => m.IsActive == 1)
+        var query = _unitOfWork.Repository<Machine>().Query()
+            .Where(m => m.IsActive == 1);
+
+        if (!string.IsNullOrWhiteSpace(type))
+        {
+            query = query.Where(m => m.MachineType == type);
+        }
+
+        return await query
             .OrderBy(m => m.MachineCode)
             .Select(m => new MachineLookupDto
             {

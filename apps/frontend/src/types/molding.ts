@@ -50,6 +50,8 @@ export interface ProductionOrderDetail {
   filmCode: string | null;
   remark: string | null;
   orderQty: number;
+  materialCode: string | null;
+  molPiece: number | null;
   mode: string;
   records: ProductionRecordItem[];
   rollHeights: ProductionRollHeightItem[];

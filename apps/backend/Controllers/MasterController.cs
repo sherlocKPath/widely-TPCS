@@ -40,7 +40,7 @@ public class MasterController : ControllerBase
     }
 
     [HttpGet("inventory-lots/lookup")]
-    public async Task<IActionResult> GetInventoryLotLookup([FromQuery] string productCode, [FromQuery] string locationCode)
+    public async Task<IActionResult> GetInventoryLotLookup([FromQuery] string productCode, [FromQuery] string? locationCode = null)
     {
         var result = await _masterService.GetInventoryLotLookupAsync(productCode, locationCode);
         return Ok(ApiResponse<List<InventoryLotLookupDto>>.Ok(result));
@@ -61,9 +61,9 @@ public class MasterController : ControllerBase
     }
 
     [HttpGet("machines")]
-    public async Task<IActionResult> GetMachines()
+    public async Task<IActionResult> GetMachines([FromQuery] string? type = null)
     {
-        var result = await _masterService.GetMachineLookupAsync();
+        var result = await _masterService.GetMachineLookupAsync(type);
         return Ok(ApiResponse<List<MachineLookupDto>>.Ok(result));
     }
 }

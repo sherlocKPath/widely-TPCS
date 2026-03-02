@@ -20,4 +20,6 @@ public partial class VwProduct
     public double? Thickness { get; set; }
 
     public double? Weight { get; set; }
+
+    public string? Color { get; set; }
 }

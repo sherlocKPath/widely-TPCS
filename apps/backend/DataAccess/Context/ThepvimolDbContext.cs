@@ -116,6 +116,10 @@ public class ThepvimolDbContext : DbContext
 
             entity.Property(e => e.Weight)
                 .HasColumnName("weight");
+
+            entity.Property(e => e.Color)
+                .HasMaxLength(3)
+                .HasColumnName("color");
         });
 
         modelBuilder.Entity<VwInventoryLot>(entity =>

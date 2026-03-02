@@ -287,9 +287,9 @@ export default function MoldingContent() {
         <CreateMoldingModal
           jobOrder={selectedJobOrder}
           onClose={() => setSelectedJobOrder(null)}
-          onCreated={(id) => {
+          onCreated={() => {
+            router.push(`/production/molding/${selectedJobOrder!.id}`);
             setSelectedJobOrder(null);
-            router.push(`/production/molding/${id}`);
           }}
         />
       )}

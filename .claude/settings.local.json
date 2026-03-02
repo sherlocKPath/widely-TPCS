@@ -43,7 +43,8 @@
       "WebFetch(domain:ui.shadcn.com)",
       "WebFetch(domain:raw.githubusercontent.com)",
       "Bash(npx next build:*)",
-      "Bash(Select-String:*)"
+      "Bash(Select-String:*)",
+      "Bash(head:*)"
     ]
   }
 }

@@ -23,6 +23,8 @@ public class ProductionOrderDetailDto
     public string? FilmCode { get; set; }
     public string? Remark { get; set; }
     public int OrderQty { get; set; }
+    public string? MaterialCode { get; set; }
+    public double? MolPiece { get; set; }
     public string Mode { get; set; } = "edit";
     public List<ProductionRecordDto> Records { get; set; } = [];
     public List<ProductionRollHeightDto> RollHeights { get; set; } = [];

@@ -28,11 +28,11 @@ export const masterService = {
       }
     ),
 
-  getInventoryLotLookup: (productCode: string, locationCode: string) =>
+  getInventoryLotLookup: (productCode: string, locationCode?: string) =>
     api.get<ApiResponse<InventoryLotLookupDto[]>>(
       "/master/inventory-lots/lookup",
       {
-        params: { productCode, locationCode },
+        params: { productCode, ...(locationCode ? { locationCode } : {}) },
       }
     ),
   getLocations: () =>
@@ -41,6 +41,8 @@ export const masterService = {
   getShifts: () =>
     api.get<ApiResponse<ShiftLookupItem[]>>("/master/shifts"),
 
-  getMachines: () =>
-    api.get<ApiResponse<MachineLookupItem[]>>("/master/machines"),
+  getMachines: (type?: string) =>
+    api.get<ApiResponse<MachineLookupItem[]>>("/master/machines", {
+      params: type ? { type } : undefined,
+    }),
 };

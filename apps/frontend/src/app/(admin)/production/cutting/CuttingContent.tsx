@@ -2,12 +2,14 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronsUpDown, CalendarIcon } from "lucide-react";
+import { ChevronsUpDown, CalendarIcon, Scissors, Check } from "lucide-react";
 import { format, parse } from "date-fns";
 import { th } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { Calendar } from "@/components/ui/calendar";
 import { cuttingService } from "@/services/cuttingService";
+import { masterService } from "@/services/masterService";
+import type { ShiftLookupItem } from "@/types/master";
 import { dt } from "@/styles/dataTable";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
@@ -40,8 +42,7 @@ const EMPTY_SEARCH = {
 
 const EMPTY_CREATE_FORM = {
   cuttingDate: "",
-  startTime: "",
-  endTime: "",
+  shiftId: null as number | null,
 };
 
 export default function CuttingContent() {
@@ -73,6 +74,10 @@ export default function CuttingContent() {
   const [isCreating, setIsCreating] = useState(false);
   const [createForm, setCreateForm] = useState(EMPTY_CREATE_FORM);
   const [createError, setCreateError] = useState<string | null>(null);
+
+  // Shift dropdown state
+  const [shifts, setShifts] = useState<ShiftLookupItem[]>([]);
+  const [shiftPopoverOpen, setShiftPopoverOpen] = useState(false);
 
   const fetchList = useCallback(async (filters: typeof EMPTY_SEARCH, page: number) => {
     try {
@@ -113,6 +118,18 @@ export default function CuttingContent() {
   useEffect(() => {
     fetchList(EMPTY_SEARCH, 1);
   }, [fetchList]);
+
+  // Load shifts for create modal
+  useEffect(() => {
+    masterService
+      .getShifts()
+      .then((res) => {
+        if (res.data.success && res.data.data) setShifts(res.data.data);
+      })
+      .catch(console.error);
+  }, []);
+
+  const selectedShift = shifts.find((s) => s.id === createForm.shiftId);
 
   // Debounced search for Job No. combobox
   useEffect(() => {
@@ -186,10 +203,8 @@ export default function CuttingContent() {
   // ── Create Modal ──
 
   const isCreateFormValid = () => {
-    const { cuttingDate, startTime, endTime } = createForm;
-    if (!cuttingDate) return false;
-    const timeRegex = /^\d{2}:\d{2}$/;
-    if (!timeRegex.test(startTime) || !timeRegex.test(endTime)) return false;
+    if (!createForm.cuttingDate) return false;
+    if (!createForm.shiftId) return false;
     return true;
   };
 
@@ -198,13 +213,23 @@ export default function CuttingContent() {
     setCreateError(null);
 
     if (!isCreateFormValid()) {
-      setCreateError("กรุณากรอกข้อมูลให้ครบทุกช่อง (วันที่, ชม., นาที)");
+      setCreateError("กรุณาเลือกวันที่และกะผลิต");
+      return;
+    }
+
+    const shift = shifts.find((s) => s.id === createForm.shiftId);
+    if (!shift) {
+      setCreateError("กรุณาเลือกกะผลิต");
       return;
     }
 
     try {
       setIsCreating(true);
-      const res = await cuttingService.create(createForm);
+      const res = await cuttingService.create({
+        cuttingDate: createForm.cuttingDate,
+        startTime: shift.startTime.slice(0, 5),
+        endTime: shift.endTime.slice(0, 5),
+      });
       if (res.data.success && res.data.data) {
         const { id } = res.data.data;
         router.push(`/production/cutting/${id}`);
@@ -221,6 +246,7 @@ export default function CuttingContent() {
   const handleOpenCreateModal = () => {
     setCreateForm(EMPTY_CREATE_FORM);
     setCreateError(null);
+    setShiftPopoverOpen(false);
     setShowCreateModal(true);
   };
 
@@ -231,8 +257,9 @@ export default function CuttingContent() {
     <div className="space-y-4 p-4 md:p-6 ">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-          รายการบันทึกการตัดสินค้า (Cutting)
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-800 dark:text-white/90">
+          <Scissors className="h-5 w-5 text-blue-500" />
+          รายงานสรุปตัดสินค้า
         </h2>
         <button
           onClick={handleOpenCreateModal}
@@ -633,88 +660,89 @@ export default function CuttingContent() {
               className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                เวลาเริ่มต้น *
-              </label>
-              <div className="flex items-center gap-1.5">
-                <select
-                  value={createForm.startTime.split(":")[0] ?? ""}
-                  onChange={(e) => {
-                    const mm = createForm.startTime.split(":")[1] ?? "00";
-                    setCreateForm((prev) => ({ ...prev, startTime: `${e.target.value}:${mm}` }));
-                  }}
-                  required
-                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-xl border border-gray-300 bg-white px-3 py-3 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+          {/* กะผลิต — Combobox */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              กะผลิต *
+            </label>
+            <Popover open={shiftPopoverOpen} onOpenChange={setShiftPopoverOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={shiftPopoverOpen}
+                  className="w-full justify-between rounded-xl border-gray-300 px-4 py-3 text-sm font-semibold text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 >
-                  <option value="">ชม.</option>
-                  {Array.from({ length: 24 }, (_, i) => i).map((h) => (
-                    <option key={h} value={String(h).padStart(2, "0")}>
-                      {String(h).padStart(2, "0")}
-                    </option>
-                  ))}
-                </select>
-                <span className="text-lg font-bold text-gray-400">:</span>
-                <select
-                  value={createForm.startTime.split(":")[1] ?? ""}
-                  onChange={(e) => {
-                    const hh = createForm.startTime.split(":")[0] ?? "00";
-                    setCreateForm((prev) => ({ ...prev, startTime: `${hh}:${e.target.value}` }));
-                  }}
-                  required
-                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-xl border border-gray-300 bg-white px-3 py-3 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-                >
-                  <option value="">นาที</option>
-                  {[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((m) => (
-                    <option key={m} value={String(m).padStart(2, "0")}>
-                      {String(m).padStart(2, "0")}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                เวลาสิ้นสุด *
-              </label>
-              <div className="flex items-center gap-1.5">
-                <select
-                  value={createForm.endTime.split(":")[0] ?? ""}
-                  onChange={(e) => {
-                    const mm = createForm.endTime.split(":")[1] ?? "00";
-                    setCreateForm((prev) => ({ ...prev, endTime: `${e.target.value}:${mm}` }));
-                  }}
-                  required
-                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-xl border border-gray-300 bg-white px-3 py-3 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-                >
-                  <option value="">ชม.</option>
-                  {Array.from({ length: 24 }, (_, i) => i).map((h) => (
-                    <option key={h} value={String(h).padStart(2, "0")}>
-                      {String(h).padStart(2, "0")}
-                    </option>
-                  ))}
-                </select>
-                <span className="text-lg font-bold text-gray-400">:</span>
-                <select
-                  value={createForm.endTime.split(":")[1] ?? ""}
-                  onChange={(e) => {
-                    const hh = createForm.endTime.split(":")[0] ?? "00";
-                    setCreateForm((prev) => ({ ...prev, endTime: `${hh}:${e.target.value}` }));
-                  }}
-                  required
-                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-xl border border-gray-300 bg-white px-3 py-3 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-                >
-                  <option value="">นาที</option>
-                  {[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((m) => (
-                    <option key={m} value={String(m).padStart(2, "0")}>
-                      {String(m).padStart(2, "0")}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
+                  {selectedShift ? (
+                    <span>
+                      {selectedShift.name}{" "}
+                      <span className="text-gray-400">
+                        ({selectedShift.startTime.slice(0, 5)} -{" "}
+                        {selectedShift.endTime.slice(0, 5)})
+                      </span>
+                    </span>
+                  ) : (
+                    "เลือกกะผลิต..."
+                  )}
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverPortal>
+                <PopoverContent className="w-80 p-0" side="bottom">
+                  <Command>
+                    <CommandInput placeholder="ค้นหากะผลิต..." />
+                    <CommandList>
+                      <CommandEmpty>ไม่พบข้อมูลกะผลิต</CommandEmpty>
+                      <CommandGroup>
+                        {shifts.map((s) => (
+                          <CommandItem
+                            key={s.id}
+                            value={`${s.name} ${s.startTime} ${s.endTime}`}
+                            onSelect={() => {
+                              setCreateForm((prev) => ({
+                                ...prev,
+                                shiftId: prev.shiftId === s.id ? null : s.id,
+                              }));
+                              setShiftPopoverOpen(false);
+                            }}
+                          >
+                            <Check
+                              className={cn(
+                                "mr-2 h-4 w-4",
+                                createForm.shiftId === s.id ? "opacity-100" : "opacity-0"
+                              )}
+                            />
+                            <span className="font-bold">{s.name}</span>
+                            <span className="ml-2 text-xs text-gray-400">
+                              {s.startTime.slice(0, 5)} - {s.endTime.slice(0, 5)}
+                            </span>
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </PopoverPortal>
+            </Popover>
           </div>
+
+          {/* แสดงเวลาเริ่ม/สิ้นสุดจาก shift */}
+          {selectedShift && (
+            <div className="flex gap-4">
+              <div className="flex-1 rounded-xl border border-blue-100 bg-blue-50 p-3 dark:border-blue-800 dark:bg-blue-900/20">
+                <p className="text-[9px] font-bold uppercase text-blue-400">เวลาเริ่ม</p>
+                <p className="text-sm font-black text-blue-700 dark:text-blue-400">
+                  {selectedShift.startTime.slice(0, 5)} น.
+                </p>
+              </div>
+              <div className="flex-1 rounded-xl border border-blue-100 bg-blue-50 p-3 dark:border-blue-800 dark:bg-blue-900/20">
+                <p className="text-[9px] font-bold uppercase text-blue-400">เวลาสิ้นสุด</p>
+                <p className="text-sm font-black text-blue-700 dark:text-blue-400">
+                  {selectedShift.endTime.slice(0, 5)} น.
+                </p>
+              </div>
+            </div>
+          )}
           {/* Error message */}
           {createError && (
             <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400">

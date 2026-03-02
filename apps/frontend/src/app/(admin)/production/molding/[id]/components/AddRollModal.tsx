@@ -1,17 +1,38 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Edit2, Plus, Save } from "lucide-react";
+import { Edit2, Plus, Save, ChevronsUpDown, Check } from "lucide-react";
 import { toast } from "sonner";
 import { Modal } from "@/components/ui/modal";
 import ModalInput from "./ModalInput";
 import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm";
 import { productionService } from "@/services/productionService";
+import { masterService } from "@/services/masterService";
 import type { ProductionRecordItem } from "@/types/molding";
+import type { InventoryLotLookupDto } from "@/types/master";
+
+// --- shadcn/ui components ---
+import { Button } from "@/components/ui/button";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  PopoverPortal,
+} from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 
 interface AddRollModalProps {
   productionOrderId: string;
+  productCode: string;
   rollNumber: number;
   onClose: () => void;
   onSaved: () => void;
@@ -69,6 +90,7 @@ const EMPTY_QC_FLAGS: QcFlags = {
 
 export default function AddRollModal({
   productionOrderId,
+  productCode,
   rollNumber,
   onClose,
   onSaved,
@@ -80,16 +102,29 @@ export default function AddRollModal({
   const [lotNo, setLotNo] = useState("");
   const [seq, setSeq] = useState("");
   const [productionDate, setProductionDate] = useState("");
-  const [shift, setShift] = useState("");
   const [weight, setWeight] = useState("");
   const [thicknessBeforeVac, setThicknessBeforeVac] = useState("");
   const [thicknessAfterVac, setThicknessAfterVac] = useState("");
   const [qtyA, setQtyA] = useState("");
   const [qtyB, setQtyB] = useState("");
   const [qtyDefect, setQtyDefect] = useState("");
-  const [defectRemark, setDefectRemark] = useState("");
   const [qcFlags, setQcFlags] = useState<QcFlags>(EMPTY_QC_FLAGS);
   const [isSaving, setIsSaving] = useState(false);
+
+  // Lot No. combobox state
+  const [lots, setLots] = useState<InventoryLotLookupDto[]>([]);
+  const [lotPopoverOpen, setLotPopoverOpen] = useState(false);
+
+  // Load lots from API
+  useEffect(() => {
+    if (!productCode) return;
+    masterService
+      .getInventoryLotLookup(productCode)
+      .then((res) => {
+        if (res.data.success && res.data.data) setLots(res.data.data);
+      })
+      .catch(console.error);
+  }, [productCode]);
 
   // Pre-fill form in edit mode
   useEffect(() => {
@@ -97,14 +132,12 @@ export default function AddRollModal({
       setLotNo(initialData.lotNo ?? "");
       setSeq(initialData.seq?.toString() ?? "");
       setProductionDate(initialData.productionDate ?? "");
-      setShift(initialData.shift ?? "");
       setWeight(initialData.weight?.toString() ?? "");
       setThicknessBeforeVac(initialData.thicknessBeforeVac?.toString() ?? "");
       setThicknessAfterVac(initialData.thicknessAfterVac?.toString() ?? "");
       setQtyA(initialData.qtyA?.toString() ?? "");
       setQtyB(initialData.qtyB?.toString() ?? "");
       setQtyDefect(initialData.qtyDefect?.toString() ?? "");
-      setDefectRemark(initialData.defectRemark ?? "");
       setQcFlags({
         isBoxNoHole: initialData.isBoxNoHole ?? false,
         isBoxNotFoldable: initialData.isBoxNotFoldable ?? false,
@@ -130,14 +163,14 @@ export default function AddRollModal({
         lotNo: lotNo || null,
         seq: seq !== "" ? Number(seq) : null,
         productionDate: productionDate || null,
-        shift: shift || null,
+        shift: null,
         weight: weight !== "" ? Number(weight) : null,
         thicknessBeforeVac: thicknessBeforeVac !== "" ? Number(thicknessBeforeVac) : null,
         thicknessAfterVac: thicknessAfterVac !== "" ? Number(thicknessAfterVac) : null,
         qtyA: qtyA !== "" ? Number(qtyA) : null,
         qtyB: qtyB !== "" ? Number(qtyB) : null,
         qtyDefect: qtyDefect !== "" ? Number(qtyDefect) : null,
-        defectRemark: defectRemark || null,
+        defectRemark: null,
         ...qcFlags,
       };
 
@@ -163,6 +196,7 @@ export default function AddRollModal({
     }
   };
 
+  const selectedLot = lots.find((l) => l.lotNo === lotNo);
   const totalQty = (Number(qtyA) || 0) + (Number(qtyB) || 0);
 
   return (
@@ -188,11 +222,73 @@ export default function AddRollModal({
           <h4 className="border-b pb-2 text-sm font-black uppercase text-blue-700">
             วัตถุดิบและสเปค
           </h4>
-          <ModalInput
-            label="Lot No."
-            value={lotNo}
-            onChange={(e) => setLotNo(e.target.value)}
-          />
+
+          {/* Lot No. — Combobox (Popover + Command) */}
+          <div className={form.field}>
+            <label className={form.label}>Lot No.</label>
+            <Popover open={lotPopoverOpen} onOpenChange={setLotPopoverOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={lotPopoverOpen}
+                  className="w-full justify-between font-normal text-slate-800"
+                >
+                  {selectedLot ? (
+                    <span>
+                      {selectedLot.lotNo}
+                      {selectedLot.currentStockQty != null && (
+                        <span className="ml-1 text-gray-400">
+                          (คงเหลือ {selectedLot.currentStockQty})
+                        </span>
+                      )}
+                    </span>
+                  ) : lotNo ? (
+                    <span>{lotNo}</span>
+                  ) : (
+                    "เลือก Lot No...."
+                  )}
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverPortal>
+                <PopoverContent className="w-80 p-0" side="bottom">
+                  <Command>
+                    <CommandInput placeholder="ค้นหา Lot No...." />
+                    <CommandList>
+                      <CommandEmpty>ไม่พบข้อมูล Lot</CommandEmpty>
+                      <CommandGroup>
+                        {lots.map((lot, idx) => (
+                          <CommandItem
+                            key={`${lot.lotNo}-${idx}`}
+                            value={`${lot.lotNo} ${idx}`}
+                            onSelect={() => {
+                              setLotNo(lotNo === lot.lotNo ? "" : lot.lotNo);
+                              setLotPopoverOpen(false);
+                            }}
+                          >
+                            <Check
+                              className={cn(
+                                "mr-2 h-4 w-4",
+                                lotNo === lot.lotNo ? "opacity-100" : "opacity-0"
+                              )}
+                            />
+                            <span className="font-bold">{lot.lotNo}</span>
+                            {lot.currentStockQty != null && (
+                              <span className="ml-auto text-xs text-emerald-600">
+                                คงเหลือ {lot.currentStockQty}
+                              </span>
+                            )}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </PopoverPortal>
+            </Popover>
+          </div>
+
           <ModalInput
             label="SEQ (ลำดับ)"
             type="number"
@@ -205,19 +301,6 @@ export default function AddRollModal({
             value={productionDate}
             onChange={(e) => setProductionDate(e.target.value)}
           />
-          <div className={form.field}>
-            <label className={form.label}>กะผลิต</label>
-            <select
-              className={form.select}
-              value={shift}
-              onChange={(e) => setShift(e.target.value)}
-            >
-              <option value="">-- เลือกกะ --</option>
-              <option value="A">กะ A</option>
-              <option value="B">กะ B</option>
-              <option value="C">กะ C</option>
-            </select>
-          </div>
           <ModalInput
             label="น้ำหนักม้วน (KG)"
             type="number"
@@ -269,11 +352,6 @@ export default function AddRollModal({
               </label>
             ))}
           </div>
-          <ModalInput
-            label="หมายเหตุปัญหา"
-            value={defectRemark}
-            onChange={(e) => setDefectRemark(e.target.value)}
-          />
         </div>
 
         {/* Column 3: สรุปยอดม้วน */}
@@ -345,7 +423,7 @@ export default function AddRollModal({
           disabled={isSaving}
           className={`${btn.base} ${btn.primary} ${btn.md} px-10 disabled:opacity-60`}
         >
-          <Save size={18} /> <span>{isSaving ? "กำลังบันทึก..." : "ยืนยันบันทึกข้อมูล"}</span>
+          <Save size={18} /> <span>{isSaving ? "กำลังบันทึก..." : "บันทึก"}</span>
         </button>
       </div>
     </Modal>

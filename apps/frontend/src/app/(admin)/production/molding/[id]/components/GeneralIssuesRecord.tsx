@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { Save, X, FilePlus, Edit2 } from "lucide-react";
+import { Save, X, Edit2, AlertTriangle } from "lucide-react";
 import { productionService } from "@/services/productionService";
 import { toast } from "sonner";
 import { Modal } from "@/components/ui/modal";
@@ -17,7 +17,7 @@ interface IssueItem {
 interface GeneralIssuesRecordProps {
   productionOrderId: string;
   remark: string | null;
-  onSaved?: () => void;
+  onSaved?: (newRemark: string | null) => void;
 }
 
 export default function GeneralIssuesRecord({ productionOrderId, remark, onSaved }: GeneralIssuesRecordProps) {
@@ -92,7 +92,7 @@ export default function GeneralIssuesRecord({ productionOrderId, remark, onSaved
       const res = await productionService.saveRemark({ productionOrderId, remark: remarkStr });
       if (res.data.success) {
         toast.success("บันทึกข้อมูลปัญหาเรียบร้อย");
-        if (onSaved) onSaved();
+        if (onSaved) onSaved(remarkStr);
         return true;
       } else {
         toast.error(res.data.message || "เกิดข้อผิดพลาด");
@@ -111,23 +111,16 @@ export default function GeneralIssuesRecord({ productionOrderId, remark, onSaved
       <div className="bg-white rounded-[2.5rem] border border-slate-200 shadow-xl overflow-hidden mb-8">
         <div className="px-10 py-6 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
           <div className="flex items-center space-x-3 text-slate-800 font-black uppercase text-sm tracking-tight">
-            <button
-              onClick={handleOpenAdd}
-              className={`${btn.base} ${btn.primary} ${btn.sm}`}
-              title="เพิ่มปัญหาใหม่"
-            >
-              <FilePlus size={16} />
-            </button>
+            <AlertTriangle size={18} className="text-amber-500" />
             <span>ปัญหาที่พบระหว่างกระบวนการผลิต</span>
           </div>
-          {issues.length > 0 && (
-            <button
-              onClick={handleOpenEdit}
-              className={`${btn.base} ${btn.secondary} ${btn.sm}`}
-            >
-              <Edit2 size={16} /> <span className="ml-1">แก้ไข</span>
-            </button>
-          )}
+          <button
+            onClick={issues.length > 0 ? handleOpenEdit : handleOpenAdd}
+            className={`${btn.base} ${btn.iconPrimary} ${btn.icon} !p-1.5`}
+            title={issues.length > 0 ? "แก้ไขปัญหา" : "เพิ่มปัญหา"}
+          >
+            <Edit2 size={14} />
+          </button>
         </div>
         <div className="p-10 space-y-6">
           {issues.length === 0 ? (

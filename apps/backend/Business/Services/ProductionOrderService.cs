@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TPCS.Api.Business.Interfaces;
+using TPCS.Api.DataAccess.Context;
 using TPCS.Api.DataAccess.Entities;
 using TPCS.Api.DataAccess.Repositories.Interfaces;
 using TPCS.Api.DTOs.Common;
@@ -10,10 +11,12 @@ namespace TPCS.Api.Business.Services;
 public class ProductionOrderService : IProductionOrderService
 {
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ThepvimolDbContext _thepvimolDb;
 
-    public ProductionOrderService(IUnitOfWork unitOfWork)
+    public ProductionOrderService(IUnitOfWork unitOfWork, ThepvimolDbContext thepvimolDb)
     {
         _unitOfWork = unitOfWork;
+        _thepvimolDb = thepvimolDb;
     }
 
     public async Task<PaginatedResult<ProductionOrderListDto>> GetListAsync(ProductionOrderFilterRequest filter)
@@ -32,7 +35,7 @@ public class ProductionOrderService : IProductionOrderService
             query = query.Where(p => p.JobOrder != null && p.JobOrder.ProductCode.Contains(filter.ProductCode));
 
         if (!string.IsNullOrWhiteSpace(filter.MachineCode))
-            query = query.Where(p => p.Machine.MachineCode.Contains(filter.MachineCode));
+            query = query.Where(p => p.Machine != null && p.Machine.MachineCode.Contains(filter.MachineCode));
 
         if (!string.IsNullOrWhiteSpace(filter.Shift))
             query = query.Where(p => p.Shift != null && p.Shift.Name == filter.Shift);
@@ -58,8 +61,8 @@ public class ProductionOrderService : IProductionOrderService
                 JobNo = p.JobOrder != null ? p.JobOrder.JobNo : "",
                 ProductCode = p.JobOrder != null ? p.JobOrder.ProductCode : "",
                 MachineId = p.MachineId,
-                MachineCode = p.Machine.MachineCode,
-                MachineName = p.Machine.MachineName ?? p.Machine.MachineCode,
+                MachineCode = p.Machine != null ? p.Machine.MachineCode : "",
+                MachineName = p.Machine != null ? (p.Machine.MachineName ?? p.Machine.MachineCode) : "",
                 ProductionDate = p.ProductionDate,
                 StartTime = p.StartTime,
                 EndTime = p.EndTime,
@@ -86,7 +89,17 @@ public class ProductionOrderService : IProductionOrderService
 
         if (order == null) return null;
 
-        return MapToDetailDto(order, "edit");
+        var dto = MapToDetailDto(order, "edit");
+
+        // ดึง mol_piece จาก VwOrder
+        if (!string.IsNullOrEmpty(dto.JobNo))
+        {
+            var vwOrder = await _thepvimolDb.VwOrders
+                .FirstOrDefaultAsync(v => v.JobNo == dto.JobNo);
+            dto.MolPiece = vwOrder?.MolPiece;
+        }
+
+        return dto;
     }
 
     public async Task<ProductionOrderDetailDto?> GetByJobOrderIdAsync(Guid jobOrderId)
@@ -103,14 +116,32 @@ public class ProductionOrderService : IProductionOrderService
         // 2. ถ้ามี production_order → mode = "edit"
         if (existingOrder != null)
         {
-            return MapToDetailDto(existingOrder, "edit");
+            var dto = MapToDetailDto(existingOrder, "edit");
+
+            // ดึง mol_piece จาก VwOrder
+            if (!string.IsNullOrEmpty(dto.JobNo))
+            {
+                var vwOrder = await _thepvimolDb.VwOrders
+                    .FirstOrDefaultAsync(v => v.JobNo == dto.JobNo);
+                dto.MolPiece = vwOrder?.MolPiece;
+            }
+
+            return dto;
         }
 
-        // 3. ถ้ายังไม่มี production_order → mode = "create" ดึงข้อมูลจาก job_order
+        // 3. ถ้ายังไม่มี production_order → mode = "create" ดึงข้อมูลจาก job_order + VwProduct
         var jobOrder = await _unitOfWork.Repository<JobOrder>().Query()
             .FirstOrDefaultAsync(j => j.Id == jobOrderId);
 
         if (jobOrder == null) return null;
+
+        // ดึงข้อมูลสินค้าจาก VwProduct
+        var product = await _thepvimolDb.VwProducts
+            .FirstOrDefaultAsync(p => p.ProductCode == jobOrder.ProductCode);
+
+        // ดึง mol_piece จาก VwOrder
+        var vwOrderData = await _thepvimolDb.VwOrders
+            .FirstOrDefaultAsync(v => v.JobNo == jobOrder.JobNo);
 
         return new ProductionOrderDetailDto
         {
@@ -127,14 +158,16 @@ public class ProductionOrderService : IProductionOrderService
             EndTime        = new TimeOnly(19, 0),
             ShiftId        = null,
             Shift          = null,
-            Width          = null,
-            Length         = null,
-            Height         = null,
-            Thickness      = null,
-            Color          = null,
+            Width          = product?.Width != null ? (decimal)product.Width : null,
+            Length         = product?.Length != null ? (decimal)product.Length : null,
+            Height         = product?.Height != null ? (decimal)product.Height : null,
+            Thickness      = product?.Thickness != null ? (decimal)product.Thickness : null,
+            Color          = product?.Color,
             FilmCode       = null,
             Remark         = null,
             OrderQty       = (int)jobOrder.OrderQty,
+            MaterialCode   = jobOrder.MaterialCode,
+            MolPiece       = vwOrderData?.MolPiece,
             Mode           = "create",
             Records        = [],
             RollHeights    = [],
@@ -315,16 +348,42 @@ public class ProductionOrderService : IProductionOrderService
             }
         }
 
+        // ดึงข้อมูลสินค้าจาก VwProduct ผ่าน product_code ของ job_order
+        decimal? width = null, length = null, height = null, thickness = null;
+        string? color = null;
+
+        var jobOrder = await _unitOfWork.Repository<JobOrder>().Query()
+            .FirstOrDefaultAsync(j => j.Id == request.JobOrderId);
+
+        if (jobOrder != null)
+        {
+            var product = await _thepvimolDb.VwProducts
+                .FirstOrDefaultAsync(p => p.ProductCode == jobOrder.ProductCode);
+            if (product != null)
+            {
+                width     = product.Width != null ? (decimal)product.Width : null;
+                length    = product.Length != null ? (decimal)product.Length : null;
+                height    = product.Height != null ? (decimal)product.Height : null;
+                thickness = product.Thickness != null ? (decimal)product.Thickness : null;
+                color     = product.Color;
+            }
+        }
+
         var order = new ProductionOrder
         {
-            Id = Guid.NewGuid(),
-            JobOrderId = request.JobOrderId,
+            Id             = Guid.NewGuid(),
+            JobOrderId     = request.JobOrderId,
             ProductionDate = today,
-            KeyDate = today,
-            StartTime = startTime,
-            EndTime = endTime,
-            ShiftId = request.ShiftId,
-            MachineId = request.MachineId,
+            KeyDate        = today,
+            StartTime      = startTime,
+            EndTime        = endTime,
+            ShiftId        = request.ShiftId,
+            MachineId      = request.MachineId,
+            Width          = width,
+            Length         = length,
+            Height         = height,
+            Thickness      = thickness,
+            Color          = color,
         };
 
         await _unitOfWork.Repository<ProductionOrder>().AddAsync(order);
@@ -344,8 +403,8 @@ public class ProductionOrderService : IProductionOrderService
             ProductCode    = order.JobOrder?.ProductCode ?? "",
             ProductName    = order.JobOrder?.ProductName,
             MachineId      = order.MachineId,
-            MachineCode    = order.Machine.MachineCode,
-            MachineName    = order.Machine.MachineName ?? order.Machine.MachineCode,
+            MachineCode    = order.Machine?.MachineCode ?? "",
+            MachineName    = order.Machine?.MachineName ?? order.Machine?.MachineCode ?? "",
             ProductionDate = order.ProductionDate,
             StartTime      = order.StartTime,
             EndTime        = order.EndTime,
@@ -359,6 +418,7 @@ public class ProductionOrderService : IProductionOrderService
             FilmCode       = order.FilmCode,
             Remark         = order.Remark,
             OrderQty       = (int)(order.JobOrder?.OrderQty ?? 0),
+            MaterialCode   = order.JobOrder?.MaterialCode,
             Mode           = mode,
             Records = order.ProductionRecords
                 .OrderBy(r => r.Seq)
