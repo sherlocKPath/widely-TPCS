@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import Pagination from "@/components/ui/pagination/Pagination";
 import FlatpickrDateInput from "@/components/ui/datepicker/FlatpickrDateInput";
+import { usePermission } from "@/hooks/usePermission";
 
 const PAGE_SIZE = 10;
 
@@ -51,6 +52,7 @@ function formatDate(isoDate: string): string {
 
 export default function JobOrdersContent() {
   const router = useRouter();
+  const { canCreate } = usePermission("/production/job-orders");
   const [jobs, setJobs] = useState<JobOrderItem[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -177,26 +179,28 @@ export default function JobOrdersContent() {
             รายการสั่งผลิต (Job Order)
           </h2>
         </div>
-        <button
-          onClick={handleSync}
-          disabled={isSyncing || isLoading}
-          className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-600 shadow-sm transition hover:bg-gray-50 active:scale-95 disabled:opacity-50 dark:border-gray-700 dark:bg-white/[0.05] dark:text-gray-300 dark:hover:bg-white/[0.08]"
-        >
-          <svg
-            className={`h-4 w-4 ${isSyncing ? "text-brand-500 animate-spin" : ""}`}
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
+        {canCreate && (
+          <button
+            onClick={handleSync}
+            disabled={isSyncing || isLoading}
+            className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-600 shadow-sm transition hover:bg-gray-50 active:scale-95 disabled:opacity-50 dark:border-gray-700 dark:bg-white/[0.05] dark:text-gray-300 dark:hover:bg-white/[0.08]"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-            />
-          </svg>
-          <span>{isSyncing ? "กำลัง Sync..." : "Sync Job"}</span>
-        </button>
+            <svg
+              className={`h-4 w-4 ${isSyncing ? "text-brand-500 animate-spin" : ""}`}
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+              />
+            </svg>
+            <span>{isSyncing ? "กำลัง Sync..." : "Sync Job"}</span>
+          </button>
+        )}
       </div>
 
       {/* Search + Table container */}
@@ -373,7 +377,7 @@ export default function JobOrdersContent() {
                       </td>
                       <td className={dt.td}>
                         <div className="flex items-center justify-center gap-2">
-                          {(job.statusCode === "PENDING_MAT" ||
+                          {canCreate && (job.statusCode === "PENDING_MAT" ||
                             job.statusCode === "MAT_ISSUED") && (
                             <button
                               title={

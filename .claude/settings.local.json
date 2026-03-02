@@ -44,7 +44,12 @@
       "WebFetch(domain:raw.githubusercontent.com)",
       "Bash(npx next build:*)",
       "Bash(Select-String:*)",
-      "Bash(head:*)"
+      "Bash(head:*)",
+      "Bash(cat '/c/Users/Pamlalisa/Desktop/Widey Next Company/TPCS/apps/frontend/src/app/\\(admin\\)/DashboardContent.tsx')",
+      "Bash(cmd /c \"taskkill /PID 21696 /F\")",
+      "Bash(cmd /c \"taskkill /IM TPCS.Api.exe /F 2>&1\")",
+      "Bash(powershell -Command \"Stop-Process -Id 21696 -Force -ErrorAction SilentlyContinue; Stop-Process -Name ''TPCS.Api'' -Force -ErrorAction SilentlyContinue; Write-Host ''Done''\")",
+      "Bash(powershell -Command \"Get-Process -Name ''TPCS.Api'' -ErrorAction SilentlyContinue | Select-Object Id, Name, CPU\")"
     ]
   }
 }

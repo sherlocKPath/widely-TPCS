@@ -26,6 +26,7 @@ import {
   PopoverPortal,
 } from "@/components/ui/popover";
 import type { DemoldListDto, DemoldFilterParams, JobOrderLookupDto } from "@/types/demold";
+import { usePermission } from "@/hooks/usePermission";
 
 const PAGE_SIZE = 10;
 
@@ -44,6 +45,7 @@ const EMPTY_CREATE_FORM = {
 
 export default function DemoldContent() {
   const router = useRouter();
+  const { canCreate } = usePermission("/production/demold");
   const [records, setRecords] = useState<DemoldListDto[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -241,15 +243,17 @@ export default function DemoldContent() {
           </h2>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            onClick={handleOpenCreateModal}
-            className="bg-brand-500 hover:bg-brand-600 flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-md transition active:scale-95"
-          >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
-            <span>เพิ่มบันทึกการแกะ</span>
-          </button>
+          {canCreate && (
+            <button
+              onClick={handleOpenCreateModal}
+              className="bg-brand-500 hover:bg-brand-600 flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-md transition active:scale-95"
+            >
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+              <span>เพิ่มบันทึกการแกะ</span>
+            </button>
+          )}
         </div>
       </div>
 

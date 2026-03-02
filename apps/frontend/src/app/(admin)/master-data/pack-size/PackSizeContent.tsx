@@ -10,6 +10,7 @@ import {
 } from "@/icons";
 import Pagination from "@/components/ui/pagination/Pagination";
 import { Package, RotateCcw, Search, ChevronUp, ChevronsUpDown, ChevronDown } from "lucide-react";
+import { usePermission } from "@/hooks/usePermission";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -47,6 +48,7 @@ const EMPTY_FORM: CreatePackSizeRequest = {
 };
 
 export default function PackSizeContent() {
+  const { canCreate, canEdit, canDelete } = usePermission("/master-data/pack-size");
   const [packSizeList, setPackSizeList] = useState<PackSizeListItem[]>([]);
   const [products, setProducts] = useState<ProductOption[]>([]);
   const [loading, setLoading] = useState(true);
@@ -283,18 +285,20 @@ export default function PackSizeContent() {
             จัดการข้อมูล Pack Size (Item Pack Size)
           </h1>
         </div>
-        <button
-          onClick={() => {
-            setCreateError("");
-            setNewPackSize(EMPTY_FORM);
-            setProductPopoverOpen(false);
-            setShowCreateModal(true);
-          }}
-          className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
-        >
-          <PlusIcon />
-          <span>เพิ่ม Pack Size</span>
-        </button>
+        {canCreate && (
+          <button
+            onClick={() => {
+              setCreateError("");
+              setNewPackSize(EMPTY_FORM);
+              setProductPopoverOpen(false);
+              setShowCreateModal(true);
+            }}
+            className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
+          >
+            <PlusIcon />
+            <span>เพิ่ม Pack Size</span>
+          </button>
+        )}
       </div>
 
       {/* Main Content */}
@@ -471,20 +475,24 @@ export default function PackSizeContent() {
                                       </td>
                                       <td className="px-6 py-3">
                                         <div className="flex justify-center space-x-2">
-                                          <button
-                                            onClick={() => handleEditClick(item)}
-                                            className="rounded-lg border border-blue-200 bg-blue-50 p-1.5 text-blue-500 transition-all hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-700 dark:bg-blue-900/30"
-                                            title="แก้ไข"
-                                          >
-                                            <PencilIcon />
-                                          </button>
-                                          <button
-                                            onClick={() => handleDeleteClick(item)}
-                                            className="rounded-lg border border-red-200 bg-red-50 p-1.5 text-red-500 transition-all hover:bg-red-600 hover:text-white active:scale-90 dark:border-red-700 dark:bg-red-900/30"
-                                            title="ลบ"
-                                          >
-                                            <TrashBinIcon />
-                                          </button>
+                                          {canEdit && (
+                                            <button
+                                              onClick={() => handleEditClick(item)}
+                                              className="rounded-lg border border-blue-200 bg-blue-50 p-1.5 text-blue-500 transition-all hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-700 dark:bg-blue-900/30"
+                                              title="แก้ไข"
+                                            >
+                                              <PencilIcon />
+                                            </button>
+                                          )}
+                                          {canDelete && (
+                                            <button
+                                              onClick={() => handleDeleteClick(item)}
+                                              className="rounded-lg border border-red-200 bg-red-50 p-1.5 text-red-500 transition-all hover:bg-red-600 hover:text-white active:scale-90 dark:border-red-700 dark:bg-red-900/30"
+                                              title="ลบ"
+                                            >
+                                              <TrashBinIcon />
+                                            </button>
+                                          )}
                                         </div>
                                       </td>
                                     </tr>

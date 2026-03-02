@@ -34,6 +34,7 @@ import IssuesRecord from "./components/IssuesRecord";
 import GeneralIssuesRecord from "./components/GeneralIssuesRecord";
 import { btn } from "@/styles/button";
 import { dt } from "@/styles/dataTable";
+import { usePermission } from "@/hooks/usePermission";
 
 interface MoldingDetailContentProps {
   id: string;
@@ -58,6 +59,7 @@ const QC_FLAGS: { key: keyof ProductionRecordItem; label: string }[] = [
 
 export default function MoldingDetailContent({ id }: MoldingDetailContentProps) {
   const router = useRouter();
+  const { canCreate, canEdit } = usePermission("/production/molding");
   const [detail, setDetail] = useState<ProductionOrderDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -281,7 +283,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
           <InfoCard
             title="รายละเอียดการผลิต"
             icon={<ClipboardList size={18} className="text-blue-600" />}
-            onEdit={() => setActiveModal("production details")}
+            onEdit={canEdit ? () => setActiveModal("production details") : undefined}
           >
             <DetailRow label="วันที่ผลิต" value={displayDetail?.productionDate ? new Date(displayDetail.productionDate).toLocaleDateString("th-TH", { day: "2-digit", month: "2-digit", year: "numeric" }) : "-"} />
             <DetailRow label="เครื่องจักร" value={displayDetail?.machineCode || "-"} color="text-indigo-600" isStrong />
@@ -292,7 +294,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
           <InfoCard
             title="ข้อมูลสินค้า"
             icon={<Settings size={18} className="text-emerald-600" />}
-            onEdit={() => setActiveModal("quality standards")}
+            onEdit={canEdit ? () => setActiveModal("quality standards") : undefined}
           >
             <DetailRow label="รหัสสินค้า" value={displayDetail?.productCode || "-"} isStrong />
             <DetailRow label="ขนาด (กxยxส)" value={sizeDisplay} />
@@ -327,13 +329,15 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                 แยกแสดงผลตามล็อตการผลิต (Lot Grouping)
               </p>
             </div>
-            <button
-              onClick={() => setShowAddModal(true)}
-              disabled={isCreateMode}
-              className={`${btn.base} ${btn.primary} ${btn.md} disabled:opacity-40 disabled:cursor-not-allowed`}
-            >
-              <Plus size={18} /> <span>เพิ่มข้อมูลม้วนใหม่</span>
-            </button>
+            {canCreate && (
+              <button
+                onClick={() => setShowAddModal(true)}
+                disabled={isCreateMode}
+                className={`${btn.base} ${btn.primary} ${btn.md} disabled:opacity-40 disabled:cursor-not-allowed`}
+              >
+                <Plus size={18} /> <span>เพิ่มข้อมูลม้วนใหม่</span>
+              </button>
+            )}
           </div>
 
           <div className={dt.wrapper}>
@@ -420,12 +424,14 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                                           <Maximize2 size={16} />
                                         )}
                                       </button>
-                                      <button
-                                        onClick={() => setEditingRoll(rec)}
-                                        className={`${btn.base} ${btn.icon} ${btn.iconPrimary}`}
-                                      >
-                                        <Edit2 size={14} />
-                                      </button>
+                                      {canEdit && (
+                                        <button
+                                          onClick={() => setEditingRoll(rec)}
+                                          className={`${btn.base} ${btn.icon} ${btn.iconPrimary}`}
+                                        >
+                                          <Edit2 size={14} />
+                                        </button>
+                                      )}
                                     </div>
                                   </td>
                                   <td className="px-4 py-4 text-center font-black text-slate-400">

@@ -10,6 +10,7 @@ import {
 } from "@/icons";
 import Pagination from "@/components/ui/pagination/Pagination";
 import { Clock, RotateCcw, Search, ChevronUp, ChevronDown } from "lucide-react";
+import { usePermission } from "@/hooks/usePermission";
 import { shiftService } from "@/services/shiftService";
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
@@ -40,6 +41,7 @@ const EMPTY_FORM: CreateShiftRequest = {
 };
 
 export default function ShiftContent() {
+  const { canCreate, canEdit, canDelete } = usePermission("/master-data/shift");
   const [shiftList, setShiftList] = useState<ShiftListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
@@ -225,17 +227,19 @@ export default function ShiftContent() {
             จัดการข้อมูลกะผลิต (Shift)
           </h1>
         </div>
-        <button
-          onClick={() => {
-            setCreateError("");
-            setNewShift(EMPTY_FORM);
-            setShowCreateModal(true);
-          }}
-          className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
-        >
-          <PlusIcon />
-          <span>เพิ่มกะผลิต</span>
-        </button>
+        {canCreate && (
+          <button
+            onClick={() => {
+              setCreateError("");
+              setNewShift(EMPTY_FORM);
+              setShowCreateModal(true);
+            }}
+            className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
+          >
+            <PlusIcon />
+            <span>เพิ่มกะผลิต</span>
+          </button>
+        )}
       </div>
 
       {/* Main Content */}
@@ -359,20 +363,24 @@ export default function ShiftContent() {
                     </td>
                     <td className={dt.td}>
                       <div className="flex justify-center space-x-2">
-                        <button
-                          onClick={() => handleEditClick(item)}
-                          className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-500 transition-all hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-700 dark:bg-blue-900/30"
-                          title="แก้ไขข้อมูลกะผลิต"
-                        >
-                          <PencilIcon />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteClick(item)}
-                          className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-500 transition-all hover:bg-red-600 hover:text-white active:scale-90 dark:border-red-700 dark:bg-red-900/30"
-                          title="ลบกะผลิต"
-                        >
-                          <TrashBinIcon />
-                        </button>
+                        {canEdit && (
+                          <button
+                            onClick={() => handleEditClick(item)}
+                            className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-500 transition-all hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-700 dark:bg-blue-900/30"
+                            title="แก้ไขข้อมูลกะผลิต"
+                          >
+                            <PencilIcon />
+                          </button>
+                        )}
+                        {canDelete && (
+                          <button
+                            onClick={() => handleDeleteClick(item)}
+                            className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-500 transition-all hover:bg-red-600 hover:text-white active:scale-90 dark:border-red-700 dark:bg-red-900/30"
+                            title="ลบกะผลิต"
+                          >
+                            <TrashBinIcon />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

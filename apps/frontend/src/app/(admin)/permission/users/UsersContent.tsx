@@ -24,6 +24,7 @@ import { form } from "@/styles/inputForm"; // 1. Import form styles
 import type { ApiResponse } from "@/types/auth";
 import type { UserListItem, CreateUserRequest, RoleOption } from "@/types/user";
 import { RotateCcw, Search } from "lucide-react";
+import { usePermission } from "@/hooks/usePermission";
 
 const ITEMS_PER_PAGE = 8;
 
@@ -47,6 +48,7 @@ function getRoleBadgeColor(roleCode: string) {
 
 export default function UsersContent() {
   const router = useRouter();
+  const { canCreate, canEdit, canDelete } = usePermission("/permission/users");
   // ... (State declarations remain same)
   const [users, setUsers] = useState<UserListItem[]>([]);
   const [roles, setRoles] = useState<RoleOption[]>([]);
@@ -246,16 +248,18 @@ export default function UsersContent() {
             จัดการผู้ใช้งาน (Users Management)
           </h1>
         </div>
-        <button
-          onClick={() => {
-            setCreateError("");
-            setShowCreateModal(true);
-          }}
-          className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
-        >
-          <PlusIcon />
-          <span>Create User</span>
-        </button>
+        {canCreate && (
+          <button
+            onClick={() => {
+              setCreateError("");
+              setShowCreateModal(true);
+            }}
+            className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
+          >
+            <PlusIcon />
+            <span>Create User</span>
+          </button>
+        )}
       </div>
 
       {/* Main Content Container */}
@@ -434,22 +438,26 @@ export default function UsersContent() {
                     </td>
                     <td className={dt.td}>
                       <div className="flex justify-center space-x-2">
-                        <button
-                          onClick={() =>
-                            router.push(`/permission/users/${user.id}`)
-                          }
-                          className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-500 transition-all hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-700 dark:bg-blue-900/30"
-                          title="Edit User"
-                        >
-                          <PencilIcon />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteClick(user)}
-                          className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-500 transition-all hover:bg-red-600 hover:text-white active:scale-90 dark:border-red-700 dark:bg-red-900/30"
-                          title="Delete User"
-                        >
-                          <TrashBinIcon />
-                        </button>
+                        {canEdit && (
+                          <button
+                            onClick={() =>
+                              router.push(`/permission/users/${user.id}`)
+                            }
+                            className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-500 transition-all hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-700 dark:bg-blue-900/30"
+                            title="Edit User"
+                          >
+                            <PencilIcon />
+                          </button>
+                        )}
+                        {canDelete && (
+                          <button
+                            onClick={() => handleDeleteClick(user)}
+                            className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-500 transition-all hover:bg-red-600 hover:text-white active:scale-90 dark:border-red-700 dark:bg-red-900/30"
+                            title="Delete User"
+                          >
+                            <TrashBinIcon />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

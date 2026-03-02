@@ -13,6 +13,7 @@ import { userService } from "@/services/userService";
 import type { UserDetail, UpdateUserRequest, RoleOption } from "@/types/user";
 import { btn } from "@/styles/button"; // Import button styles
 import { form } from "@/styles/inputForm"; // Import form styles
+import { usePermission } from "@/hooks/usePermission";
 
 const ROLE_BADGE_COLORS: Record<string, string> = {
   SUPERADMIN:
@@ -33,6 +34,7 @@ function getRoleBadgeColor(roleCode: string) {
 
 export default function UserSettingsContent({ userId }: { userId: string }) {
   const router = useRouter();
+  const { canEdit } = usePermission("/permission/users");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<"profile" | "password">("profile");
@@ -485,13 +487,15 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
                 >
                   Cancel
                 </button>
-                <button
-                  onClick={handleSave}
-                  disabled={saving}
-                  className={`${btn.base} ${btn.md} ${btn.primary}`} // ใช้ btn styles
-                >
-                  {saving ? "Saving..." : "Save & Exit"}
-                </button>
+                {canEdit && (
+                  <button
+                    onClick={handleSave}
+                    disabled={saving}
+                    className={`${btn.base} ${btn.md} ${btn.primary}`}
+                  >
+                    {saving ? "Saving..." : "Save & Exit"}
+                  </button>
+                )}
               </div>
             </div>
           </div>

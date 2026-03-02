@@ -20,6 +20,7 @@ import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm";
 import { warehouseService } from "@/services/warehouseService";
+import { usePermission } from "@/hooks/usePermission";
 import type {
   WarehouseDailySummaryItem,
   WarehouseFilterParams,
@@ -53,6 +54,7 @@ interface WarehouseInboundListProps {
 }
 
 export default function WarehouseContent() {
+  const { canCreate, canEdit, canDelete } = usePermission("/warehouse");
   const router = useRouter();
 
   const [summaryData, setSummaryData] = useState<WarehouseDailySummaryItem[]>(
@@ -226,13 +228,15 @@ export default function WarehouseContent() {
             รายการส่งสินค้าเข้าคลัง
           </h2>
         </div>
-        <button
-          onClick={() => setShowCreateModal(true)}
-          className={`${btn.base} ${btn.md} ${btn.primary}`}
-        >
-          <Plus size={16} />
-          <span>ส่งสินค้าเข้าคลัง</span>
-        </button>
+        {canCreate && (
+          <button
+            onClick={() => setShowCreateModal(true)}
+            className={`${btn.base} ${btn.md} ${btn.primary}`}
+          >
+            <Plus size={16} />
+            <span>ส่งสินค้าเข้าคลัง</span>
+          </button>
+        )}
       </div>
 
       {/* 2. Search + Table Section */}
@@ -369,20 +373,24 @@ export default function WarehouseContent() {
                     <td className={dt.td}>
                       <div className="flex items-center justify-center space-x-2">
                         {/* ปุ่ม Edit - ทำหน้าที่เป็น View Detail */}
-                        <button
-                          onClick={() => handleEditClick(item)}
-                          className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-500 transition-all hover:bg-blue-600 hover:text-white active:scale-90"
-                          title="View Details"
-                        >
-                          <Edit2 size={14} />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteClick(item)}
-                          className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-500 transition-all hover:bg-red-600 hover:text-white active:scale-90"
-                          title="Delete"
-                        >
-                          <Trash2 size={14} />
-                        </button>
+                        {canEdit && (
+                          <button
+                            onClick={() => handleEditClick(item)}
+                            className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-500 transition-all hover:bg-blue-600 hover:text-white active:scale-90"
+                            title="View Details"
+                          >
+                            <Edit2 size={14} />
+                          </button>
+                        )}
+                        {canDelete && (
+                          <button
+                            onClick={() => handleDeleteClick(item)}
+                            className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-500 transition-all hover:bg-red-600 hover:text-white active:scale-90"
+                            title="Delete"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
