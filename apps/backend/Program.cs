@@ -59,15 +59,13 @@ try
     // CORS policy (allow frontend origin)
     builder.Services.AddCors(options =>
     {
-        options.AddPolicy("AllowFrontend", policy =>
-        {
-            policy.WithOrigins(
-                    "http://localhost:3000",
-                    "http://192.168.1.114:3000"
-                )
-                .AllowAnyHeader()
-                .AllowAnyMethod();
-        });
+        policy.WithOrigins(
+                "http://localhost:3000",
+                "http://192.168.1.63:3000",
+                "http://100.116.98.5:3000"
+            )
+            .AllowAnyHeader()
+            .AllowAnyMethod();
     });
 
     // JWT Authentication
