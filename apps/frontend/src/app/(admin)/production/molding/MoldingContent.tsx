@@ -121,7 +121,9 @@ export default function MoldingContent() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-800 dark:text-white/90">
-          <Layers className="h-5 w-5 text-blue-500" />
+          <span className="text-brand-500">
+            <Layers className="h-8 w-8" fill="currentColor" stroke="white" strokeWidth={1.5} />
+          </span>
           รายการบันทึกขึ้นรูปสินค้า (Molding)
         </h2>
       </div>

@@ -278,9 +278,7 @@ export default function PackSizeContent() {
       {/* Header */}
       <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
         <div className="flex items-center space-x-2">
-          <span className="text-brand-500">
-            <Package className="h-8 w-8" fill="currentColor" stroke="white" strokeWidth={1.5} />
-          </span>
+         <Package  className="h-7 w-7 text-brand-500"  fill="currentColor"  stroke="white"/>
           <h1 className="text-xl font-semibold text-slate-700 dark:text-white/90">
             จัดการข้อมูล Pack Size (Item Pack Size)
           </h1>

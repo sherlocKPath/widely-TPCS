@@ -9,7 +9,7 @@ import {
   CloseIcon,
 } from "@/icons";
 import Pagination from "@/components/ui/pagination/Pagination";
-import { Settings, RotateCcw, Search, ChevronUp, ChevronDown } from "lucide-react";
+import { Settings, RotateCcw, Search, ChevronUp, ChevronDown, Cpu } from "lucide-react";
 import { machineService } from "@/services/machineService";
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
@@ -227,9 +227,7 @@ export default function MachinesContent() {
       {/* Header */}
       <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
         <div className="flex items-center space-x-2">
-          <span className="text-brand-500">
-            <Settings className="h-8 w-8" fill="currentColor" stroke="white" strokeWidth={1.5} />
-          </span>
+          <Cpu className="h-8 w-8 text-brand-500 shrink-0" strokeWidth={3} />
           <h1 className="text-xl font-semibold text-slate-700 dark:text-white/90">
             จัดการข้อมูลเครื่องจักร (Master Machines)
           </h1>
@@ -481,24 +479,21 @@ export default function MachinesContent() {
             <label className={form.label}>สถานะ</label>
             <div
               onClick={() => setNewMachine({ ...newMachine, isActive: !newMachine.isActive })}
-              className={`flex h-[42px] w-full cursor-pointer items-center justify-between rounded-xl border px-4 transition-all ${
-                newMachine.isActive
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400"
-                  : "border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
-              }`}
+              className={`flex h-[42px] w-full cursor-pointer items-center justify-between rounded-xl border px-4 transition-all ${newMachine.isActive
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400"
+                : "border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+                }`}
             >
               <span className="text-sm font-bold">
                 {newMachine.isActive ? "Active" : "Inactive"}
               </span>
               <div
-                className={`relative h-6 w-11 rounded-full transition-colors ${
-                  newMachine.isActive ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-600"
-                }`}
+                className={`relative h-6 w-11 rounded-full transition-colors ${newMachine.isActive ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-600"
+                  }`}
               >
                 <span
-                  className={`absolute top-1 left-1 h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${
-                    newMachine.isActive ? "translate-x-5" : "translate-x-0"
-                  }`}
+                  className={`absolute top-1 left-1 h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${newMachine.isActive ? "translate-x-5" : "translate-x-0"
+                    }`}
                 />
               </div>
             </div>
@@ -607,24 +602,21 @@ export default function MachinesContent() {
             <label className={form.label}>สถานะ</label>
             <div
               onClick={() => setEditForm({ ...editForm, isActive: !(editForm.isActive ?? true) })}
-              className={`flex h-[42px] w-full cursor-pointer items-center justify-between rounded-xl border px-4 transition-all ${
-                (editForm.isActive ?? true)
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400"
-                  : "border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
-              }`}
+              className={`flex h-[42px] w-full cursor-pointer items-center justify-between rounded-xl border px-4 transition-all ${(editForm.isActive ?? true)
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400"
+                : "border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+                }`}
             >
               <span className="text-sm font-bold">
                 {(editForm.isActive ?? true) ? "Active" : "Inactive"}
               </span>
               <div
-                className={`relative h-6 w-11 rounded-full transition-colors ${
-                  (editForm.isActive ?? true) ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-600"
-                }`}
+                className={`relative h-6 w-11 rounded-full transition-colors ${(editForm.isActive ?? true) ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-600"
+                  }`}
               >
                 <span
-                  className={`absolute top-1 left-1 h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${
-                    (editForm.isActive ?? true) ? "translate-x-5" : "translate-x-0"
-                  }`}
+                  className={`absolute top-1 left-1 h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${(editForm.isActive ?? true) ? "translate-x-5" : "translate-x-0"
+                    }`}
                 />
               </div>
             </div>

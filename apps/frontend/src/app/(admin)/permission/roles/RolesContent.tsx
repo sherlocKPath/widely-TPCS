@@ -3,19 +3,15 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/modal";
-import {
-  LockIcon,
-  PlusIcon,
-  PencilIcon,
-  TrashBinIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
-  CloseIcon,
-} from "@/icons";
+import { LockIcon, CloseIcon, PencilIcon, TrashBinIcon } from "@/icons";
+import { Search, Plus, X, Trash2, KeyRound, ChevronDown, ChevronUp, RotateCcw, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { roleService } from "@/services/roleService";
+import { btn } from "@/styles/button";
+import { dt } from "@/styles/dataTable";
 import type { ApiResponse } from "@/types/auth";
 import type { RoleListItem, CreateRoleRequest } from "@/types/role";
+import { Input } from "@/components/ui/input";
 
 export default function RolesContent() {
   const router = useRouter();
@@ -57,7 +53,8 @@ export default function RolesContent() {
     fetchRoles();
   }, [fetchRoles]);
 
-  const handleSearch = () => {
+  const handleSearchSubmit = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     setSearchTerm(searchInput);
     fetchRoles(searchInput);
   };
@@ -79,7 +76,6 @@ export default function RolesContent() {
   }, [roles, searchTerm]);
 
   const handleAddRole = async () => {
-    if (!newRole.code.trim()) return;
     try {
       setAddLoading(true);
       const res = await roleService.create(newRole);
@@ -89,8 +85,9 @@ export default function RolesContent() {
         fetchRoles(searchTerm || undefined);
         toast.success("เพิ่ม Role สำเร็จ");
       }
-    } catch {
-      // ignore
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: ApiResponse<object> } };
+      toast.error(axiosErr.response?.data?.message || "เกิดข้อผิดพลาดในการสร้างบทบาท");
     } finally {
       setAddLoading(false);
     }
@@ -125,153 +122,125 @@ export default function RolesContent() {
   };
 
   return (
-    <div className="p-4 md:p-6 ">
+    <div className="p-4 md:p-6 space-y-4">
       {/* Header */}
-      <div className="mb-4 flex flex-col items-center justify-between gap-4 md:flex-row">
-        <div className="flex items-center space-x-2">
-          <span className="text-slate-500">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <span className="text-brand-500">
             <LockIcon />
           </span>
-          <h1 className="text-xl font-semibold text-slate-700 dark:text-white/90">
+          <h2 className="text-xl font-semibold text-gray-700 dark:text-white/90">
             จัดการบทบาท (Roles Management)
-          </h1>
+          </h2>
         </div>
         <button
           onClick={() => setShowAddModal(true)}
-          className="flex items-center space-x-2 rounded-lg border-b-4 border-blue-900 bg-brand-500 px-5 py-2.5 text-sm font-medium uppercase text-white shadow-md transition-all hover:bg-brand-700 active:scale-95"
+          className={`${btn.base} ${btn.primary} ${btn.md}`}
         >
-          <PlusIcon />
-          <span>Add Role</span>
+          <Plus className="h-4 w-4" />
+          <span>เพิ่มบทบาท</span>
         </button>
       </div>
 
-      {/* Search Bar */}
-      <div className="mb-0 overflow-hidden rounded-t-xl border-x border-t border-slate-200 bg-[#e9ecef] shadow-sm dark:border-gray-700 dark:bg-gray-800">
+      <div className={dt.wrapper}>
+        {/* Search Bar */}
         <div
           onClick={() => setIsSearchExpanded(!isSearchExpanded)}
-          className="flex cursor-pointer items-center justify-between px-4 py-3 transition-colors hover:bg-slate-200/50 dark:hover:bg-gray-700"
+          className={dt.searchBar}
         >
-          <div className="flex items-center space-x-2 font-bold text-slate-600 dark:text-gray-300">
-            <svg
-              className="h-4 w-4 text-brand-500"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
-            <span className="text-sm uppercase tracking-tight">
-              Search Role
-            </span>
+          <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
+            <Search className="h-4 w-4 text-brand-500" />
+            <span className="text-sm font-bold">ค้นหา</span>
           </div>
-          {isSearchExpanded ? <ChevronUpIcon /> : <ChevronDownIcon />}
+          {isSearchExpanded ? <ChevronUp className="h-4 w-4 text-gray-500" /> : <ChevronDown className="h-4 w-4 text-gray-500" />}
         </div>
 
         {isSearchExpanded && (
-          <div className="border-t border-slate-200 bg-white px-8 pb-8 pt-6 dark:border-gray-700 dark:bg-gray-900">
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <form onSubmit={handleSearchSubmit} className={dt.searchForm}>
+            <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
               <div className="space-y-2">
-                <label className="text-xs font-bold uppercase text-slate-600 dark:text-gray-400">
+                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
                   ชื่อบทบาท (Role)
                 </label>
-                <input
-                  className="w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm font-semibold outline-none transition-all focus:border-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="ระบุชื่อบทบาท"
-                  onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                />
+                <div className="relative w-full overflow-hidden transition-all duration-300 md:w-80">
+                  <input
+                    type="text"
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                    placeholder="ระบุชื่อบทบาท"
+                    className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                  />
+                  {searchInput && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchInput("")}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
-            <div className="mt-6 flex justify-end space-x-2">
+            <div className="mt-6 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={handleClearSearch}
-                className="rounded-lg bg-slate-100 px-6 py-2 text-sm font-bold text-slate-600 transition hover:bg-slate-200 dark:bg-gray-700 dark:text-gray-300"
+                className={`${btn.base} ${btn.secondary} ${btn.md}`}
               >
+                <RotateCcw className="h-4 w-4" />
                 ล้างค่า
               </button>
               <button
-                type="button"
-                onClick={handleSearch}
-                className="flex items-center space-x-2 rounded-lg bg-brand-500 px-8 py-2 text-sm font-bold text-white shadow-md hover:bg-blue-800 active:scale-95"
+                type="submit"
+                className={`${btn.base} ${btn.primary} ${btn.md}`}
               >
-                <svg
-                  className="h-4 w-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                  />
-                </svg>
-                <span>ค้นหา</span>
+                <Search className="h-4 w-4" />
+                ค้นหา
               </button>
             </div>
-          </div>
+          </form>
         )}
-      </div>
 
-      {/* Table */}
-      <div className="overflow-hidden rounded-b-xl border border-slate-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900">
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left">
-            <thead className="border-b border-slate-300 bg-[#f1f3f5] font-bold dark:border-gray-600 dark:bg-gray-800">
-              <tr className="divide-x divide-slate-300 text-[11px] text-slate-600 dark:divide-gray-600 dark:text-gray-400">
-                <th className="px-4 py-3">Role Name</th>
-                <th className="px-4 py-3">Description</th>
-                <th className="w-32 px-4 py-3 text-center">Users</th>
-                <th className="w-24 px-4 py-3 text-center">Tool</th>
+        {/* Table */}
+        <div className={dt.scrollArea}>
+          <table className={dt.table}>
+            <thead className={dt.thead}>
+              <tr>
+                <th className={`${dt.th} w-48`}>Role Name</th>
+                <th className={dt.th}>Description</th>
+                <th className={`${dt.thCenter} w-32`}>Users</th>
+                <th className={`${dt.thCenter} w-32`}>Tool</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 text-sm dark:divide-gray-700">
+            <tbody className={dt.tbody}>
               {loading ? (
                 <tr>
-                  <td
-                    colSpan={4}
-                    className="px-4 py-8 text-center text-slate-400"
-                  >
-                    Loading...
+                  <td colSpan={4} className={dt.empty}>
+                    กำลังโหลดข้อมูล...
                   </td>
                 </tr>
               ) : filteredRoles.length === 0 ? (
                 <tr>
-                  <td
-                    colSpan={4}
-                    className="px-4 py-8 text-center text-slate-400"
-                  >
-                    No roles found
+                  <td colSpan={4} className={dt.empty}>
+                    ไม่พบข้อมูลที่ค้นหา...
                   </td>
                 </tr>
               ) : (
                 filteredRoles.map((role) => (
-                  <tr
-                    key={role.code}
-                    className="divide-x divide-slate-100 font-semibold text-slate-700 transition-colors hover:bg-blue-50/30 dark:divide-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
-                  >
-                    <td className="px-4 py-3 font-bold">
-                      <span className="rounded-lg border border-blue-100 bg-blue-50 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-blue-700 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400">
+                  <tr key={role.code} className={dt.tr}>
+                    <td className={dt.td}>
+                      <span className="font-bold text-brand-600 dark:text-brand-400">
                         {role.code}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-slate-500 dark:text-gray-400">
-                      {role.description}
-                    </td>
-                    <td className="px-4 py-3 text-center">
-                      <span className="text-xs font-bold text-slate-600 dark:text-gray-400">
+                    <td className={dt.tdMuted}>{role.description}</td>
+                    <td className={dt.tdCenter}>
+                      <span className="text-xs font-bold text-gray-600 dark:text-gray-400">
                         {role.userCount}
                       </span>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className={dt.td}>
                       <div className="flex justify-center space-x-2">
                         <button
                           onClick={() =>
@@ -297,6 +266,7 @@ export default function RolesContent() {
             </tbody>
           </table>
         </div>
+
         <div className="flex items-center justify-between border-t border-slate-200 bg-[#f8f9fa] px-6 py-4 font-bold text-slate-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400">
           <div className="text-[11px] uppercase tracking-widest">
             Total {filteredRoles.length} Roles Defined
@@ -331,22 +301,21 @@ export default function RolesContent() {
 
         <div className="space-y-6 p-8">
           <div className="space-y-2">
-            <label className="ml-1 text-[11px] font-black uppercase tracking-widest text-slate-400">
-              Role Name*
+            <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+              Role Code <span className="text-error-500">*</span>
             </label>
-            <input
+            <Input
               type="text"
               value={newRole.code}
               onChange={(e) =>
                 setNewRole({ ...newRole, code: e.target.value.toUpperCase() })
               }
               placeholder="เช่น WAREHOUSE_MGR"
-              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-5 py-3.5 text-sm font-bold text-slate-700 outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
             />
           </div>
 
           <div className="space-y-2">
-            <label className="ml-1 text-[11px] font-black uppercase tracking-widest text-slate-400">
+            <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
               Description
             </label>
             <textarea
@@ -356,31 +325,37 @@ export default function RolesContent() {
                 setNewRole({ ...newRole, description: e.target.value })
               }
               placeholder="ระบุรายละเอียดหน้าที่ของบทบาทนี้..."
-              className="w-full resize-none rounded-2xl border border-slate-200 bg-slate-50 px-5 py-3.5 text-sm font-bold text-slate-700 outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
+              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 resize-none dark:bg-input/30"
             />
           </div>
 
-          <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-900/20">
-            <p className="text-[10px] font-bold uppercase leading-relaxed text-blue-700 dark:text-blue-400">
+          <div className="rounded-lg border border-brand-200 bg-brand-50 p-4 dark:border-brand-800 dark:bg-brand-900/20">
+            <p className="text-xs font-medium text-brand-700 dark:text-brand-400">
               หมายเหตุ: ชื่อบทบาทควรเป็นภาษาอังกฤษตัวพิมพ์ใหญ่และไม่มีช่องว่าง
               เพื่อความถูกต้องในการประมวลผลสิทธิ์ในระบบ
             </p>
           </div>
         </div>
 
-        <div className="flex space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
+        <div className="flex justify-end space-x-3 border-t border-slate-200 bg-slate-50 p-4 dark:border-gray-700 dark:bg-gray-800/50">
           <button
             onClick={() => setShowAddModal(false)}
-            className="flex-1 py-3.5 text-xs font-black uppercase tracking-widest text-slate-400 transition-all hover:text-slate-600"
+            className={`${btn.base} ${btn.secondary} ${btn.md}`}
           >
             ยกเลิก
           </button>
           <button
-            onClick={handleAddRole}
-            disabled={addLoading || !newRole.code.trim()}
-            className="flex flex-1 items-center justify-center space-x-2 rounded-xl border-b-4 border-blue-900 bg-brand-500 py-3.5 text-xs font-black text-white shadow-lg transition-all active:scale-95 disabled:opacity-50"
+            onClick={() => {
+              if (!newRole.code || !newRole.code.trim()) {
+                toast.error("กรุณาระบุ Role Code");
+                return;
+              }
+              handleAddRole();
+            }}
+            disabled={addLoading}
+            className={`${btn.base} ${btn.primary} ${btn.md}`}
           >
-            <span>{addLoading ? "Saving..." : "Save Role"}</span>
+            <span>{addLoading ? "กำลังบันทึก..." : "บันทึก"}</span>
           </button>
         </div>
       </Modal>
@@ -408,17 +383,17 @@ export default function RolesContent() {
               {deleteError}
             </div>
           )}
-          <div className="mt-6 flex space-x-3">
+          <div className="mt-6 flex justify-end space-x-3">
             <button
               onClick={() => setShowDeleteModal(false)}
-              className="flex-1 rounded-lg bg-slate-100 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-200 dark:bg-gray-700 dark:text-gray-300"
+              className={`${btn.base} ${btn.secondary} ${btn.md}`}
             >
               ยกเลิก
             </button>
             <button
               onClick={handleDeleteConfirm}
               disabled={deleteLoading}
-              className="flex-1 rounded-lg bg-red-600 py-2.5 text-sm font-bold text-white transition hover:bg-red-700 active:scale-95 disabled:opacity-50"
+              className={`${btn.base} ${btn.danger} ${btn.md}`}
             >
               {deleteLoading ? "Deleting..." : "ลบ"}
             </button>

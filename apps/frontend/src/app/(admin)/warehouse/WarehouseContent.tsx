@@ -9,7 +9,7 @@ import {
   Edit2,
   Trash2,
   X,
-  Database,
+  Box,
   ChevronDown,
   RotateCcw,
 } from "lucide-react";
@@ -221,7 +221,7 @@ export default function WarehouseContent() {
       {/* 1. Header Section */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Database className="h-6 w-6 text-gray-500 dark:text-gray-400" />
+          <span className="text-brand-500"><Box className="h-8 w-8" fill="currentColor" stroke="white" strokeWidth={1.5} /></span>
           <h2 className="text-xl font-semibold text-gray-700 dark:text-white/90">
             รายการส่งสินค้าเข้าคลัง
           </h2>

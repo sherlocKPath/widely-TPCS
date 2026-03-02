@@ -169,8 +169,10 @@ export default function JobOrdersContent() {
     <div className="space-y-4 p-4 md:p-6 ">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Package className="h-6 w-6 text-gray-500 dark:text-gray-400" />
+        <div className="flex items-center gap-3">
+          <span className="text-brand-500">
+            <Package className="h-8 w-8" fill="currentColor" stroke="white" strokeWidth={1.5} />
+          </span>
           <h2 className="text-xl font-semibold text-gray-700 dark:text-white/90">
             รายการสั่งผลิต (Job Order)
           </h2>

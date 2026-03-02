@@ -220,9 +220,7 @@ export default function ShiftContent() {
       {/* Header */}
       <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
         <div className="flex items-center space-x-2">
-          <span className="text-brand-500">
-            <Clock className="h-8 w-8" fill="currentColor" stroke="white" strokeWidth={1.5} />
-          </span>
+          <Clock  className="h-7 w-7 text-brand-500 shrink-0"  strokeWidth={2.5}/>
           <h1 className="text-xl font-semibold text-slate-700 dark:text-white/90">
             จัดการข้อมูลกะผลิต (Shift)
           </h1>
