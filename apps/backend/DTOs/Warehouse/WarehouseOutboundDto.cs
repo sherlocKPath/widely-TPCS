@@ -80,6 +80,9 @@ public class WarehouseOutboundSaveItemDto
     [Range(1, int.MaxValue, ErrorMessage = "จำนวนต่อกล่องต้องมากกว่า 0")]
     public int QtyPerBox { get; set; }
 
+    [Range(1, int.MaxValue, ErrorMessage = "จำนวนกล่องต้องมากกว่า 0")]
+    public int TotalQty { get; set; }
+
     [Range(0, int.MaxValue, ErrorMessage = "จำนวนชิ้นต้องไม่ติดลบ")]
     public int? PieceQty { get; set; }
 

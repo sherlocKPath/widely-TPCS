@@ -152,11 +152,10 @@ public class WarehouseOutboundService : IWarehouseOutboundService
             item.JobOrderId = itemDto.JobOrderId;
             item.Location = itemDto.Location;
             item.QtyPerBox = itemDto.QtyPerBox;
-            item.PieceQty = itemDto.PieceQty;
+            item.TotalQty = itemDto.TotalQty;
+            // Auto-calculate PieceQty from TotalQty × QtyPerBox if not explicitly provided
+            item.PieceQty = itemDto.PieceQty ?? (itemDto.TotalQty > 0 ? itemDto.TotalQty * itemDto.QtyPerBox : null);
             item.Remark = itemDto.Remark;
-            item.TotalQty = itemDto.QtyPerBox > 0 && itemDto.PieceQty.HasValue
-                ? (int)Math.Ceiling((double)itemDto.PieceQty.Value / itemDto.QtyPerBox)
-                : null;
             item.UpdatedAt = DateTime.UtcNow;
             item.UpdatedBy = createdBy;
         }
