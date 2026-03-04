@@ -1,6 +1,8 @@
 "use client";
 import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import Link from "next/link";
+import Image from "next/image";
+import thepvimolLogo from "@/assets/images/thepvimol-logo.png";
 import { usePathname } from "next/navigation";
 import { useSidebar } from "../context/SidebarContext";
 import { useAuth } from "../context/AuthContext";
@@ -195,12 +197,12 @@ const AppSidebar: React.FC = () => {
       onMouseLeave={() => setIsHovered(false)}
     >
       {/* Logo */}
-      <div className={`flex flex-col items-center border-b border-white/5 pt-8 pb-6 ${!sidebarVisible ? "px-4" : "px-6"}`}>
+      <div className={`flex flex-col items-center border-b border-white/5 pt-4 pb-3 ${!sidebarVisible ? "px-4" : "px-6"}`}>
         <Link href="/">
           {sidebarVisible ? (
-            <div className="flex w-full cursor-pointer items-center justify-center overflow-hidden rounded-[2rem] border border-white/10 bg-white p-3 shadow-xl transition-transform hover:scale-105 aspect-[2/1]">
-              <img
-                src="https://www.thepvimol.co.th/wp-content/uploads/2025/07/thepvimol-logo.png"
+            <div className="flex w-full cursor-pointer items-center justify-center overflow-hidden rounded-[2rem] border border-white/10 bg-white p-1 shadow-xl transition-transform hover:scale-105 aspect-[2/1]">
+              <Image
+                src={thepvimolLogo}
                 alt="Thepvimol Logo"
                 className="h-full w-full object-contain"
               />
