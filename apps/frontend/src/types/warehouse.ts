@@ -48,3 +48,51 @@ export interface WarehouseInboundSaveRequestItem {
   remainderQty?: number | null;
   slots: (number | null)[]; // Array of 17 slots (frontend sends list of nullable ints)
 }
+
+// ===== OUTBOUND =====
+
+export interface WarehouseOutboundSummaryItem {
+  id: string;
+  date: string; // ISO DateTime
+  productCount: number;
+  jobCount: number;
+  totalBoxes: number;
+  totalPcs: number;
+}
+
+export interface WarehouseOutboundDetail {
+  id: string;
+  date: string; // ISO DateTime
+  remark?: string;
+  items: WarehouseOutboundDetailItem[];
+}
+
+export interface WarehouseOutboundDetailItem {
+  id: string;
+  productCode: string;
+  jobOrderId?: string;
+  jobNo?: string;
+  location?: string;
+  qtyPerBox?: number;
+  totalQty?: number;
+  pieceQty?: number;
+  remark?: string;
+}
+
+export interface WarehouseOutboundSaveRequest {
+  id?: string;
+  issueDate: string; // ISO DateTime
+  remark?: string;
+  items: WarehouseOutboundSaveItemRequest[];
+}
+
+export interface WarehouseOutboundSaveItemRequest {
+  id?: string;
+  productCode: string;
+  jobOrderId?: string;
+  location?: string;
+  qtyPerBox: number;
+  totalQty: number;
+  pieceQty?: number;
+  remark?: string;
+}

@@ -14,6 +14,7 @@ import type {
 } from "@/types/production";
 import { ChevronDown, ChevronUp, ClipboardList } from "lucide-react";
 import Pagination from "@/components/ui/pagination/Pagination";
+import { usePermission } from "@/hooks/usePermission";
 
 const PAGE_SIZE = 10;
 
@@ -48,6 +49,7 @@ function formatDate(value: string | null | undefined): string {
 
 export default function MaterialsContent() {
   const router = useRouter();
+  const { canCreate, canEdit } = usePermission("/production/materials");
 
   // List state
   const [groups, setGroups] = useState<MaterialRequisitionGroupDto[]>([]);
@@ -181,26 +183,28 @@ export default function MaterialsContent() {
             รายการเบิกวัตถุดิบ (Materials)
           </h2>
         </div>
-        <button
-          onClick={handleSync}
-          disabled={isSyncing || isLoading}
-          className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-600 shadow-sm transition hover:bg-gray-50 active:scale-95 disabled:opacity-50 dark:border-gray-700 dark:bg-white/[0.05] dark:text-gray-300 dark:hover:bg-white/[0.08]"
-        >
-          <svg
-            className={`h-4 w-4 ${isSyncing ? "text-brand-500 animate-spin" : ""}`}
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
+        {canCreate && (
+          <button
+            onClick={handleSync}
+            disabled={isSyncing || isLoading}
+            className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-600 shadow-sm transition hover:bg-gray-50 active:scale-95 disabled:opacity-50 dark:border-gray-700 dark:bg-white/[0.05] dark:text-gray-300 dark:hover:bg-white/[0.08]"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-            />
-          </svg>
-          <span>{isSyncing ? "กำลัง Sync..." : "Sync Job"}</span>
-        </button>
+            <svg
+              className={`h-4 w-4 ${isSyncing ? "text-brand-500 animate-spin" : ""}`}
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+              />
+            </svg>
+            <span>{isSyncing ? "กำลัง Sync..." : "Sync Job"}</span>
+          </button>
+        )}
       </div>
 
       <div className={dt.wrapper}>
@@ -478,7 +482,7 @@ export default function MaterialsContent() {
                         </td>
                         <td className={dt.td}>
                           <div className="flex items-center justify-center">
-                            {group.statusCode === "PENDING_MAT" && (
+                            {canCreate && group.statusCode === "PENDING_MAT" && (
                               <button
                                 title="สร้างใบเบิกวัตถุดิบ"
                                 onClick={() =>
@@ -503,7 +507,7 @@ export default function MaterialsContent() {
                                 </svg>
                               </button>
                             )}
-                            {group.statusCode === "MAT_ISSUED" && (
+                            {canEdit && group.statusCode === "MAT_ISSUED" && (
                               <button
                                 title="แก้ไขใบเบิกวัตถุดิบ"
                                 onClick={() =>

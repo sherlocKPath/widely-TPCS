@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/popover";
 import type { CuttingListDto, CuttingFilterParams } from "@/types/cutting";
 import type { JobOrderLookupDto } from "@/types/demold";
+import { usePermission } from "@/hooks/usePermission";
 
 const PAGE_SIZE = 10;
 
@@ -47,6 +48,7 @@ const EMPTY_CREATE_FORM = {
 
 export default function CuttingContent() {
   const router = useRouter();
+  const { canCreate } = usePermission("/production/cutting");
   const [records, setRecords] = useState<CuttingListDto[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -261,15 +263,17 @@ export default function CuttingContent() {
           <Scissors className="h-5 w-5 text-blue-500" />
           รายงานสรุปตัดสินค้า
         </h2>
-        <button
-          onClick={handleOpenCreateModal}
-          className="bg-brand-500 hover:bg-brand-600 flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-md transition active:scale-95"
-        >
-          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-          </svg>
-          <span>เพิ่มบันทึกการตัด</span>
-        </button>
+        {canCreate && (
+          <button
+            onClick={handleOpenCreateModal}
+            className="bg-brand-500 hover:bg-brand-600 flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-md transition active:scale-95"
+          >
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            <span>เพิ่มบันทึกการตัด</span>
+          </button>
+        )}
       </div>
 
       <div className={dt.wrapper}>

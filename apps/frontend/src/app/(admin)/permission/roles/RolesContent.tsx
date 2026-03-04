@@ -6,6 +6,7 @@ import { Modal } from "@/components/ui/modal";
 import { LockIcon, CloseIcon, PencilIcon, TrashBinIcon } from "@/icons";
 import { Search, Plus, X, Trash2, KeyRound, ChevronDown, ChevronUp, RotateCcw, Pencil } from "lucide-react";
 import { toast } from "sonner";
+import { usePermission } from "@/hooks/usePermission";
 import { roleService } from "@/services/roleService";
 import { btn } from "@/styles/button";
 import { dt } from "@/styles/dataTable";
@@ -15,6 +16,7 @@ import { Input } from "@/components/ui/input";
 
 export default function RolesContent() {
   const router = useRouter();
+  const { canCreate, canEdit, canDelete } = usePermission("/permission/roles");
   const [roles, setRoles] = useState<RoleListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
@@ -133,13 +135,15 @@ export default function RolesContent() {
             จัดการบทบาท (Roles Management)
           </h2>
         </div>
-        <button
-          onClick={() => setShowAddModal(true)}
-          className={`${btn.base} ${btn.primary} ${btn.md}`}
-        >
-          <Plus className="h-4 w-4" />
-          <span>เพิ่มบทบาท</span>
-        </button>
+        {canCreate && (
+          <button
+            onClick={() => setShowAddModal(true)}
+            className={`${btn.base} ${btn.primary} ${btn.md}`}
+          >
+            <Plus className="h-4 w-4" />
+            <span>เพิ่มบทบาท</span>
+          </button>
+        )}
       </div>
 
       <div className={dt.wrapper}>
@@ -242,22 +246,26 @@ export default function RolesContent() {
                     </td>
                     <td className={dt.td}>
                       <div className="flex justify-center space-x-2">
-                        <button
-                          onClick={() =>
-                            router.push(`/permission/roles/${role.code}`)
-                          }
-                          className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-500 transition-all hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-700 dark:bg-blue-900/30"
-                          title="Edit Permissions"
-                        >
-                          <PencilIcon />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteClick(role)}
-                          className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-500 transition-all hover:bg-red-600 hover:text-white active:scale-90 dark:border-red-700 dark:bg-red-900/30"
-                          title="Delete Role"
-                        >
-                          <TrashBinIcon />
-                        </button>
+                        {canEdit && (
+                          <button
+                            onClick={() =>
+                              router.push(`/permission/roles/${role.code}`)
+                            }
+                            className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-500 transition-all hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-700 dark:bg-blue-900/30"
+                            title="Edit Permissions"
+                          >
+                            <PencilIcon />
+                          </button>
+                        )}
+                        {canDelete && (
+                          <button
+                            onClick={() => handleDeleteClick(role)}
+                            className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-500 transition-all hover:bg-red-600 hover:text-white active:scale-90 dark:border-red-700 dark:bg-red-900/30"
+                            title="Delete Role"
+                          >
+                            <TrashBinIcon />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

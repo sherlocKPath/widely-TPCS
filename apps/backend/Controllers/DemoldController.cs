@@ -13,10 +13,12 @@ namespace TPCS.Api.Controllers;
 public class DemoldController : ControllerBase
 {
     private readonly IDemoldService _demoldService;
+    private readonly ILogger<DemoldController> _logger;
 
-    public DemoldController(IDemoldService demoldService)
+    public DemoldController(IDemoldService demoldService, ILogger<DemoldController> logger)
     {
         _demoldService = demoldService;
+        _logger = logger;
     }
 
     private string? GetUsername() => User.FindFirst("username")?.Value;
@@ -34,10 +36,19 @@ public class DemoldController : ControllerBase
         try
         {
             var result = await _demoldService.CreateAsync(request, GetUsername());
+
+            _logger.LogInformation(
+                "Demold created: Id={Id} Date={Date} By={User}",
+                result.Id, request.DemoldDate, GetUsername());
+
             return Ok(ApiResponse<CreateDemoldResponse>.Ok(result, "สร้างบันทึกการแกะสำเร็จ"));
         }
         catch (InvalidOperationException ex)
         {
+            _logger.LogWarning(
+                "Demold create failed: Date={Date} By={User} Reason={Reason}",
+                request.DemoldDate, GetUsername(), ex.Message);
+
             return BadRequest(ApiResponse<CreateDemoldResponse>.Fail(ex.Message));
         }
     }
@@ -57,10 +68,19 @@ public class DemoldController : ControllerBase
         try
         {
             await _demoldService.SaveAsync(id, request, GetUsername());
+
+            _logger.LogInformation(
+                "Demold saved: Id={Id} By={User}",
+                id, GetUsername());
+
             return Ok(ApiResponse<string>.Ok("", "บันทึกข้อมูลสำเร็จ"));
         }
         catch (InvalidOperationException ex)
         {
+            _logger.LogWarning(
+                "Demold save failed: Id={Id} By={User} Reason={Reason}",
+                id, GetUsername(), ex.Message);
+
             return BadRequest(ApiResponse<string>.Fail(ex.Message));
         }
     }
