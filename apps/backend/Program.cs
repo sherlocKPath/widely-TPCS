@@ -7,14 +7,18 @@ using TPCS.Api.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container
+// --------------------
+// Add Services
+// --------------------
+
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
-        options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+        options.JsonSerializerOptions.PropertyNamingPolicy =
+            System.Text.Json.JsonNamingPolicy.CamelCase;
     });
 
-// MySQL database connection via EF Core
+// MySQL
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
@@ -23,24 +27,30 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddRepositories();
 builder.Services.AddBusinessServices();
 
-// CORS policy (allow frontend origin)
+// --------------------
+// CORS (สำคัญมาก)
+// --------------------
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
         policy.WithOrigins(
-            "http://localhost:3005",
-            "http://192.168.1.63:3005",
-            "http://100.116.98.5:3005"
+                "http://localhost:3005",
+                "http://192.168.1.63:3005",
+                "http://100.116.98.5:3005"
             )
             .AllowAnyHeader()
-            .AllowAnyMethod();
+            .AllowAnyMethod()
+            .AllowCredentials();   // สำคัญสำหรับ JWT/Auth
     });
 });
 
+// --------------------
 // JWT Authentication
+// --------------------
 var jwtConfig = builder.Configuration.GetSection("Jwt");
 var secretKey = Encoding.UTF8.GetBytes(jwtConfig["SecretKey"]!);
+
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -59,15 +69,19 @@ builder.Services.AddAuthentication(options =>
         IssuerSigningKey = new SymmetricSecurityKey(secretKey)
     };
 });
+
 builder.Services.AddAuthorization();
 
-// Swagger/OpenAPI
+// Swagger
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline
+// --------------------
+// Middleware Order (สำคัญมาก)
+// --------------------
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -78,7 +92,9 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseCors("AllowFrontend");
+app.UseRouting();
+
+app.UseCors("AllowFrontend");   // ต้องมาก่อน Auth
 
 app.UseAuthentication();
 app.UseAuthorization();
