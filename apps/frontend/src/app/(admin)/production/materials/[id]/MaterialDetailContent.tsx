@@ -46,6 +46,7 @@ import type {
   StockLocationLookupDto,
   InventoryLotLookupDto,
 } from "@/types/master";
+import { usePermission } from "@/hooks/usePermission";
 
 interface MaterialDetailContentProps {
   id: string;
@@ -73,6 +74,7 @@ export default function MaterialDetailContent({
   id,
 }: MaterialDetailContentProps) {
   const router = useRouter();
+  const { canCreate, canEdit, canDelete } = usePermission("/production/materials");
   const [detail, setDetail] = useState<MaterialRequisitionDetailDto | null>(
     null,
   );
@@ -493,12 +495,14 @@ export default function MaterialDetailContent({
             <h3 className="flex items-center gap-2 text-sm font-bold text-gray-700 uppercase dark:text-gray-200">
               <Layers size={18} /> รายการเบิกวัตถุดิบ
             </h3>
-            <button
-              onClick={handleAddClick}
-              className={`${btn.base} ${btn.sm} ${btn.primary} uppercase`}
-            >
-              <Plus size={14} /> <span>เพิ่มรายการเบิก</span>
-            </button>
+            {canCreate && (
+              <button
+                onClick={handleAddClick}
+                className={`${btn.base} ${btn.sm} ${btn.primary} uppercase`}
+              >
+                <Plus size={14} /> <span>เพิ่มรายการเบิก</span>
+              </button>
+            )}
           </div>
           <div className={dt.scrollArea}>
             <table className={dt.table}>
@@ -527,20 +531,24 @@ export default function MaterialDetailContent({
                     <td className={dt.td}>
                       {/* --- CUSTOM TOOL BUTTONS (Not using btn.icon) --- */}
                       <div className="flex items-center justify-center space-x-2">
-                        <button
-                          onClick={() => handleEditClick(index)}
-                          className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-600 shadow-sm transition-all hover:bg-blue-600 hover:text-white dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
-                          title="Edit"
-                        >
-                          <Edit2 size={14} />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteClick(index)}
-                          className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-600 shadow-sm transition-all hover:bg-red-600 hover:text-white dark:border-red-800 dark:bg-red-900/30 dark:text-red-400"
-                          title="Delete"
-                        >
-                          <Trash2 size={14} />
-                        </button>
+                        {canEdit && (
+                          <button
+                            onClick={() => handleEditClick(index)}
+                            className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-600 shadow-sm transition-all hover:bg-blue-600 hover:text-white dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
+                            title="Edit"
+                          >
+                            <Edit2 size={14} />
+                          </button>
+                        )}
+                        {canDelete && (
+                          <button
+                            onClick={() => handleDeleteClick(index)}
+                            className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-600 shadow-sm transition-all hover:bg-red-600 hover:text-white dark:border-red-800 dark:bg-red-900/30 dark:text-red-400"
+                            title="Delete"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        )}
                       </div>
                     </td>
                     <td className={`${dt.tdCenter} font-bold text-gray-400`}>

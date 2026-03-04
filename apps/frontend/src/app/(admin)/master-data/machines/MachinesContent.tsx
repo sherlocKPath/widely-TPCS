@@ -10,6 +10,7 @@ import {
 } from "@/icons";
 import Pagination from "@/components/ui/pagination/Pagination";
 import { Settings, RotateCcw, Search, ChevronUp, ChevronDown, Cpu } from "lucide-react";
+import { usePermission } from "@/hooks/usePermission";
 import { machineService } from "@/services/machineService";
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
@@ -34,6 +35,7 @@ const EMPTY_FORM: CreateMachineRequest = {
 };
 
 export default function MachinesContent() {
+  const { canCreate, canEdit, canDelete } = usePermission("/master-data/machines");
   const [machineTypes, setMachineTypes] = useState<MachineTypeOption[]>([]);
   const [machineList, setMachineList] = useState<MachineListItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -232,17 +234,19 @@ export default function MachinesContent() {
             จัดการข้อมูลเครื่องจักร (Master Machines)
           </h1>
         </div>
-        <button
-          onClick={() => {
-            setCreateError("");
-            setNewMachine(EMPTY_FORM);
-            setShowCreateModal(true);
-          }}
-          className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
-        >
-          <PlusIcon />
-          <span>เพิ่มเครื่องจักร</span>
-        </button>
+        {canCreate && (
+          <button
+            onClick={() => {
+              setCreateError("");
+              setNewMachine(EMPTY_FORM);
+              setShowCreateModal(true);
+            }}
+            className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
+          >
+            <PlusIcon />
+            <span>เพิ่มเครื่องจักร</span>
+          </button>
+        )}
       </div>
 
       {/* Main Content */}
@@ -367,20 +371,24 @@ export default function MachinesContent() {
                     </td>
                     <td className={dt.td}>
                       <div className="flex justify-center space-x-2">
-                        <button
-                          onClick={() => handleEditClick(machine)}
-                          className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-500 transition-all hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-700 dark:bg-blue-900/30"
-                          title="แก้ไขข้อมูลเครื่องจักร"
-                        >
-                          <PencilIcon />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteClick(machine)}
-                          className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-500 transition-all hover:bg-red-600 hover:text-white active:scale-90 dark:border-red-700 dark:bg-red-900/30"
-                          title="ลบเครื่องจักร"
-                        >
-                          <TrashBinIcon />
-                        </button>
+                        {canEdit && (
+                          <button
+                            onClick={() => handleEditClick(machine)}
+                            className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-500 transition-all hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-700 dark:bg-blue-900/30"
+                            title="แก้ไขข้อมูลเครื่องจักร"
+                          >
+                            <PencilIcon />
+                          </button>
+                        )}
+                        {canDelete && (
+                          <button
+                            onClick={() => handleDeleteClick(machine)}
+                            className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-500 transition-all hover:bg-red-600 hover:text-white active:scale-90 dark:border-red-700 dark:bg-red-900/30"
+                            title="ลบเครื่องจักร"
+                          >
+                            <TrashBinIcon />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

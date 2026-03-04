@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Layers, Plus, Edit2 } from "lucide-react";
 import Pagination from "@/components/ui/pagination/Pagination";
 import { jobOrderService } from "@/services/jobOrderService";
+import { usePermission } from "@/hooks/usePermission";
 import Badge from "@/components/ui/badge/Badge";
 import { dt } from "@/styles/dataTable";
 import type {
@@ -32,6 +33,7 @@ const EMPTY_SEARCH = {
 
 export default function MoldingContent() {
   const router = useRouter();
+  const { canCreate, canEdit } = usePermission("/production/molding");
 
   // List state
   const [orders, setOrders] = useState<JobOrderItem[]>([]);
@@ -247,21 +249,25 @@ export default function MoldingContent() {
                     <td className={dt.td}>
                       <div className="flex items-center justify-center">
                         {order.hasMoldingRecord ? (
-                          <button
-                            title="แก้ไขบันทึกขึ้นรูป"
-                            onClick={() => handleEdit(order)}
-                            className="flex items-center justify-center rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-600 shadow-sm transition hover:border-blue-600 hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
-                          >
-                            <Edit2 size={16} />
-                          </button>
+                          canEdit && (
+                            <button
+                              title="แก้ไขบันทึกขึ้นรูป"
+                              onClick={() => handleEdit(order)}
+                              className="flex items-center justify-center rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-600 shadow-sm transition hover:border-blue-600 hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
+                            >
+                              <Edit2 size={16} />
+                            </button>
+                          )
                         ) : (
-                          <button
-                            title="เพิ่มบันทึกขึ้นรูป"
-                            onClick={() => setSelectedJobOrder(order)}
-                            className="flex items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-emerald-600 shadow-sm transition hover:border-emerald-600 hover:bg-emerald-600 hover:text-white active:scale-90 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400"
-                          >
-                            <Plus size={16} />
-                          </button>
+                          canCreate && (
+                            <button
+                              title="เพิ่มบันทึกขึ้นรูป"
+                              onClick={() => setSelectedJobOrder(order)}
+                              className="flex items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-emerald-600 shadow-sm transition hover:border-emerald-600 hover:bg-emerald-600 hover:text-white active:scale-90 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400"
+                            >
+                              <Plus size={16} />
+                            </button>
+                          )
                         )}
                       </div>
                     </td>

@@ -6,6 +6,7 @@ import { ChevronLeft, Database, Plus, Edit2, Trash2 } from "lucide-react";
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
 import { warehouseService } from "@/services/warehouseService";
+import { usePermission } from "@/hooks/usePermission";
 import type {
   WarehouseInboundDetailItem,
   WarehouseInboundSaveRequest,
@@ -40,6 +41,7 @@ export default function WarehouseDetailsContent({
   inboundId,
 }: WarehouseDetailsContentProps) {
   const router = useRouter();
+  const { canCreate, canEdit, canDelete, canView } = usePermission("/warehouse");
   const [loading, setLoading] = useState(true);
   const [details, setDetails] = useState<WarehouseInboundDetailItem[]>([]);
   const [headerDate, setHeaderDate] = useState<string>("");
@@ -229,14 +231,15 @@ export default function WarehouseDetailsContent({
           >
             <ChevronLeft size={16} /> <span>Back to list</span>
           </button>
-          <button
-            onClick={handleAddClick}
-
-            className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
-          >
-            <Plus size={18} />
-            <span>เพิ่มรายการสินค้า</span>
-          </button>
+          {canCreate && (
+            <button
+              onClick={handleAddClick}
+              className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
+            >
+              <Plus size={18} />
+              <span>เพิ่มรายการสินค้า</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -319,28 +322,36 @@ export default function WarehouseDetailsContent({
                         </td>
                         <td className={dt.tdCenter}>
                           <div className="flex justify-center space-x-1">
-                            <button
-                              onClick={() => handleViewSlotsClick(row)}
-                              className={`${btn.icon} text-indigo-400 hover:text-indigo-600 hover:bg-indigo-50`}
-                              title="View Slots"
-                            >
-                              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></svg>
-                            </button>
-                            <div className="w-px h-6 bg-slate-200 mx-1"></div>
-                            <button
-                              onClick={() => handleEditClick(row)}
-                              className={`${btn.icon} text-blue-400 hover:text-blue-600 hover:bg-blue-50`}
-                              title="Edit Item"
-                            >
-                              <Edit2 size={16} />
-                            </button>
-                            <button
-                              onClick={() => handleDeleteClick(row)}
-                              className={`${btn.icon} text-red-400 hover:text-red-600 hover:bg-red-50`}
-                              title="Delete Item"
-                            >
-                              <Trash2 size={16} />
-                            </button>
+                            {canView && (
+                              <button
+                                onClick={() => handleViewSlotsClick(row)}
+                                className={`${btn.icon} text-indigo-400 hover:text-indigo-600 hover:bg-indigo-50`}
+                                title="View Slots"
+                              >
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></svg>
+                              </button>
+                            )}
+                            {(canView && (canEdit || canDelete)) && (
+                              <div className="w-px h-6 bg-slate-200 mx-1"></div>
+                            )}
+                            {canEdit && (
+                              <button
+                                onClick={() => handleEditClick(row)}
+                                className={`${btn.icon} text-blue-400 hover:text-blue-600 hover:bg-blue-50`}
+                                title="Edit Item"
+                              >
+                                <Edit2 size={16} />
+                              </button>
+                            )}
+                            {canDelete && (
+                              <button
+                                onClick={() => handleDeleteClick(row)}
+                                className={`${btn.icon} text-red-400 hover:text-red-600 hover:bg-red-50`}
+                                title="Delete Item"
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>

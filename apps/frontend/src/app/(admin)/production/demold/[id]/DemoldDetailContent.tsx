@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import AddJobModal from "./components/AddJobModal";
 import AddStaffModal from "./components/AddStaffModal";
+import { usePermission } from "@/hooks/usePermission";
 
 // ── Local state types ──
 interface LocalStaff {
@@ -26,6 +27,7 @@ interface DemoldDetailContentProps {
 
 export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
   const router = useRouter();
+  const { canCreate, canEdit, canDelete } = usePermission("/production/demold");
 
   // API data
   const [detail, setDetail] = useState<DemoldDetailDto | null>(null);
@@ -384,16 +386,18 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
             </svg>
             กลับ
           </button>
-          <button
-            onClick={handleSave}
-            disabled={isSaving || localItems.length === 0}
-            className="bg-brand-500 hover:bg-brand-600 flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-white shadow-md transition active:scale-95 disabled:opacity-50"
-          >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-            </svg>
-            {isSaving ? "กำลังบันทึก..." : "บันทึกข้อมูลทั้งหมด"}
-          </button>
+          {canEdit && (
+            <button
+              onClick={handleSave}
+              disabled={isSaving || localItems.length === 0}
+              className="bg-brand-500 hover:bg-brand-600 flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-white shadow-md transition active:scale-95 disabled:opacity-50"
+            >
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              {isSaving ? "กำลังบันทึก..." : "บันทึกข้อมูลทั้งหมด"}
+            </button>
+          )}
         </div>
       </div>
 
@@ -442,13 +446,15 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
                         >
                           {finishedItems[item.id] ? "✓ หมด" : "แกะหมด"}
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveJob(item.id, item.jobNo)}
-                          className="rounded-lg px-2 py-1 text-[10px] font-bold text-red-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20"
-                        >
-                          ✕ ลบ
-                        </button>
+                        {canDelete && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveJob(item.id, item.jobNo)}
+                            className="rounded-lg px-2 py-1 text-[10px] font-bold text-red-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20"
+                          >
+                            ✕ ลบ
+                          </button>
+                        )}
                       </div>
                     </div>
                   </th>
@@ -458,13 +464,15 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
                   rowSpan={2}
                   className="border-r border-gray-200 bg-gray-50 px-2 py-3 text-center dark:border-gray-700 dark:bg-gray-900"
                 >
-                  <button
-                    type="button"
-                    onClick={() => setIsJobModalOpen(true)}
-                    className="bg-brand-50 text-brand-600 hover:bg-brand-100 dark:bg-brand-900/20 dark:text-brand-400 rounded-lg px-3 py-2 text-xs font-bold transition active:scale-95"
-                  >
-                    + เพิ่ม Job
-                  </button>
+                  {canCreate && (
+                    <button
+                      type="button"
+                      onClick={() => setIsJobModalOpen(true)}
+                      className="bg-brand-50 text-brand-600 hover:bg-brand-100 dark:bg-brand-900/20 dark:text-brand-400 rounded-lg px-3 py-2 text-xs font-bold transition active:scale-95"
+                    >
+                      + เพิ่ม Job
+                    </button>
+                  )}
                 </th>
                 {/* Total column */}
                 <th
@@ -522,16 +530,18 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
                       <span className="text-sm font-bold text-gray-700 dark:text-gray-200">
                         {staff.staffName}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveStaff(staffIdx, staff.staffName)}
-                        className="shrink-0 rounded-md p-1 text-gray-300 transition hover:bg-red-50 hover:text-red-500 dark:text-gray-600 dark:hover:bg-red-900/20 dark:hover:text-red-400"
-                        title="ลบพนักงาน"
-                      >
-                        <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                      </button>
+                      {canDelete && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveStaff(staffIdx, staff.staffName)}
+                          className="shrink-0 rounded-md p-1 text-gray-300 transition hover:bg-red-50 hover:text-red-500 dark:text-gray-600 dark:hover:bg-red-900/20 dark:hover:text-red-400"
+                          title="ลบพนักงาน"
+                        >
+                          <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                          </svg>
+                        </button>
+                      )}
                     </div>
                   </td>
 
@@ -635,16 +645,18 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
 
         {/* Add staff button — below table */}
         <div className="border-t border-gray-200 bg-gray-50/50 px-4 py-3 dark:border-gray-800 dark:bg-white/[0.02]">
-          <button
-            type="button"
-            onClick={() => setIsStaffModalOpen(true)}
-            className="flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-2.5 text-sm font-bold text-emerald-600 transition hover:bg-emerald-100 active:scale-95 dark:bg-emerald-900/20 dark:text-emerald-400 dark:hover:bg-emerald-900/30"
-          >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21c-2.331 0-4.512-.645-6.374-1.766Z" />
-            </svg>
-            เพิ่มรายชื่อพนักงานผู้แกะสินค้า
-          </button>
+          {canCreate && (
+            <button
+              type="button"
+              onClick={() => setIsStaffModalOpen(true)}
+              className="flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-2.5 text-sm font-bold text-emerald-600 transition hover:bg-emerald-100 active:scale-95 dark:bg-emerald-900/20 dark:text-emerald-400 dark:hover:bg-emerald-900/30"
+            >
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21c-2.331 0-4.512-.645-6.374-1.766Z" />
+              </svg>
+              เพิ่มรายชื่อพนักงานผู้แกะสินค้า
+            </button>
+          )}
         </div>
       </div>
 

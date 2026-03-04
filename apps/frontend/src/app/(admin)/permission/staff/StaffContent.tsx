@@ -24,6 +24,7 @@ import type {
 } from "@/types/staff";
 import { RotateCcw, Search } from "lucide-react";
 import { toast } from "sonner";
+import { usePermission } from "@/hooks/usePermission";
 
 const ITEMS_PER_PAGE = 8;
 
@@ -33,6 +34,7 @@ const EMPTY_FORM: CreateStaffRequest = {
 };
 
 export default function StaffContent() {
+  const { canCreate, canEdit, canDelete } = usePermission("/permission/staff");
   const [staffList, setStaffList] = useState<StaffListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
@@ -222,17 +224,19 @@ export default function StaffContent() {
             จัดการพนักงาน (Staff Management)
           </h1>
         </div>
-        <button
-          onClick={() => {
-            setCreateError("");
-            setNewStaff(EMPTY_FORM);
-            setShowCreateModal(true);
-          }}
-          className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
-        >
-          <PlusIcon />
-          <span>Add Staff</span>
-        </button>
+        {canCreate && (
+          <button
+            onClick={() => {
+              setCreateError("");
+              setNewStaff(EMPTY_FORM);
+              setShowCreateModal(true);
+            }}
+            className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
+          >
+            <PlusIcon />
+            <span>Add Staff</span>
+          </button>
+        )}
       </div>
 
       {/* Main Content */}
@@ -368,20 +372,24 @@ export default function StaffContent() {
                     </td>
                     <td className={dt.td}>
                       <div className="flex justify-center space-x-2">
-                        <button
-                          onClick={() => handleEditClick(staff)}
-                          className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-500 transition-all hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-700 dark:bg-blue-900/30"
-                          title="แก้ไขข้อมูลพนักงาน"
-                        >
-                          <PencilIcon />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteClick(staff)}
-                          className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-500 transition-all hover:bg-red-600 hover:text-white active:scale-90 dark:border-red-700 dark:bg-red-900/30"
-                          title="ลบพนักงาน"
-                        >
-                          <TrashBinIcon />
-                        </button>
+                        {canEdit && (
+                          <button
+                            onClick={() => handleEditClick(staff)}
+                            className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-500 transition-all hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-700 dark:bg-blue-900/30"
+                            title="แก้ไขข้อมูลพนักงาน"
+                          >
+                            <PencilIcon />
+                          </button>
+                        )}
+                        {canDelete && (
+                          <button
+                            onClick={() => handleDeleteClick(staff)}
+                            className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-500 transition-all hover:bg-red-600 hover:text-white active:scale-90 dark:border-red-700 dark:bg-red-900/30"
+                            title="ลบพนักงาน"
+                          >
+                            <TrashBinIcon />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
