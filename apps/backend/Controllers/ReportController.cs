@@ -19,6 +19,7 @@ public class ReportController : ControllerBase
     }
 
     /// <summary>Report 1: ขึ้นรูป vs เบิกวัตถุดิบ</summary>
+    [AllowAnonymous] // TODO: remove after testing
     [HttpGet("molding-vs-material")]
     public async Task<IActionResult> GetMoldingVsMaterial([FromQuery] ReportFilterRequest filter)
     {
@@ -27,6 +28,7 @@ public class ReportController : ControllerBase
     }
 
     /// <summary>Report 2: แกะสินค้า vs เข้าคลัง</summary>
+    [AllowAnonymous] // TODO: remove after testing
     [HttpGet("demold-vs-warehouse")]
     public async Task<IActionResult> GetDemoldVsWarehouse([FromQuery] ReportFilterRequest filter)
     {
