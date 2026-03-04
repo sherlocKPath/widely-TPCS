@@ -146,7 +146,7 @@ export default function MaterialDetailContent({
             setProductOptions(res.data.data);
           }
         })
-        .catch(() => {})
+        .catch(() => { })
         .finally(() => {
           if (isMounted) setIsLoadingProducts(false);
         });
@@ -172,7 +172,7 @@ export default function MaterialDetailContent({
             setLocationOptions(res.data.data);
           }
         })
-        .catch(() => {})
+        .catch(() => { })
         .finally(() => {
           if (isMounted) setIsLoadingLocations(false);
         });
@@ -201,7 +201,7 @@ export default function MaterialDetailContent({
           setLotOptions(res.data.data);
         }
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => {
         if (isMounted) setIsLoadingLots(false);
       });
@@ -367,12 +367,12 @@ export default function MaterialDetailContent({
               <Package size={24} />
             </span>
             <div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-800 dark:text-white">
-              ใบเบิกวัตถุดิบ{" "}
-              <span className="text-brand-600 dark:text-brand-400">
-                {detail?.jobNo ?? ""}
-              </span>
-            </h1>
+              <h1 className="text-xl font-bold tracking-tight text-slate-800 dark:text-white">
+                ใบเบิกวัตถุดิบ{" "}
+                <span className="text-brand-600 dark:text-brand-400">
+                  {detail?.jobNo ?? ""}
+                </span>
+              </h1>
             </div>
           </div>
           <button
@@ -384,41 +384,48 @@ export default function MaterialDetailContent({
         </div>
 
         {/* --- 2. INFORMATION CARDS --- */}
-        <div className="mb-6 grid grid-cols-1 gap-6 md:grid-cols-3">
+        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <InfoCard
             title="Job Information"
             icon={<Settings size={18} className="text-blue-600" />}
+            className="sm:col-span-2 lg:col-span-1"
           >
-            <DetailRow
-              label="Job No."
-              value={detail?.jobNo}
-              color="text-blue-600"
-              isStrong
-            />
-            <DetailRow
-              label="วันที่สั่งผลิต"
-              value={detail?.orderDate ?? "-"}
-              isStrong
-            />
-            <DetailRow
-              label="จำนวนสั่งผลิต"
-              value={
-                detail?.orderQty != null
-                  ? detail.orderQty.toLocaleString()
-                  : "-"
-              }
-              isStrong
-            />
-            <DetailRow
-              label="รหัสสินค้า"
-              value={detail?.productCode ?? "-"}
-              isStrong
-            />
-            <DetailRow
-              label="รหัสย่อ"
-              value={detail?.shortCode ?? "-"}
-              isStrong
-            />
+            <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 lg:grid-cols-1">
+              <div className="space-y-1">
+                <DetailRow
+                  label="Job No."
+                  value={detail?.jobNo}
+                  color="text-blue-600"
+                  isStrong
+                />
+                <DetailRow
+                  label="วันที่สั่งผลิต"
+                  value={detail?.orderDate ?? "-"}
+                  isStrong
+                />
+                <DetailRow
+                  label="จำนวนสั่งผลิต"
+                  value={
+                    detail?.orderQty != null
+                      ? detail.orderQty.toLocaleString()
+                      : "-"
+                  }
+                  isStrong
+                />
+              </div>
+              <div className="mt-1 space-y-1 sm:mt-0 lg:mt-1">
+                <DetailRow
+                  label="รหัสสินค้า"
+                  value={detail?.productCode ?? "-"}
+                  isStrong
+                />
+                <DetailRow
+                  label="รหัสย่อ"
+                  value={detail?.shortCode ?? "-"}
+                  isStrong
+                />
+              </div>
+            </div>
           </InfoCard>
 
           <InfoCard
@@ -910,6 +917,7 @@ interface InfoCardProps {
   icon: React.ReactNode;
   children: React.ReactNode;
   onEdit?: () => void;
+  className?: string;
 }
 
 const InfoCard: React.FC<InfoCardProps> = ({
@@ -917,27 +925,30 @@ const InfoCard: React.FC<InfoCardProps> = ({
   icon,
   children,
   onEdit,
+  className = "",
 }) => (
-  <div className="relative rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition-all hover:shadow-md dark:border-gray-700 dark:bg-gray-800">
-    <div className="mb-4 flex items-center justify-between border-b border-slate-50 pb-3 dark:border-gray-700">
-      <div className="flex items-center space-x-3">
-        {icon}
-        <h4 className="text-[10px] font-black tracking-widest text-slate-400 uppercase dark:text-gray-500">
-          {title}
-        </h4>
-      </div>
+  <div className={`relative flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:shadow-md dark:border-gray-700 dark:bg-gray-800 ${className}`}>
+    <div>
+      <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3 dark:border-gray-700">
+        <div className="flex items-center space-x-3">
+          {icon}
+          <h4 className="text-xs font-bold tracking-widest text-slate-500 uppercase dark:text-gray-400">
+            {title}
+          </h4>
+        </div>
 
-      {onEdit && (
-        <button
-          onClick={onEdit}
-          // ปุ่มแก้ไขใน Card: ปรับเป็นปุ่มเล็กๆ
-          className="rounded-lg bg-blue-600 p-1.5 text-white shadow-md transition-all hover:bg-blue-700 active:scale-90"
-        >
-          <Edit3 size={14} />
-        </button>
-      )}
+        {onEdit && (
+          <button
+            onClick={onEdit}
+            // ปุ่มแก้ไขใน Card: ปรับเป็นปุ่มเล็กๆ
+            className="rounded-lg bg-blue-600 p-1.5 text-white shadow-sm transition-all hover:bg-blue-700 active:scale-90"
+          >
+            <Edit3 size={14} />
+          </button>
+        )}
+      </div>
+      <div className="space-y-1">{children}</div>
     </div>
-    <div className="space-y-3">{children}</div>
   </div>
 );
 
@@ -952,14 +963,14 @@ const DetailRow: React.FC<DetailRowProps> = ({
   label,
   value,
   isStrong,
-  color = "text-slate-700 dark:text-gray-300",
+  color = "text-slate-700 dark:text-gray-200",
 }) => (
-  <div className="group flex items-center justify-between">
-    <span className="text-[10px] font-bold tracking-tighter text-slate-400 dark:text-gray-500">
+  <div className="group flex items-start justify-between gap-4 border-b border-dashed border-slate-100 py-1.5 last:border-0 dark:border-gray-700/50">
+    <span className="whitespace-nowrap pt-0.5 text-[11px] font-medium tracking-tight text-slate-500 sm:text-xs dark:text-gray-400">
       {label}
     </span>
     <span
-      className={`text-sm font-bold ${isStrong ? "font-black" : ""} ${color}`}
+      className={`break-words text-right text-sm ${isStrong ? "font-bold" : "font-medium"} ${color}`}
     >
       {value || "-"}
     </span>

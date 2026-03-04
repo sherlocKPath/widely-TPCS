@@ -32,26 +32,25 @@ export default function UserDropdown() {
   const profileLink = user?.id ? `/permission/users/${user.id}` : "/profile";
 
   return (
-    <div className="relative">
+    <div className="relative flex items-center h-full">
       <button
         onClick={toggleDropdown}
         className="flex items-center text-gray-700 dark:text-gray-400 dropdown-toggle"
       >
         {/* Avatar Area: Yellow background with initial letter */}
-        <span className="mr-3 flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-yellow-400 text-lg font-bold text-yellow-900 shadow-sm border-2 border-white dark:border-gray-800">
+        <span className="mr-3 flex h-[38px] w-[38px] lg:h-11 lg:w-11 items-center justify-center overflow-hidden rounded-full bg-yellow-400 text-base lg:text-lg font-bold text-yellow-900 shadow-sm border-2 border-white dark:border-gray-800">
           {avatarInitial}
         </span>
 
-        <span className="block mr-1 font-medium text-theme-sm">
+        <span className="block mr-1 font-medium text-sm text-theme-sm">
           {user?.fname ?? "User"}
         </span>
 
         <svg
-          className={`stroke-gray-500 dark:stroke-gray-400 transition-transform duration-200 ${
-            isOpen ? "rotate-180" : ""
-          }`}
-          width="18"
-          height="20"
+          className={`stroke-gray-500 dark:stroke-gray-400 transition-transform duration-200 mt-0.5 ${isOpen ? "rotate-180" : ""
+            }`}
+          width="16"
+          height="16"
           viewBox="0 0 18 20"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
@@ -69,7 +68,7 @@ export default function UserDropdown() {
       <Dropdown
         isOpen={isOpen}
         onClose={closeDropdown}
-        className="absolute right-0 mt-4.25 flex w-65 flex-col rounded-2xl border border-gray-200 bg-white p-3 shadow-theme-lg dark:border-gray-800 dark:bg-gray-dark"
+        className="absolute right-0 top-full mt-2 flex w-65 flex-col rounded-2xl border border-gray-200 bg-white p-3 shadow-theme-lg dark:border-gray-800 dark:bg-gray-dark"
       >
         <div>
           <span className="block font-medium text-gray-700 text-theme-sm dark:text-gray-400">
