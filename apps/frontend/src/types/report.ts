@@ -5,6 +5,8 @@ export interface ReportFilterParams {
   endDate?: string;
   page?: number;
   pageSize?: number;
+  sortField?: string;
+  sortDirection?: "asc" | "desc";
 }
 
 // ── Report 1: ขึ้นรูป vs เบิกวัตถุดิบ ──
@@ -19,31 +21,25 @@ export interface MoldingVsMaterialReport {
 }
 
 export interface MoldingVsMaterialItem {
-  date: string;
-  productCode: string;
-  lotNo: string;
+  // เบิกวัตถุดิบ (Material)
   materialDate: string | null;
+  materialProductCode: string | null;
+  materialLotNo: string | null;
   materialTotalAmount: number;
-  moldingDate: string | null;
-  moldingTotalGood: number;
+
+  // การผลิต — แกะสินค้า (Demold)
+  demoldDate: string | null;
+  demoldProductCode: string | null;
+  demoldLotNo: string | null;
+  demoldTotalQty: number;
+
+  // ผลต่าง
   difference: number;
-  jobOrderId: number;
-  jobNo: string;
-  orderQty: number;
-  materialTotalRolls: number;
-  moldingQtyDefect: number;
-  statusName: string;
-  materialItemCount: number;
-  moldingRecordCount: number;
 }
 
 export interface MoldingVsMaterialSummary {
   totalMaterialAmount: number;
-  totalMoldingGood: number;
-  totalJobs: number;
-  jobsWithMaterial: number;
-  totalMaterialRolls: number;
-  totalMoldingDefect: number;
+  totalDemoldQty: number;
 }
 
 // ── Report 2: แกะสินค้า vs เข้าคลัง ──
@@ -58,27 +54,23 @@ export interface DemoldVsWarehouseReport {
 }
 
 export interface DemoldVsWarehouseItem {
-  date: string;
-  productCode: string;
-  jobNo: string;
+  // เข้าคลัง (Warehouse)
   warehouseDate: string | null;
+  warehouseProductCode: string | null;
+  warehouseJobNo: string | null;
   warehouseTotalPcs: number;
+
+  // แกะสินค้า (Demold)
   demoldDate: string | null;
+  demoldProductCode: string | null;
+  demoldJobNo: string | null;
   demoldTotalQty: number;
+
+  // ผลต่าง
   difference: number;
-  jobOrderId: number;
-  orderQty: number;
-  warehouseTotalBoxes: number;
-  statusName: string;
-  demoldItemCount: number;
-  warehouseItemCount: number;
 }
 
 export interface DemoldVsWarehouseSummary {
   totalWarehousePcs: number;
   totalDemoldQty: number;
-  totalJobs: number;
-  jobsWithWarehouse: number;
-  jobsWithDemold: number;
-  totalWarehouseBoxes: number;
 }

@@ -3,9 +3,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import {
     BarChart3,
-    Package,
-    Layers,
-    TrendingUp,
     Download,
     FileText,
     ArrowUpDown,
@@ -13,14 +10,13 @@ import {
     Search,
     ChevronDown,
     ChevronUp,
-    AlertCircle
+    CalendarDays,
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
 import Pagination from "@/components/ui/pagination/Pagination";
-import Badge from "@/components/ui/badge/Badge";
 import FlatpickrDateInput from "@/components/ui/datepicker/FlatpickrDateInput";
 import { btn } from "@/styles/button";
 import { reportService } from "@/services/reportService";
@@ -33,51 +29,40 @@ import type {
 
 const PAGE_SIZE = 20;
 
-const EMPTY_SEARCH = {
+/** yyyy-MM-dd format */
+function toISODate(d: Date): string {
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
+}
+
+/** yyyy-MM-dd → dd/MM/yyyy for display */
+function toDisplayDate(dateStr: string): string {
+    if (!dateStr) return "";
+    const [y, m, d] = dateStr.split("-");
+    return `${d}/${m}/${y}`;
+}
+
+function getDefaultDates() {
+    const today = new Date();
+    const from = new Date(today);
+    from.setDate(from.getDate() - 30);
+    return { startDate: toISODate(from), endDate: toISODate(today) };
+}
+
+const DEFAULT_DATES = getDefaultDates();
+
+const DEFAULT_SEARCH = {
     jobNo: "",
     productCode: "",
-    startDate: "",
-    endDate: "",
+    startDate: DEFAULT_DATES.startDate,
+    endDate: DEFAULT_DATES.endDate,
 };
 
 function formatNumber(n: number): string {
     return n.toLocaleString("th-TH");
 }
-
-interface SummaryCardProps {
-    icon: React.ReactNode;
-    label: string;
-    value: string | number;
-    sub?: string;
-    accent: string;
-}
-
-const SummaryCard: React.FC<SummaryCardProps> = ({
-    icon,
-    label,
-    value,
-    sub,
-    accent,
-}) => (
-    <div className="flex items-start gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition-all hover:shadow-md dark:border-gray-800 dark:bg-white/[0.03]">
-        <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-white shadow-lg ${accent}`}>
-            {icon}
-        </div>
-        <div className="min-w-0">
-            <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500">
-                {label}
-            </p>
-            <p className="mt-0.5 text-2xl font-black tracking-tight text-gray-800 dark:text-white/90">
-                {typeof value === "number" ? formatNumber(value) : value}
-            </p>
-            {sub && (
-                <p className="mt-0.5 text-[10px] font-semibold text-gray-400 dark:text-gray-500">
-                    {sub}
-                </p>
-            )}
-        </div>
-    </div>
-);
 
 export default function ProductionReportContent() {
     const [report, setReport] = useState<MoldingVsMaterialReport | null>(null);
@@ -85,26 +70,37 @@ export default function ProductionReportContent() {
     const [error, setError] = useState<string | null>(null);
 
     const [isSearchExpanded, setIsSearchExpanded] = useState(false);
-    const [tempSearch, setTempSearch] = useState(EMPTY_SEARCH);
-    const [activeSearch, setActiveSearch] = useState(EMPTY_SEARCH);
+    const [tempSearch, setTempSearch] = useState(DEFAULT_SEARCH);
+    const [activeSearch, setActiveSearch] = useState(DEFAULT_SEARCH);
     const [currentPage, setCurrentPage] = useState(1);
 
     const [sortField, setSortField] = useState<string | null>(null);
     const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
 
+    const buildParams = useCallback(
+        (filters: typeof DEFAULT_SEARCH, page: number, sf: string | null, sd: "asc" | "desc", pageSize: number = PAGE_SIZE): ReportFilterParams => {
+            const params: ReportFilterParams = { page, pageSize };
+            if (filters.jobNo.trim()) params.jobNo = filters.jobNo.trim();
+            if (filters.productCode.trim())
+                params.productCode = filters.productCode.trim();
+            if (filters.startDate) params.startDate = filters.startDate;
+            if (filters.endDate) params.endDate = filters.endDate;
+            if (sf) {
+                params.sortField = sf;
+                params.sortDirection = sd;
+            }
+            return params;
+        },
+        [],
+    );
+
     const fetchReport = useCallback(
-        async (filters: typeof EMPTY_SEARCH, page: number) => {
+        async (filters: typeof DEFAULT_SEARCH, page: number, sf: string | null = null, sd: "asc" | "desc" = "asc") => {
             try {
                 setIsLoading(true);
                 setError(null);
 
-                const params: ReportFilterParams = { page, pageSize: PAGE_SIZE };
-                if (filters.jobNo.trim()) params.jobNo = filters.jobNo.trim();
-                if (filters.productCode.trim())
-                    params.productCode = filters.productCode.trim();
-                if (filters.startDate) params.startDate = filters.startDate;
-                if (filters.endDate) params.endDate = filters.endDate;
-
+                const params = buildParams(filters, page, sf, sd);
                 const res = await reportService.getMoldingVsMaterial(params);
                 if (res.data.success && res.data.data) {
                     setReport(res.data.data);
@@ -118,11 +114,11 @@ export default function ProductionReportContent() {
                 setIsLoading(false);
             }
         },
-        [],
+        [buildParams],
     );
 
     useEffect(() => {
-        fetchReport(EMPTY_SEARCH, 1);
+        fetchReport(DEFAULT_SEARCH, 1);
     }, [fetchReport]);
 
     const handleInputChange = (
@@ -141,107 +137,118 @@ export default function ProductionReportContent() {
         setActiveSearch(tempSearch);
         setCurrentPage(1);
         setIsSearchExpanded(false);
-        fetchReport(tempSearch, 1);
+        fetchReport(tempSearch, 1, sortField, sortDir);
     };
 
     const handleClearSearch = () => {
-        setTempSearch(EMPTY_SEARCH);
-        setActiveSearch(EMPTY_SEARCH);
+        setTempSearch(DEFAULT_SEARCH);
+        setActiveSearch(DEFAULT_SEARCH);
         setCurrentPage(1);
-        fetchReport(EMPTY_SEARCH, 1);
+        setSortField(null);
+        setSortDir("asc");
+        fetchReport(DEFAULT_SEARCH, 1);
     };
 
     const handlePageChange = (page: number) => {
         setCurrentPage(page);
-        fetchReport(activeSearch, page);
+        fetchReport(activeSearch, page, sortField, sortDir);
     };
 
     const handleSort = (field: string) => {
+        let newField = field;
+        let newDir: "asc" | "desc" = "asc";
         if (sortField === field) {
-            setSortDir((d) => (d === "asc" ? "desc" : "asc"));
-        } else {
-            setSortField(field);
-            setSortDir("asc");
+            newDir = sortDir === "asc" ? "desc" : "asc";
+        }
+        setSortField(newField);
+        setSortDir(newDir);
+        setCurrentPage(1);
+        fetchReport(activeSearch, 1, newField, newDir);
+    };
+
+    const EXPORT_HEADERS = [
+        "วันที่เบิกม้วน",
+        "รหัสสินค้า",
+        "lot no",
+        "จำนวนเบิก",
+        "วันที่ผลิต",
+        "รหัสสินค้า",
+        "lot no",
+        "จำนวนผลิต",
+        "ผลต่าง",
+    ];
+
+    const itemsToRows = (items: MoldingVsMaterialItem[]) =>
+        items.map((item) => [
+            item.materialDate || "-",
+            item.materialProductCode || "-",
+            item.materialLotNo || "-",
+            item.materialTotalAmount > 0 ? item.materialTotalAmount : "-",
+            item.demoldDate || "-",
+            item.demoldProductCode || "-",
+            item.demoldLotNo || "-",
+            item.demoldTotalQty > 0 ? item.demoldTotalQty : "-",
+            item.difference,
+        ]);
+
+    /** ดึงข้อมูลทั้งหมด (ไม่ paginate) สำหรับ export */
+    const fetchAllForExport = async (): Promise<MoldingVsMaterialItem[]> => {
+        const params = buildParams(activeSearch, 1, sortField, sortDir, -1);
+        const res = await reportService.getMoldingVsMaterial(params);
+        if (res.data.success && res.data.data) {
+            return res.data.data.items;
+        }
+        return [];
+    };
+
+    const [isExporting, setIsExporting] = useState(false);
+
+    const handleExportExcel = async () => {
+        try {
+            setIsExporting(true);
+            const allItems = await fetchAllForExport();
+            if (allItems.length === 0) return alert("ไม่มีข้อมูลสำหรับ Export");
+
+            const rows = itemsToRows(allItems);
+            const ws = XLSX.utils.aoa_to_sheet([EXPORT_HEADERS, ...rows]);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Report");
+            XLSX.writeFile(wb, "Report_Material_Vs_Demold.xlsx");
+        } catch {
+            alert("เกิดข้อผิดพลาดในการ Export");
+        } finally {
+            setIsExporting(false);
         }
     };
 
-    const getExportData = () => {
-        if (!report) return { headers: [], rows: [], title: "" };
+    const handleExportPDF = async () => {
+        try {
+            setIsExporting(true);
+            const allItems = await fetchAllForExport();
+            if (allItems.length === 0) return alert("ไม่มีข้อมูลสำหรับ Export");
 
-        const title = "Report_Molding_Vs_Material";
-        const headers = [
-            "วันที่เบิกม้วน",
-            "รหัสสินค้า",
-            "lot no",
-            "จำนวนเบิก",
-            "วันที่ผลิต",
-            "รหัสสินค้า",
-            "lot no",
-            "จำนวนผลิต",
-            "ผลต่าง",
-        ];
-        const rows = report.items.map((item) => {
-            return [
-                item.materialDate || "null",
-                item.productCode || "null",
-                item.lotNo || "null",
-                item.materialTotalAmount > 0 ? item.materialTotalAmount : "null",
-                item.moldingDate || "null",
-                item.productCode || "null",
-                item.lotNo || "null",
-                item.moldingTotalGood > 0 ? item.moldingTotalGood : "null",
-                item.difference
-            ];
-        });
+            const rows = itemsToRows(allItems);
+            const doc = new jsPDF("landscape", "pt", "a4");
+            doc.setFontSize(16);
+            doc.text("Production Vs Material Report", 40, 40);
 
-        return { headers, rows, title };
+            autoTable(doc, {
+                startY: 60,
+                head: [EXPORT_HEADERS],
+                body: rows,
+                styles: { fontSize: 8 },
+                headStyles: { fillColor: [52, 114, 247] },
+            });
+
+            doc.save("Report_Material_Vs_Demold.pdf");
+        } catch {
+            alert("เกิดข้อผิดพลาดในการ Export");
+        } finally {
+            setIsExporting(false);
+        }
     };
 
-    const handleExportExcel = () => {
-        const { headers, rows, title } = getExportData();
-        if (rows.length === 0) return alert("ไม่มีข้อมูลสำหรับ Export");
-
-        const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, "Report");
-        XLSX.writeFile(wb, `${title}.xlsx`);
-    };
-
-    const handleExportPDF = () => {
-        const { headers, rows, title } = getExportData();
-        if (rows.length === 0) return alert("ไม่มีข้อมูลสำหรับ Export");
-
-        const doc = new jsPDF("landscape", "pt", "a4");
-        doc.setFontSize(16);
-        doc.text("Production Vs Material Report", 40, 40);
-
-        autoTable(doc, {
-            startY: 60,
-            head: [headers],
-            body: rows,
-            styles: { fontSize: 8 },
-            headStyles: { fillColor: [52, 114, 247] },
-        });
-
-        doc.save(`${title}.pdf`);
-    };
-
-    const sortedItems = React.useMemo(() => {
-        if (!report?.items) return [];
-        if (!sortField) return report.items;
-        const copy = [...report.items];
-        copy.sort((a, b) => {
-            const valA = (a as any)[sortField];
-            const valB = (b as any)[sortField];
-            if (typeof valA === "number" && typeof valB === "number") {
-                return sortDir === "asc" ? valA - valB : valB - valA;
-            }
-            const strA = String(valA ?? "");
-            const strB = String(valB ?? "");
-            return sortDir === "asc" ? strA.localeCompare(strB) : strB.localeCompare(strA);
-        });
-        return copy;
-    }, [report?.items, sortField, sortDir]);
+    const items = report?.items ?? [];
 
     return (
         <div className="space-y-6 p-4 md:p-6">
@@ -258,51 +265,35 @@ export default function ProductionReportContent() {
                 <div className="flex flex-wrap items-center gap-2">
                     <button
                         onClick={handleExportExcel}
+                        disabled={isExporting}
                         className={`${btn.base} ${btn.secondary} ${btn.md}`}
                     >
                         <FileText className="h-4 w-4 text-emerald-600" />
-                        Export Excel
+                        {isExporting ? "กำลัง Export..." : "Export Excel"}
                     </button>
                     <button
                         onClick={handleExportPDF}
+                        disabled={isExporting}
                         className={`${btn.base} ${btn.secondary} ${btn.md}`}
                     >
                         <Download className="h-4 w-4 text-red-500" />
-                        Export PDF
+                        {isExporting ? "กำลัง Export..." : "Export PDF"}
                     </button>
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {report && (
-                    <>
-                        <SummaryCard
-                            icon={<Layers size={22} />}
-                            label="ยอดเบิกวัตถุดิบรวม (ม้วน)"
-                            value={report.summary.totalMaterialAmount}
-                            sub={`จำนวนเบิกสะสมทั้งหมด`}
-                            accent="bg-blue-600 shadow-blue-200/50"
-                        />
-                        <SummaryCard
-                            icon={<TrendingUp size={22} />}
-                            label="ยอดผลิตรวม (ชิ้น)"
-                            value={report.summary.totalMoldingGood}
-                            sub={`จำนวนขึ้นรูปสะสมทั้งหมด`}
-                            accent="bg-emerald-600 shadow-emerald-200/50"
-                        />
-                        <SummaryCard
-                            icon={<AlertCircle size={22} />}
-                            label="ผลต่างรวม"
-                            value={report.summary.totalMoldingGood - report.summary.totalMaterialAmount}
-                            sub={`ขึ้นรูปสินค้า - เบิกวัตถุดิบ`}
-                            accent="bg-amber-500 shadow-amber-200/50"
-                        />
-                    </>
-                )}
-            </div>
-
             <div className={dt.wrapper}>
-                <div onClick={() => setIsSearchExpanded((v) => !v)} className={dt.searchBar}>
+                {/* ── Date range label ── */}
+                <div className="flex items-center gap-2 rounded-t-xl bg-brand-500 px-4 py-3">
+                    <CalendarDays className="h-4 w-4 text-white" />
+                    <span className="text-sm font-semibold text-white">
+                        ข้อมูลวันที่{" "}
+                        <span className="font-bold">{toDisplayDate(activeSearch.startDate)}</span>
+                        {" "}ถึงวันที่{" "}
+                        <span className="font-bold">{toDisplayDate(activeSearch.endDate)}</span>
+                    </span>
+                </div>
+                <div onClick={() => setIsSearchExpanded((v) => !v)} className={`${dt.searchBar} border-t`}>
                     <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
                         <svg className="h-4 w-4 text-brand-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -384,14 +375,22 @@ export default function ProductionReportContent() {
                     <table className={dt.table}>
                         <thead className={dt.thead}>
                             <tr>
+                                <th colSpan={4} className="border-b border-r border-gray-200 bg-blue-50 px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-blue-700 dark:border-gray-700 dark:bg-blue-900/20 dark:text-blue-400">
+                                    ข้อมูลการเบิกวัตถุดิบ
+                                </th>
+                                <th colSpan={5} className="border-b border-gray-200 bg-emerald-50 px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-emerald-700 dark:border-gray-700 dark:bg-emerald-900/20 dark:text-emerald-400">
+                                    ข้อมูลการผลิต (แกะสินค้า)
+                                </th>
+                            </tr>
+                            <tr>
                                 <SortableTh field="materialDate" label="วันที่เบิกม้วน" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="productCode" label="รหัสสินค้า" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="lotNo" label="lot no" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="materialTotalAmount" label="จำนวนเบิก" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="moldingDate" label="วันที่ผลิต" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="productCode" label="รหัสสินค้า" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="lotNo" label="lot no" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="moldingTotalGood" label="จำนวนผลิต" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="materialProductCode" label="รหัสสินค้า" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="materialLotNo" label="lot no" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="materialTotalAmount" label="จน.เบิกออก" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="demoldDate" label="วันที่ผลิต" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="demoldProductCode" label="รหัสสินค้า" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="demoldLotNo" label="lot no" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="demoldTotalQty" label="จำนวนผลิต" current={sortField} dir={sortDir} onSort={handleSort} center />
                                 <SortableTh field="difference" label="ผลต่าง" current={sortField} dir={sortDir} onSort={handleSort} center />
                             </tr>
                         </thead>
@@ -411,20 +410,20 @@ export default function ProductionReportContent() {
                                         <span className="text-error-500">{error}</span>
                                     </td>
                                 </tr>
-                            ) : sortedItems.length > 0 ? (
-                                sortedItems.map((item, idx) => (
+                            ) : items.length > 0 ? (
+                                items.map((item, idx) => (
                                     <tr key={idx} className={dt.tr}>
-                                        <td className={dt.tdCenter}>{item.materialDate || "null"}</td>
-                                        <td className={dt.tdCenter}>{item.productCode || "null"}</td>
-                                        <td className={dt.tdCenter}>{item.lotNo || "null"}</td>
+                                        <td className={dt.tdCenter}>{item.materialDate || "-"}</td>
+                                        <td className={dt.tdCenter}>{item.materialProductCode || "-"}</td>
+                                        <td className={dt.tdCenter}>{item.materialLotNo || "-"}</td>
                                         <td className={dt.tdCenter}>
-                                            {item.materialTotalAmount > 0 ? formatNumber(item.materialTotalAmount) : "null"}
+                                            {item.materialTotalAmount > 0 ? formatNumber(item.materialTotalAmount) : "-"}
                                         </td>
-                                        <td className={dt.tdCenter}>{item.moldingDate || "null"}</td>
-                                        <td className={dt.tdCenter}>{item.productCode || "null"}</td>
-                                        <td className={dt.tdCenter}>{item.lotNo || "null"}</td>
+                                        <td className={dt.tdCenter}>{item.demoldDate || "-"}</td>
+                                        <td className={dt.tdCenter}>{item.demoldProductCode || "-"}</td>
+                                        <td className={dt.tdCenter}>{item.demoldLotNo || "-"}</td>
                                         <td className={dt.tdCenter}>
-                                            {item.moldingTotalGood > 0 ? formatNumber(item.moldingTotalGood) : "null"}
+                                            {item.demoldTotalQty > 0 ? formatNumber(item.demoldTotalQty) : "-"}
                                         </td>
                                         <td className={dt.tdCenter}>
                                             <span className={

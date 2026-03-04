@@ -46,7 +46,11 @@
       "Bash(Select-String:*)",
       "Bash(head:*)",
       "Bash(git status -u)",
-      "Bash(git push origin develop)"
+      "Bash(git push origin develop)",
+      "Bash(tasklist)",
+      "Bash(netstat -ano)",
+      "Bash(powershell -Command \"Get-NetTCPConnection -LocalPort 5002 -ErrorAction SilentlyContinue | Select-Object OwningProcess\")",
+      "Bash(# Kill old process and restart taskkill //F //IM TPCS.Api.exe sleep 2 cd /d/WidelyNext/Thepvimol/Code/tpcs/apps/backend && dotnet run 2>&1 & sleep 12 # Test the endpoint without auth curl -s \"\"http://localhost:5002/api/reports/molding-vs-material?page=1&pageSize=5\"\" 2>&1)"
     ]
   }
 }

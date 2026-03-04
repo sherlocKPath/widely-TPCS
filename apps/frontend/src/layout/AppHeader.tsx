@@ -105,47 +105,28 @@ const AppHeader: React.FC = () => {
             )}
           </button>
 
-          {/* Logo (Mobile) */}
+          {/* Logo (Mobile & Tablet) */}
           <Link href="/" className="lg:hidden">
             <Image
               width={154}
               height={32}
               className="dark:hidden"
-              src="./images/logo/logo.svg"
+              src="/images/logo/logo.svg"
               alt="Logo"
+              priority
             />
             <Image
               width={154}
               height={32}
               className="hidden dark:block"
-              src="./images/logo/logo-dark.svg"
+              src="/images/logo/logo-dark.svg"
               alt="Logo"
+              priority
             />
           </Link>
 
-          {/* Mobile Menu Toggle */}
-          <button
-            onClick={toggleApplicationMenu}
-            className="z-99999 flex h-10 w-10 items-center justify-center rounded-lg text-gray-700 hover:bg-gray-100 lg:hidden dark:text-gray-400 dark:hover:bg-gray-800"
-          >
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                fillRule="evenodd"
-                clipRule="evenodd"
-                d="M5.99902 10.4951C6.82745 10.4951 7.49902 11.1667 7.49902 11.9951V12.0051C7.49902 12.8335 6.82745 13.5051 5.99902 13.5051C5.1706 13.5051 4.49902 12.8335 4.49902 12.0051V11.9951C4.49902 11.1667 5.1706 10.4951 5.99902 10.4951ZM17.999 10.4951C18.8275 10.4951 19.499 11.1667 19.499 11.9951V12.0051C19.499 12.8335 18.8275 13.5051 17.999 13.5051C17.1706 13.5051 16.499 12.8335 16.499 12.0051V11.9951C16.499 11.1667 17.1706 10.4951 17.999 10.4951ZM13.499 11.9951C13.499 11.1667 12.8275 10.4951 11.999 10.4951C11.1706 10.4951 10.499 11.1667 10.499 11.9951V12.0051C10.499 12.8335 11.1706 13.5051 11.999 13.5051C12.8275 13.5051 13.499 12.8335 13.499 12.0051V11.9951Z"
-                fill="currentColor"
-              />
-            </svg>
-          </button>
-
-          {/* Desktop Left Section (Home + Factory Badge + Search) */}
-          <div className="hidden items-center gap-4 lg:flex">
+          {/* Left Section (Home + Factory Badge + Search) */}
+          <div className="hidden flex-1 items-center gap-4 lg:flex lg:justify-start">
             {/* 1. Home Button */}
             <Link
               href="/"
@@ -156,10 +137,13 @@ const AppHeader: React.FC = () => {
             </Link>
 
             {/* 2. Factory Badge */}
-            <div className="flex items-center rounded-lg border border-gray-200 bg-white p-1.5 shadow-sm dark:border-gray-800 dark:bg-gray-900">
-              <div className="flex items-center space-x-2 px-3 py-1">
-                <Factory className="h-4 w-4 text-gray-500 dark:text-gray-400" />
-                <span className="text-xs font-bold tracking-wide text-gray-600 uppercase dark:text-gray-300">
+            <div className="hidden flex-col sm:flex">
+              <span className="text-[10px] font-bold tracking-wider text-slate-400 uppercase leading-none">
+                Location
+              </span>
+              <div className="flex items-center space-x-1 mt-0.5">
+                <Factory className="h-3 w-3 text-brand-500" />
+                <span className="text-xs font-bold tracking-tight text-slate-700 dark:text-gray-200">
                   เทพวิมลพลาสติกโรงงาน - กรุงเทพ
                 </span>
               </div>
@@ -189,10 +173,30 @@ const AppHeader: React.FC = () => {
         </div>
 
         {/* Right Section (User & Notification) */}
-        <div
-          className={`${isApplicationMenuOpen ? "flex" : "hidden"} shadow-theme-md w-full items-center justify-between gap-4 px-5 py-4 lg:flex lg:justify-end lg:px-0 lg:shadow-none`}
-        >
-          <div className="2xsm:gap-3 flex items-center gap-2">
+        <div className="flex items-center gap-3 px-3 py-3 lg:gap-4 lg:px-6 lg:py-4 border-b border-gray-200 lg:border-none w-full lg:w-auto justify-end bg-gray-50/50 lg:bg-transparent dark:border-gray-800 dark:bg-[#121212]">
+          {/* 1. Home Button (Mobile/Tablet Only) */}
+          <Link
+            href="/"
+            className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-500 shadow-sm transition-all hover:bg-gray-50 hover:text-gray-700 lg:hidden dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-300"
+            title="กลับหน้าหลัก"
+          >
+            <Home size={18} />
+          </Link>
+
+          {/* 2. Factory Badge (Mobile/Tablet Only) */}
+          <div className="flex flex-1 flex-col truncate lg:hidden">
+            <span className="text-[10px] font-bold tracking-wider text-slate-400 uppercase leading-none">
+              Location
+            </span>
+            <div className="flex items-center space-x-1 mt-0.5 truncate">
+              <Factory className="h-3 w-3 flex-shrink-0 text-brand-500" />
+              <span className="truncate text-[11px] font-bold tracking-tight text-slate-700 sm:text-xs dark:text-gray-200">
+                เทพวิมลพลาสติกโรงงาน - กทม.
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-shrink-0 items-center gap-2">
             <button
               onClick={toggleFullscreen}
               className="flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 shadow-sm transition-all hover:bg-gray-50 hover:text-gray-700 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-300"
@@ -200,10 +204,10 @@ const AppHeader: React.FC = () => {
             >
               {isFullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
             </button>
-            {/* <ThemeToggleButton /> */}
-            {/* <NotificationDropdown /> */}
+            <div className="border-l border-gray-200 pl-2 ml-1 dark:border-gray-800 h-8">
+              <UserDropdown />
+            </div>
           </div>
-          <UserDropdown />
         </div>
       </div>
     </header>

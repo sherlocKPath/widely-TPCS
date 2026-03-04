@@ -8,6 +8,12 @@ public class ReportFilterRequest
     public string? EndDate { get; set; }
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 20;
+
+    /// <summary>Sort field name (camelCase ตรงกับ DTO property)</summary>
+    public string? SortField { get; set; }
+
+    /// <summary>"asc" or "desc" (default: desc)</summary>
+    public string? SortDirection { get; set; }
 }
 
 // ── Report 1: ขึ้นรูป vs เบิกวัตถุดิบ ──
@@ -24,17 +30,17 @@ public class MoldingVsMaterialReportDto
 
 public class MoldingVsMaterialItemDto
 {
-    public string Date { get; set; } = null!;
-    public string ProductCode { get; set; } = null!;
-    public string LotNo { get; set; } = null!;
-
     // เบิกวัตถุดิบ (Material)
     public string? MaterialDate { get; set; }
+    public string? MaterialProductCode { get; set; }
+    public string? MaterialLotNo { get; set; }
     public int MaterialTotalAmount { get; set; }
 
-    // ขึ้นรูป (Molding)
-    public string? MoldingDate { get; set; }
-    public int MoldingTotalGood { get; set; }
+    // การผลิต — ข้อมูลจากแกะสินค้า (Demold)
+    public string? DemoldDate { get; set; }
+    public string? DemoldProductCode { get; set; }
+    public string? DemoldLotNo { get; set; }
+    public int DemoldTotalQty { get; set; }
 
     // ผลต่าง
     public int Difference { get; set; }
@@ -43,7 +49,7 @@ public class MoldingVsMaterialItemDto
 public class MoldingVsMaterialSummaryDto
 {
     public int TotalMaterialAmount { get; set; }
-    public int TotalMoldingGood { get; set; }
+    public int TotalDemoldQty { get; set; }
 }
 
 // ── Report 2: แกะสินค้า vs เข้าคลัง ──
@@ -60,16 +66,16 @@ public class DemoldVsWarehouseReportDto
 
 public class DemoldVsWarehouseItemDto
 {
-    public string Date { get; set; } = null!;
-    public string ProductCode { get; set; } = null!;
-    public string JobNo { get; set; } = null!;
-
     // เข้าคลัง (Warehouse)
     public string? WarehouseDate { get; set; }
+    public string? WarehouseProductCode { get; set; }
+    public string? WarehouseJobNo { get; set; }
     public int WarehouseTotalPcs { get; set; }
 
     // แกะสินค้า (Demold)
     public string? DemoldDate { get; set; }
+    public string? DemoldProductCode { get; set; }
+    public string? DemoldJobNo { get; set; }
     public int DemoldTotalQty { get; set; }
 
     // ผลต่าง
