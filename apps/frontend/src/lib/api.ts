@@ -1,7 +1,14 @@
 import axios from "axios";
 
+const getBaseURL = () => {
+  if (typeof window !== "undefined") {
+    return `http://${window.location.hostname}:5005/api`;
+  }
+  return "http://192.168.1.63:5005/api";
+};
+
 const api = axios.create({
-  baseURL: "192.168.1.63:5005/api",
+  baseURL: getBaseURL(),
   headers: {
     "Content-Type": "application/json",
   },
