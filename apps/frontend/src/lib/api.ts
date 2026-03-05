@@ -1,14 +1,7 @@
 import axios from "axios";
 
-const getBaseURL = () => {
-  if (typeof window !== "undefined") {
-    return `http://${window.location.hostname}:5005/api`;
-  }
-  return "http://192.168.1.63:5005/api";
-};
-
 const api = axios.create({
-  baseURL: getBaseURL(),
+  baseURL: process.env.NEXT_PUBLIC_API_URL,
   headers: {
     "Content-Type": "application/json",
   },
@@ -30,7 +23,6 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401 && typeof window !== "undefined") {
-      // Don't redirect if already on signin page or if this is the login request
       const isLoginRequest = error.config?.url?.includes("/auth/login");
       if (!isLoginRequest && !window.location.pathname.includes("/signin")) {
         localStorage.removeItem("tpcs-token");
