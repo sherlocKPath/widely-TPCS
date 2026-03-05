@@ -2,7 +2,8 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import thepvimolLogo from "@/assets/images/thepvimol-logo.png";
+import logoFull from "@/assets/images/thepvimol-logo.png"; // 32KB Circle logo
+import thepvimolLogo from "@/assets/images/logo.png"; // 77KB Full logo
 import { usePathname } from "next/navigation";
 import { useSidebar } from "../context/SidebarContext";
 import { useAuth } from "../context/AuthContext";
@@ -198,18 +199,22 @@ const AppSidebar: React.FC = () => {
     >
       {/* Logo */}
       <div className={`flex flex-col items-center border-b border-white/5 pt-4 pb-3 ${!sidebarVisible ? "px-4" : "px-6"}`}>
-        <Link href="/">
+        <Link href="/" className="flex w-full justify-center">
           {sidebarVisible ? (
-            <div className="flex w-full cursor-pointer items-center justify-center overflow-hidden rounded-[2rem] border border-white/10 bg-white p-1 shadow-xl transition-transform hover:scale-105 aspect-[2/1]">
-              <Image
-                src={thepvimolLogo}
+            <div className="flex w-full max-w-[220px] cursor-pointer items-center justify-center transition-transform hover:scale-105">
+              <img
+                src={logoFull.src}
                 alt="Thepvimol Logo"
                 className="h-full w-full object-contain"
               />
             </div>
           ) : (
-            <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-lg">
-              <img src="/images/logo/logo-icon.svg" alt="Thepvimol" className="h-full w-full object-contain" />
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-lg p-2 transition-transform hover:scale-105 border border-slate-100 dark:border-white/5">
+              <img
+                src={thepvimolLogo.src}
+                alt="Thepvimol Logo Circle"
+                className="h-full w-full object-cover drop-shadow-sm"
+              />
             </div>
           )}
         </Link>

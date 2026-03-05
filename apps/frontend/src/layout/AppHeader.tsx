@@ -5,6 +5,8 @@ import UserDropdown from "@/components/header/UserDropdown";
 import { useSidebar } from "@/context/SidebarContext";
 import Image from "next/image";
 import Link from "next/link";
+import logoFull from "@/assets/images/thepvimol-logo.png";
+import thepvimolLogo from "@/assets/images/logo.png";
 import React, { useState, useEffect, useRef } from "react";
 import { Home, Factory, Maximize, Minimize } from "lucide-react"; // Import Home Icon
 
@@ -106,23 +108,15 @@ const AppHeader: React.FC = () => {
           </button>
 
           {/* Logo (Mobile & Tablet) */}
-          <Link href="/" className="lg:hidden">
-            <Image
-              width={154}
-              height={32}
-              className="dark:hidden"
-              src="/images/logo/logo.svg"
-              alt="Logo"
-              priority
+          <Link href="/" className="flex items-center gap-3 lg:hidden">
+            <img
+              className="h-10 w-10 object-cover drop-shadow-sm sm:h-11 sm:w-11"
+              src={thepvimolLogo.src}
+              alt="Thepvimol Logo"
             />
-            <Image
-              width={154}
-              height={32}
-              className="hidden dark:block"
-              src="/images/logo/logo-dark.svg"
-              alt="Logo"
-              priority
-            />
+            <span className="text-xl font-extrabold tracking-tight text-[#163765] dark:text-white sm:text-2xl">
+              Thepvimol
+            </span>
           </Link>
 
           {/* Left Section (Home + Factory Badge + Search) */}
