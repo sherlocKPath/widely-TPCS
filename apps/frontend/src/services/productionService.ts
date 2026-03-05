@@ -3,6 +3,7 @@ import type { ApiResponse } from "@/types/auth";
 import type { PaginatedResult } from "@/types/production";
 import type {
   ProductionOrderListItem,
+  ProductionOrderGroupDto,
   ProductionOrderFilterParams,
   ProductionOrderDetail,
 } from "@/types/molding";
@@ -13,6 +14,9 @@ export const productionService = {
 
   getOrders: (params?: ProductionOrderFilterParams) =>
     api.get<ApiResponse<PaginatedResult<ProductionOrderListItem>>>("/production/orders", { params }),
+
+  getGroupedOrders: (params?: ProductionOrderFilterParams) =>
+    api.get<ApiResponse<PaginatedResult<ProductionOrderGroupDto>>>("/production/orders/grouped", { params }),
 
   getOrderById: (id: string) =>
     api.get<ApiResponse<ProductionOrderDetail>>(`/production/orders/${id}`),
@@ -96,4 +100,7 @@ export const productionService = {
     defectRemark?: string | null;
   }) =>
     api.put<ApiResponse<boolean>>(`/production/orders/records/${recordId}`, data),
+
+  deleteProductionRecord: (recordId: string) =>
+    api.delete<ApiResponse<boolean>>(`/production/orders/records/${recordId}`),
 };
