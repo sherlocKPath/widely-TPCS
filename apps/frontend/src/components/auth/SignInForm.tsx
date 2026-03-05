@@ -14,7 +14,7 @@ export default function SignInForm() {
   const [version, setVersion] = useState<string>("");
 
   useEffect(() => {
-    fetch("http://localhost:5002/api/version")
+    fetch("http://localhost:5005/api/version")
       .then((res) => res.json())
       .then((data) => setVersion(data.version ?? data))
       .catch(() => {});
