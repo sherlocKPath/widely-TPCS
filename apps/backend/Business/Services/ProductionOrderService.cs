@@ -58,6 +58,7 @@ public class ProductionOrderService : IProductionOrderService
             .Select(p => new ProductionOrderListDto
             {
                 Id = p.Id,
+                JobOrderId = p.JobOrderId ?? Guid.Empty,
                 JobNo = p.JobOrder != null ? p.JobOrder.JobNo : "",
                 ProductCode = p.JobOrder != null ? p.JobOrder.ProductCode : "",
                 MachineId = p.MachineId,
@@ -71,10 +72,92 @@ public class ProductionOrderService : IProductionOrderService
                 Color = p.Color,
                 FilmCode = p.FilmCode,
                 Remark = p.Remark,
+                RecordCount = p.ProductionRecords.Count,
             })
             .ToListAsync();
 
         return new PaginatedResult<ProductionOrderListDto>(items, totalCount, filter.Page, filter.PageSize);
+    }
+
+    public async Task<PaginatedResult<ProductionOrderGroupDto>> GetGroupedListAsync(ProductionOrderFilterRequest filter)
+    {
+        var query = _unitOfWork.Repository<JobOrder>().Query()
+            .Include(j => j.JobStatusNavigation)
+            .Include(j => j.ProductionOrders)
+                .ThenInclude(p => p.Machine)
+            .Include(j => j.ProductionOrders)
+                .ThenInclude(p => p.Shift)
+            .Include(j => j.ProductionOrders)
+                .ThenInclude(p => p.ProductionRecords)
+            .AsQueryable();
+
+        // Filter by status (comma-separated)
+        if (!string.IsNullOrWhiteSpace(filter.Status))
+        {
+            var statuses = filter.Status.Split(',').Select(s => s.Trim()).Where(s => s.Length > 0).ToList();
+            query = query.Where(j => statuses.Contains(j.JobStatus));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.JobNo))
+            query = query.Where(j => j.JobNo.Contains(filter.JobNo));
+
+        if (!string.IsNullOrWhiteSpace(filter.ProductCode))
+            query = query.Where(j => j.ProductCode.Contains(filter.ProductCode));
+
+        // Date filter: show job if any production order falls within range
+        if (filter.StartDate.HasValue)
+        {
+            var startDate = DateOnly.FromDateTime(filter.StartDate.Value);
+            query = query.Where(j => !j.ProductionOrders.Any() || j.ProductionOrders.Any(p => p.ProductionDate >= startDate));
+        }
+        if (filter.EndDate.HasValue)
+        {
+            var endDate = DateOnly.FromDateTime(filter.EndDate.Value);
+            query = query.Where(j => !j.ProductionOrders.Any() || j.ProductionOrders.Any(p => p.ProductionDate <= endDate));
+        }
+
+        query = query.OrderByDescending(j => j.CreatedAt);
+
+        var totalCount = await query.CountAsync();
+
+        var jobOrders = await query
+            .Skip((filter.Page - 1) * filter.PageSize)
+            .Take(filter.PageSize)
+            .ToListAsync();
+
+        var items = jobOrders.Select(j => new ProductionOrderGroupDto
+        {
+            JobOrderId = j.Id,
+            JobNo = j.JobNo,
+            ProductCode = j.ProductCode,
+            StatusCode = j.JobStatus,
+            StatusName = j.JobStatusNavigation?.StatusName ?? j.JobStatus,
+            OrderCount = j.ProductionOrders.Count,
+            Orders = j.ProductionOrders
+                .OrderByDescending(p => p.ProductionDate)
+                .ThenByDescending(p => p.StartTime)
+                .Select(p => new ProductionOrderListDto
+                {
+                    Id = p.Id,
+                    JobOrderId = j.Id,
+                    JobNo = j.JobNo,
+                    ProductCode = j.ProductCode,
+                    MachineId = p.MachineId,
+                    MachineCode = p.Machine?.MachineCode ?? "",
+                    MachineName = p.Machine?.MachineName ?? p.Machine?.MachineCode ?? "",
+                    ProductionDate = p.ProductionDate,
+                    StartTime = p.StartTime,
+                    EndTime = p.EndTime,
+                    ShiftId = p.ShiftId,
+                    Shift = p.Shift?.Name,
+                    Color = p.Color,
+                    FilmCode = p.FilmCode,
+                    Remark = p.Remark,
+                    RecordCount = p.ProductionRecords.Count,
+                }).ToList(),
+        }).ToList();
+
+        return new PaginatedResult<ProductionOrderGroupDto>(items, totalCount, filter.Page, filter.PageSize);
     }
 
     public async Task<ProductionOrderDetailDto?> GetByIdAsync(Guid id)
@@ -250,6 +333,7 @@ public class ProductionOrderService : IProductionOrderService
     public async Task<bool> CreateProductionRecordAsync(Guid productionOrderId, SaveProductionRecordRequest request)
     {
         var order = await _unitOfWork.Repository<ProductionOrder>().Query()
+            .Include(p => p.ProductionRecords)
             .FirstOrDefaultAsync(p => p.Id == productionOrderId);
 
         if (order == null) return false;
@@ -286,7 +370,57 @@ public class ProductionOrderService : IProductionOrderService
         };
 
         await _unitOfWork.Repository<ProductionRecord>().AddAsync(record);
+
+        // ถ้าเป็นม้วนแรก → อัปเดตสถานะ job_order เป็น IN_PRODUCTION
+        if (order.ProductionRecords.Count == 0)
+        {
+            var jobOrder = await _unitOfWork.Repository<JobOrder>().Query()
+                .FirstOrDefaultAsync(j => j.Id == order.JobOrderId);
+            if (jobOrder != null)
+            {
+                jobOrder.JobStatus = "IN_PRODUCTION";
+                _unitOfWork.Repository<JobOrder>().Update(jobOrder);
+            }
+        }
+
         await _unitOfWork.SaveChangesAsync();
+
+        return true;
+    }
+
+    public async Task<bool> DeleteProductionRecordAsync(Guid recordId)
+    {
+        var record = await _unitOfWork.Repository<ProductionRecord>().Query()
+            .FirstOrDefaultAsync(r => r.Id == recordId);
+
+        if (record == null) return false;
+
+        var productionOrderId = record.ProductionOrderId;
+
+        _unitOfWork.Repository<ProductionRecord>().Delete(record);
+        await _unitOfWork.SaveChangesAsync();
+
+        // ถ้าลบจนไม่เหลือม้วนเลย → เปลี่ยนสถานะ job_order กลับเป็น MAT_ISSUED
+        var remainingCount = await _unitOfWork.Repository<ProductionRecord>().Query()
+            .CountAsync(r => r.ProductionOrderId == productionOrderId);
+
+        if (remainingCount == 0)
+        {
+            var order = await _unitOfWork.Repository<ProductionOrder>().Query()
+                .FirstOrDefaultAsync(p => p.Id == productionOrderId);
+
+            if (order != null)
+            {
+                var jobOrder = await _unitOfWork.Repository<JobOrder>().Query()
+                    .FirstOrDefaultAsync(j => j.Id == order.JobOrderId);
+                if (jobOrder != null)
+                {
+                    jobOrder.JobStatus = "MAT_ISSUED";
+                    _unitOfWork.Repository<JobOrder>().Update(jobOrder);
+                    await _unitOfWork.SaveChangesAsync();
+                }
+            }
+        }
 
         return true;
     }
