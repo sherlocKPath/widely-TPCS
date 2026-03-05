@@ -15,6 +15,7 @@ import {
   X,
   ChevronsUpDown,
 } from "lucide-react";
+import { format } from "date-fns";
 import { toast } from "sonner";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
@@ -370,7 +371,7 @@ export default function MaterialDetailContent({
             </span>
             <div>
               <h1 className="text-xl font-bold tracking-tight text-slate-800 dark:text-white">
-                ใบเบิกวัตถุดิบ{" "}
+                ใบเบิกวัตถุดิบ Job No. :{" "}
                 <span className="text-brand-600 dark:text-brand-400">
                   {detail?.jobNo ?? ""}
                 </span>
@@ -381,7 +382,7 @@ export default function MaterialDetailContent({
             onClick={handleBack}
             className={`${btn.base} ${btn.md} ${btn.secondary} uppercase`}
           >
-            <ChevronLeft size={16} /> <span>Back to list</span>
+            <ChevronLeft size={16} /> <span>กลับหน้าหลัก</span>
           </button>
         </div>
 
@@ -402,7 +403,11 @@ export default function MaterialDetailContent({
                 />
                 <DetailRow
                   label="วันที่สั่งผลิต"
-                  value={detail?.orderDate ?? "-"}
+                  value={
+                    detail?.orderDate
+                      ? format(new Date(detail.orderDate), "dd/MM/yyyy")
+                      : "-"
+                  }
                   isStrong
                 />
                 <DetailRow
@@ -561,7 +566,9 @@ export default function MaterialDetailContent({
                     </td>
                     <td className={dt.td}>{item.lotNo ?? "-"}</td>
                     <td className={dt.tdCenter}>
-                      {item.productionDate ?? "-"}
+                      {item.productionDate
+                        ? format(new Date(item.productionDate), "dd/MM/yyyy")
+                        : "-"}
                     </td>
                     <td
                       className={`${dt.tdCenter} font-bold text-orange-600 dark:text-orange-400`}
@@ -854,7 +861,7 @@ export default function MaterialDetailContent({
           <div className="flex justify-end space-x-3 border-t border-slate-200 bg-slate-50 p-6 dark:border-gray-700 dark:bg-gray-800">
             <button
               onClick={() => setShowFormModal(false)}
-              className={`${btn.base} ${btn.md} ${btn.secondary} tracking-widest uppercase`}
+              className={`${btn.base} ${btn.md} ${btn.secondary} uppercase`}
             >
               ยกเลิก
             </button>
