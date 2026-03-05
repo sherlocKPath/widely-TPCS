@@ -23,7 +23,7 @@ import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm"; // 1. Import form styles
 import type { ApiResponse } from "@/types/auth";
 import type { UserListItem, CreateUserRequest, RoleOption } from "@/types/user";
-import { RotateCcw, Search } from "lucide-react";
+import { RotateCcw, Search, ChevronDown, ChevronUp, Plus } from "lucide-react";
 import { usePermission } from "@/hooks/usePermission";
 
 const ITEMS_PER_PAGE = 8;
@@ -239,13 +239,14 @@ export default function UsersContent() {
   return (
     <div className="space-y-4 p-4 md:p-6 ">
       {/* Header */}
-      <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
-        <div className="flex items-center space-x-2">
-          <span className="text-slate-500">
+      <div className="flex flex-row items-center justify-between gap-2 md:gap-4 border-b border-slate-200 pb-4">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <span className="flex shrink-0 items-center justify-center rounded-lg bg-indigo-50 p-1.5 text-indigo-500 dark:bg-indigo-900/30 dark:text-indigo-400">
             <UserIcon />
           </span>
-          <h1 className="text-xl font-semibold text-slate-700 dark:text-white/90">
-            จัดการผู้ใช้งาน (Users Management)
+          <h1 className="text-sm font-black tracking-tight text-slate-700 uppercase sm:text-lg md:text-xl dark:text-white/90">
+            <span className="hidden sm:inline">จัดการผู้ใช้งาน (Users Management)</span>
+            <span className="sm:hidden">จัดการผู้ใช้งาน</span>
           </h1>
         </div>
         {canCreate && (
@@ -254,10 +255,10 @@ export default function UsersContent() {
               setCreateError("");
               setShowCreateModal(true);
             }}
-            className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
+            className={`${btn.base} ${btn.primary} ${btn.md}`}
           >
-            <PlusIcon />
-            <span>Create User</span>
+            <Plus className="h-4 w-4" />
+            <span>สร้างบัญชีผู้ใช้</span>
           </button>
         )}
       </div>
@@ -270,58 +271,44 @@ export default function UsersContent() {
           className={dt.searchBar}
         >
           <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
-            <svg
-              className="h-4 w-4 text-brand-500"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
-            <span className="text-sm font-bold tracking-tight uppercase">
-              Search User
-            </span>
+            <Search className="text-brand-500 h-4 w-4" />
+            <span className="text-sm font-bold">ค้นหา</span>
           </div>
-          <ChevronDownIcon
-            className={`h-4 w-4 text-gray-500 transition-transform ${isSearchExpanded ? "rotate-180" : ""}`}
-          />
+          {isSearchExpanded ? (
+            <ChevronUp className="h-4 w-4 text-gray-500" />
+          ) : (
+            <ChevronDown className="h-4 w-4 text-gray-500" />
+          )}
         </div>
 
         {/* Search Form (Using form styles) */}
         {isSearchExpanded && (
-          <div className={dt.searchForm}>
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-              <div className={form.field}>
-                <label className={form.label}>Username</label>
+          <form onSubmit={(e) => { e.preventDefault(); handleSearch(); }} className={dt.searchForm}>
+            <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">Username</label>
                 <input
-                  className={form.input}
                   value={searchUsername}
                   onChange={(e) => setSearchUsername(e.target.value)}
                   placeholder="ระบุ Username"
-                  onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
               </div>
-              <div className={form.field}>
-                <label className={form.label}>ชื่อ-นามสกุล</label>
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">ชื่อ-นามสกุล</label>
                 <input
-                  className={form.input}
                   value={searchName}
                   onChange={(e) => setSearchName(e.target.value)}
                   placeholder="ระบุชื่อหรือนามสกุล"
-                  onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
               </div>
-              <div className={form.field}>
-                <label className={form.label}>Role</label>
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">Role</label>
                 <select
-                  className={form.select}
                   value={searchRole}
                   onChange={(e) => setSearchRole(e.target.value)}
+                  className="focus:border-brand-500 w-full cursor-pointer rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 >
                   <option value="">ทั้งหมด</option>
                   {roles.map((r) => (
@@ -331,12 +318,12 @@ export default function UsersContent() {
                   ))}
                 </select>
               </div>
-              <div className={form.field}>
-                <label className={form.label}>สถานะ</label>
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">สถานะ</label>
                 <select
-                  className={form.select}
                   value={searchStatus}
                   onChange={(e) => setSearchStatus(e.target.value)}
+                  className="focus:border-brand-500 w-full cursor-pointer rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 >
                   <option value="">ทั้งหมด</option>
                   <option value="active">Active</option>
@@ -344,27 +331,25 @@ export default function UsersContent() {
                 </select>
               </div>
             </div>
-            <div className="mt-6 flex justify-end space-x-2">
+            <div className="mt-6 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={handleClearSearch}
-                // ใช้ btn.secondary หรือ btn.ghost สำหรับปุ่มล้างค่า
                 className={`${btn.base} ${btn.md} ${btn.secondary}`}
               >
                 <RotateCcw className="h-4 w-4" />
-                <span>ล้างค่า</span>
+                ล้างค่า
               </button>
               <button
                 type="button"
                 onClick={handleSearch}
-                // ใช้ btn.primary สำหรับปุ่มค้นหา (ปุ่มหลัก)
                 className={`${btn.base} ${btn.md} ${btn.primary}`}
               >
                 <Search className="h-4 w-4" />
-                <span>ค้นหา</span>
+                ค้นหา
               </button>
             </div>
-          </div>
+          </form>
         )}
 
         {/* Table Content */}
@@ -373,10 +358,10 @@ export default function UsersContent() {
             <thead className={dt.thead}>
               <tr>
                 <th className={dt.th}>Username</th>
-                <th className={dt.th}>Role</th>
-                <th className={dt.th}>Full Name</th>
-                <th className={dt.th}>Email</th>
-                <th className={`${dt.thCenter} w-28`}>Status</th>
+                <th className={dt.th}>บทบาท</th>
+                <th className={dt.th}>ชื่อ - นามสกุล</th>
+                <th className={dt.th}>อีเมล</th>
+                <th className={`${dt.thCenter} w-28`}>สถานะ</th>
                 <th className={`${dt.thCenter} w-32`}>Login Attempt</th>
                 <th className={`${dt.thCenter} w-24`}>Tool</th>
               </tr>
@@ -612,24 +597,21 @@ export default function UsersContent() {
                     onClick={() =>
                       setNewUser({ ...newUser, isActive: !newUser.isActive })
                     }
-                    className={`flex h-[42px] w-full cursor-pointer items-center justify-between rounded-xl border px-4 transition-all ${
-                      newUser.isActive
-                        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                        : "border-slate-200 bg-slate-50 text-slate-500"
-                    }`}
+                    className={`flex h-[42px] w-full cursor-pointer items-center justify-between rounded-xl border px-4 transition-all ${newUser.isActive
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                      : "border-slate-200 bg-slate-50 text-slate-500"
+                      }`}
                   >
                     <span className="text-sm font-bold">
                       {newUser.isActive ? "Active" : "Inactive"}
                     </span>
                     <div
-                      className={`relative h-6 w-11 rounded-full transition-colors ${
-                        newUser.isActive ? "bg-emerald-500" : "bg-slate-300"
-                      }`}
+                      className={`relative h-6 w-11 rounded-full transition-colors ${newUser.isActive ? "bg-emerald-500" : "bg-slate-300"
+                        }`}
                     >
                       <span
-                        className={`absolute top-1 left-1 h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${
-                          newUser.isActive ? "translate-x-5" : "translate-x-0"
-                        }`}
+                        className={`absolute top-1 left-1 h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${newUser.isActive ? "translate-x-5" : "translate-x-0"
+                          }`}
                       />
                     </div>
                   </div>

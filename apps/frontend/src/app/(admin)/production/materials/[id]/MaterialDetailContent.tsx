@@ -14,6 +14,7 @@ import {
   Package,
   X,
   ChevronsUpDown,
+  Calendar,
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -38,6 +39,7 @@ import { masterService } from "@/services/masterService";
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm";
+import FlatpickrDateInput from "@/components/ui/datepicker/FlatpickrDateInput";
 import type {
   MaterialRequisitionDetailDto,
   MaterialRequisitionItemDto,
@@ -234,7 +236,7 @@ export default function MaterialDetailContent({
       materialCode: item.materialCode ?? "",
       locationCode: item.locationCode ?? "",
       lotNo: item.lotNo ?? "",
-      productionDate: item.productionDate ?? "",
+      productionDate: item.productionDate ? item.productionDate.slice(0, 10) : "",
       amount: item.amount ?? "",
       remark: item.remark ?? "",
     });
@@ -371,7 +373,7 @@ export default function MaterialDetailContent({
             </span>
             <div>
               <h1 className="text-xl font-bold tracking-tight text-slate-800 dark:text-white">
-                ใบเบิกวัตถุดิบ Job No. :{" "}
+                ใบเบิกวัตถุดิบ Job No :{" "}
                 <span className="text-brand-600 dark:text-brand-400">
                   {detail?.jobNo ?? ""}
                 </span>
@@ -382,7 +384,7 @@ export default function MaterialDetailContent({
             onClick={handleBack}
             className={`${btn.base} ${btn.md} ${btn.secondary} uppercase`}
           >
-            <ChevronLeft size={16} /> <span>กลับหน้าหลัก</span>
+            <ChevronLeft size={16} /> <span>กลับ</span>
           </button>
         </div>
 
@@ -514,7 +516,7 @@ export default function MaterialDetailContent({
               <thead className={dt.thead}>
                 <tr>
                   <th className={`${dt.thCenter} w-28`}>Tool</th>
-                  <th className={`${dt.thCenter} w-28`}>ลำดับที่</th>
+                  <th className={`${dt.thCenter} w-28`}>ลำดับ</th>
                   <th className={dt.th}>รหัสวัตถุดิบ</th>
                   <th className={dt.th}>Lot No.</th>
                   <th className={dt.thCenter}>วันที่ผลิตวัตถุดิบ</th>
@@ -593,6 +595,7 @@ export default function MaterialDetailContent({
           onClose={() => setShowFormModal(false)}
           showCloseButton={false}
           className="max-w-[56rem]"
+          disableClickOutside={true}
         >
           {/* Modal Header */}
           <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
@@ -642,7 +645,7 @@ export default function MaterialDetailContent({
                     </Button>
                   </PopoverTrigger>
                   <PopoverPortal>
-                    <PopoverContent className="w-80 p-0">
+                    <PopoverContent className="w-80 p-0" side="bottom" align="start">
                       <Command>
                         <CommandInput
                           placeholder="ค้นหารหัสหรือชื่อวัตถุดิบ..."
@@ -705,7 +708,7 @@ export default function MaterialDetailContent({
                     </Button>
                   </PopoverTrigger>
                   <PopoverPortal>
-                    <PopoverContent className="w-80 p-0">
+                    <PopoverContent className="w-80 p-0" side="bottom" align="start">
                       <Command>
                         <CommandInput
                           placeholder="ค้นหารหัสหรือชื่อ Location..."
@@ -767,7 +770,7 @@ export default function MaterialDetailContent({
                       </Button>
                     </PopoverTrigger>
                     <PopoverPortal>
-                      <PopoverContent className="w-80 p-0">
+                      <PopoverContent className="w-80 p-0" side="bottom" align="start">
                         <Command>
                           <CommandInput placeholder="ค้นหา Lot No..." />
                           <CommandList>
@@ -817,15 +820,18 @@ export default function MaterialDetailContent({
             </div>
 
             <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-              {/* Production Date — molding list style */}
+              {/* Production Date — exact styling like CuttingContent */}
               <div className={form.field}>
                 <label className={form.label}>วันที่ผลิตวัตถุดิบ</label>
-                <input
-                  type="date"
+                <FlatpickrDateInput
                   name="productionDate"
-                  className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                   value={formData.productionDate}
-                  onChange={handleInputChange}
+                  onChange={(name, value) => {
+                    handleInputChange({
+                      target: { name, value },
+                    } as React.ChangeEvent<HTMLInputElement>);
+                  }}
+                  placeholder="ระบุวันที่ผลิตวัตถุดิบ"
                 />
               </div>
 
@@ -889,6 +895,7 @@ export default function MaterialDetailContent({
         onClose={() => setShowDeleteConfirm(false)}
         showCloseButton={false}
         className="max-w-sm"
+        disableClickOutside={true}
       >
         <div className="p-6 text-center">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-50 text-red-500 dark:bg-red-900/20 dark:text-red-400">

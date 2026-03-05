@@ -211,33 +211,38 @@ export default function WarehouseDetailsContent({
   return (
     <div className="flex h-[calc(100vh-65px)] flex-col overflow-hidden bg-[#f8fafc] font-sans text-slate-800">
       {/* --- 1. TOP HEADER BAR (sticky within this container) --- */}
-      <div className="sticky top-0 z-30 flex shrink-0 flex-col items-center justify-between gap-4 border-b border-slate-200 bg-white px-6 py-5 shadow-sm md:flex-row lg:px-8">
-        <div className="flex items-center space-x-3">
-          <span className="text-indigo-600 dark:text-indigo-400">
-            <Database size={24} />
-          </span>
-          <h1 className="text-2xl font-black tracking-tight text-slate-800 uppercase dark:text-white">
-            สินค้าส่งเข้าคลังประจำวันที่ :{" "}
+      <div className="sticky top-0 z-30 flex shrink-0 flex-row items-center justify-between gap-4 border-b border-slate-200 bg-white p-4 shadow-sm md:px-6 md:py-4 lg:px-8 w-full">
+        {/* Left side: Icon & Title */}
+        <div className="flex shrink-0 items-center gap-2.5">
+          <div className="flex shrink-0 items-center justify-center rounded-lg bg-indigo-50 p-1.5 text-indigo-600 md:p-2 dark:bg-indigo-900/30 dark:text-indigo-400">
+            <Database size={18} className="md:h-5 md:w-5" />
+          </div>
+          <h1 className="text-base font-black tracking-tight text-slate-800 uppercase sm:text-lg md:text-xl dark:text-white shrink-0">
+            <span className="hidden sm:inline">สินค้าส่งเข้าคลังประจำวันที่ : </span>
+            <span className="sm:hidden">วันที่ : </span>
             <span className="text-indigo-600 dark:text-indigo-400">
               {loading ? "Loading..." : formatDate(headerDate)}
             </span>
           </h1>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2 lg:gap-3">
           <button
             onClick={() => router.push("/warehouse")}
-            className={`${btn.base} ${btn.md} ${btn.secondary} uppercase`}
+            className={`${btn.base} rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-[10px] font-bold text-gray-700 shadow-sm transition-all hover:bg-gray-50 active:scale-95 sm:px-3 sm:py-2 sm:text-xs md:px-4 md:py-2.5 md:text-sm lg:px-5 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 flex items-center gap-1 uppercase whitespace-nowrap`}
           >
-            <ChevronLeft size={16} /> <span>Back to list</span>
+            <ChevronLeft size={14} className="sm:h-4 sm:w-4" />
+            <span className="hidden lg:inline">กลับหน้าหลัก</span>
+            <span className="lg:hidden">กลับ</span>
           </button>
           {canCreate && (
             <button
               onClick={handleAddClick}
-              className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
+              className={`${btn.base} bg-brand-500 rounded-lg px-2 py-1.5 text-[10px] font-bold text-white shadow-md transition-all hover:bg-brand-600 active:scale-95 sm:px-3 sm:py-2 sm:text-xs md:px-4 md:py-2.5 md:text-sm lg:px-5 flex items-center gap-1 uppercase whitespace-nowrap`}
             >
-              <Plus size={18} />
-              <span>เพิ่มรายการสินค้า</span>
+              <Plus size={14} className="sm:h-[16px] sm:w-[16px]" />
+              <span className="hidden lg:inline">เพิ่มรายการสินค้า</span>
+              <span className="lg:hidden">เพิ่มรายการ</span>
             </button>
           )}
         </div>
