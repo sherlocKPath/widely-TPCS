@@ -107,7 +107,10 @@ export default function CreateMoldingModal({
               สร้างบันทึกขึ้นรูป
             </h3>
             <p className="text-xs font-medium text-emerald-100">
-              Job No. {jobOrder.jobNo} | {jobOrder.productCode}
+              Job No: {jobOrder.jobNo}
+            </p>
+            <p className="text-xs font-medium text-emerald-100">
+              รหัสสินค้า: {jobOrder.productCode}
             </p>
           </div>
         </div>
@@ -115,34 +118,6 @@ export default function CreateMoldingModal({
 
       {/* Body */}
       <div className="space-y-5 p-8">
-        {/* ข้อมูล Job Order (read-only) */}
-        <div className="rounded-xl border border-slate-100 bg-slate-50 p-4 space-y-2">
-          <div className="flex justify-between">
-            <span className="text-[10px] font-bold uppercase text-slate-400">
-              Job No.
-            </span>
-            <span className="text-sm font-black text-slate-700">
-              {jobOrder.jobNo}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-[10px] font-bold uppercase text-slate-400">
-              รหัสสินค้า
-            </span>
-            <span className="text-sm font-bold text-slate-700">
-              {jobOrder.productCode}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-[10px] font-bold uppercase text-slate-400">
-              จำนวน
-            </span>
-            <span className="text-sm font-bold text-slate-700">
-              {jobOrder.quantity.toLocaleString()}
-            </span>
-          </div>
-        </div>
-
         {/* กะผลิต — Combobox */}
         <div className={form.field}>
           <label className={form.label}>กะผลิต</label>
@@ -207,28 +182,6 @@ export default function CreateMoldingModal({
             </PopoverPortal>
           </Popover>
         </div>
-
-        {/* แสดงเวลาเริ่ม/สิ้นสุดจาก shift */}
-        {selectedShift && (
-          <div className="flex gap-4">
-            <div className="flex-1 rounded-xl border border-blue-100 bg-blue-50 p-3">
-              <p className="text-[9px] font-bold uppercase text-blue-400">
-                เวลาเริ่ม
-              </p>
-              <p className="text-sm font-black text-blue-700">
-                {selectedShift.startTime.slice(0, 5)} น.
-              </p>
-            </div>
-            <div className="flex-1 rounded-xl border border-blue-100 bg-blue-50 p-3">
-              <p className="text-[9px] font-bold uppercase text-blue-400">
-                เวลาสิ้นสุด
-              </p>
-              <p className="text-sm font-black text-blue-700">
-                {selectedShift.endTime.slice(0, 5)} น.
-              </p>
-            </div>
-          </div>
-        )}
 
         {/* เครื่องจักร — Combobox */}
         <div className={form.field}>

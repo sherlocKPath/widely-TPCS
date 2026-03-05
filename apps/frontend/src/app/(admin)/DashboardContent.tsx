@@ -61,22 +61,22 @@ export default function DashboardContent() {
             <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
                 <div>
                     <h1 className="text-3xl font-black uppercase tracking-tight text-slate-800 dark:text-white">
-                        Production Dashboard
+                        Dashboard
                     </h1>
-                    <p className="mt-1 font-bold text-slate-500 dark:text-gray-400">
+                    {/* <p className="mt-1 font-bold text-slate-500 dark:text-gray-400">
                         ภาพรวมสถานะการทำงานประจำวัน :{" "}
                         <span className="text-blue-600">{currentDate}</span>
-                    </p>
+                    </p> */}
                 </div>
                 <div className="flex items-center gap-3">
-                    <button
+                    {/* <button
                         onClick={fetchSummary}
                         disabled={loading}
                         className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 shadow-sm transition hover:bg-slate-50 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
                     >
                         <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
                         รีเฟรช
-                    </button>
+                    </button> */}
                     <div className="flex items-center space-x-3 rounded-2xl border border-slate-100 bg-white p-2 shadow-sm dark:border-gray-800 dark:bg-gray-900">
                         <div className="rounded-xl bg-blue-50 p-2 text-blue-600 dark:bg-blue-900/30">
                             <Clock size={20} />
@@ -91,13 +91,12 @@ export default function DashboardContent() {
                 </div>
             </div>
 
-            {/* --- 2. KPI Summary Cards --- */}
+            {/* --- 2. KPI Summary Cards 
             <div>
                 <h3 className="mb-4 ml-1 text-xs font-black uppercase tracking-[0.2em] text-slate-400">
                     Today&apos;s Summary
                 </h3>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    {/* Job Orders */}
                     <KpiCard
                         loading={loading}
                         icon={<BarChart3 size={22} />}
@@ -113,8 +112,6 @@ export default function DashboardContent() {
                         ]}
                         href="/production/job-orders"
                     />
-
-                    {/* Molding */}
                     <KpiCard
                         loading={loading}
                         icon={<Activity size={22} />}
@@ -128,8 +125,6 @@ export default function DashboardContent() {
                         ]}
                         href="/production/molding"
                     />
-
-                    {/* Warehouse Inbound */}
                     <KpiCard
                         loading={loading}
                         icon={<Boxes size={22} />}
@@ -144,8 +139,6 @@ export default function DashboardContent() {
                         ]}
                         href="/warehouse"
                     />
-
-                    {/* Demold & Cutting */}
                     <KpiCard
                         loading={loading}
                         icon={<Package size={22} />}
@@ -162,38 +155,39 @@ export default function DashboardContent() {
                     />
                 </div>
             </div>
+            --- */}
 
             {/* --- 3. Production Quick Actions --- */}
             <div className="mb-8">
                 <h3 className="mb-4 ml-1 text-xs font-black uppercase tracking-[0.2em] text-slate-400">
-                    System Quick Actions
+                    Quick Actions
                 </h3>
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
                     <ShortcutCard
                         icon={<Layers size={22} />}
                         label="เบิกวัตถุดิบ"
-                        detail="Issue Material"
+                        detail="Material"
                         color="blue"
                         href="/production/materials"
                     />
                     <ShortcutCard
                         icon={<Settings size={22} />}
-                        label="บันทึกการขึ้นรูป"
-                        detail="Molding Entry"
+                        label="ขึ้นรูปสินค้า"
+                        detail="Molding"
                         color="indigo"
                         href="/production/molding"
                     />
                     <ShortcutCard
                         icon={<Scissors size={22} />}
-                        label="บันทึกการตัด"
-                        detail="Cutting Record"
+                        label="สรุปการตัดสินค้า"
+                        detail="Cutting"
                         color="orange"
                         href="/production/cutting"
                     />
                     <ShortcutCard
                         icon={<CheckSquare size={22} />}
-                        label="บันทึกการแกะสินค้า"
-                        detail="Demold Record"
+                        label="สรุปการแกะสินค้า"
+                        detail="Demold"
                         color="emerald"
                         href="/production/demold"
                     />

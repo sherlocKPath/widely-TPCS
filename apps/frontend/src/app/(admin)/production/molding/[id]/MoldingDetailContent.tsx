@@ -16,7 +16,9 @@ import {
   Edit3,
   Package,
   Save,
+  Trash2,
 } from "lucide-react";
+import { toast } from "sonner";
 import { productionService } from "@/services/productionService";
 import Badge from "@/components/ui/badge/Badge";
 import type {
@@ -59,7 +61,7 @@ const QC_FLAGS: { key: keyof ProductionRecordItem; label: string }[] = [
 
 export default function MoldingDetailContent({ id }: MoldingDetailContentProps) {
   const router = useRouter();
-  const { canCreate, canEdit } = usePermission("/production/molding");
+  const { canCreate, canEdit, canDelete } = usePermission("/production/molding");
   const [detail, setDetail] = useState<ProductionOrderDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -176,6 +178,21 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
   const handleSaveQualityStandards = (data: UpdateQualityStandardsData) => {
     setPendingChanges((prev) => ({ ...prev, ...data }));
     setActiveModal(null);
+  };
+
+  const handleDeleteRecord = async (rec: ProductionRecordItem) => {
+    if (!confirm(`ยืนยันลบข้อมูลม้วน Seq ${rec.seq ?? ""} (Lot: ${rec.lotNo ?? "N/A"}) ?`)) return;
+    try {
+      const res = await productionService.deleteProductionRecord(rec.id);
+      if (res.data.success) {
+        toast.success("ลบข้อมูลม้วนเรียบร้อยแล้ว");
+        loadDetail();
+      } else {
+        toast.error(res.data.message || "เกิดข้อผิดพลาด");
+      }
+    } catch {
+      toast.error("ระบบขัดข้อง ไม่สามารถลบได้");
+    }
   };
 
   const handleSaveAndExit = async () => {
@@ -432,6 +449,14 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                                           <Edit2 size={14} />
                                         </button>
                                       )}
+                                      {canDelete && (
+                                        <button
+                                          onClick={() => handleDeleteRecord(rec)}
+                                          className={`${btn.base} ${btn.icon} border border-red-200 bg-white text-red-500 hover:bg-red-50 hover:text-red-600`}
+                                        >
+                                          <Trash2 size={14} />
+                                        </button>
+                                      )}
                                     </div>
                                   </td>
                                   <td className="px-4 py-4 text-center font-black text-slate-400">
@@ -577,6 +602,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
         <AddRollModal
           productionOrderId={detail?.id || ""}
           productCode={detail?.productCode || ""}
+          jobOrderId={detail?.jobOrderId || id}
           rollNumber={(detail?.records.length ?? 0) + 1}
           onClose={() => setShowAddModal(false)}
           onSaved={loadDetail}
@@ -586,6 +612,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
         <AddRollModal
           productionOrderId={detail?.id || ""}
           productCode={detail?.productCode || ""}
+          jobOrderId={detail?.jobOrderId || id}
           rollNumber={editingRoll.seq ?? 0}
           recordId={editingRoll.id}
           initialData={editingRoll}

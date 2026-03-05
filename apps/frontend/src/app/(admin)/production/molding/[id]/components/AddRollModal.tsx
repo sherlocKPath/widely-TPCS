@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Edit2, Plus, Save, ChevronsUpDown, Check } from "lucide-react";
 import { toast } from "sonner";
 import { Modal } from "@/components/ui/modal";
@@ -9,8 +9,10 @@ import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm";
 import { productionService } from "@/services/productionService";
 import { masterService } from "@/services/masterService";
+import { materialService } from "@/services/materialService";
 import type { ProductionRecordItem } from "@/types/molding";
 import type { InventoryLotLookupDto } from "@/types/master";
+import type { MaterialRequisitionItemDto } from "@/types/production";
 
 // --- shadcn/ui components ---
 import { Button } from "@/components/ui/button";
@@ -33,6 +35,7 @@ import { cn } from "@/lib/utils";
 interface AddRollModalProps {
   productionOrderId: string;
   productCode: string;
+  jobOrderId: string;
   rollNumber: number;
   onClose: () => void;
   onSaved: () => void;
@@ -91,6 +94,7 @@ const EMPTY_QC_FLAGS: QcFlags = {
 export default function AddRollModal({
   productionOrderId,
   productCode,
+  jobOrderId,
   rollNumber,
   onClose,
   onSaved,
@@ -111,20 +115,57 @@ export default function AddRollModal({
   const [qcFlags, setQcFlags] = useState<QcFlags>(EMPTY_QC_FLAGS);
   const [isSaving, setIsSaving] = useState(false);
 
+  // Material code combobox state
+  const [materialItems, setMaterialItems] = useState<MaterialRequisitionItemDto[]>([]);
+  const [selectedMaterialCode, setSelectedMaterialCode] = useState("");
+  const [selectedLocationCode, setSelectedLocationCode] = useState("");
+  const [materialPopoverOpen, setMaterialPopoverOpen] = useState(false);
+
   // Lot No. combobox state
   const [lots, setLots] = useState<InventoryLotLookupDto[]>([]);
   const [lotPopoverOpen, setLotPopoverOpen] = useState(false);
 
-  // Load lots from API
+  // Unique material + location combinations from material requisition items
+  const uniqueMaterials = useMemo(() => {
+    const seen = new Set<string>();
+    const result: { materialCode: string; locationCode: string | null }[] = [];
+    for (const item of materialItems) {
+      if (!item.materialCode) continue;
+      const key = `${item.materialCode}|${item.locationCode ?? ""}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        result.push({ materialCode: item.materialCode, locationCode: item.locationCode });
+      }
+    }
+    return result;
+  }, [materialItems]);
+
+  // Load material requisition items
   useEffect(() => {
-    if (!productCode) return;
+    if (!jobOrderId) return;
+    materialService
+      .getDetail(jobOrderId)
+      .then((res) => {
+        if (res.data.success && res.data.data) {
+          setMaterialItems(res.data.data.items);
+        }
+      })
+      .catch(console.error);
+  }, [jobOrderId]);
+
+  // Load lots when material code or location changes
+  useEffect(() => {
+    if (!selectedMaterialCode) {
+      setLots([]);
+      return;
+    }
     masterService
-      .getInventoryLotLookup(productCode)
+      .getInventoryLotLookup(selectedMaterialCode, selectedLocationCode || undefined)
       .then((res) => {
         if (res.data.success && res.data.data) setLots(res.data.data);
       })
       .catch(console.error);
-  }, [productCode]);
+  }, [selectedMaterialCode, selectedLocationCode]);
 
   // Pre-fill form in edit mode
   useEffect(() => {
@@ -222,6 +263,82 @@ export default function AddRollModal({
           <h4 className="border-b pb-2 text-sm font-black uppercase text-blue-700">
             วัตถุดิบและสเปค
           </h4>
+
+          {/* รหัสวัตถุดิบ — Combobox */}
+          <div className={form.field}>
+            <label className={form.label}>รหัสวัตถุดิบ</label>
+            <Popover open={materialPopoverOpen} onOpenChange={setMaterialPopoverOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={materialPopoverOpen}
+                  className="w-full justify-between font-normal text-slate-800"
+                >
+                  {selectedMaterialCode ? (
+                    <span>
+                      {selectedMaterialCode}
+                      {selectedLocationCode && (
+                        <span className="ml-1 text-gray-400">({selectedLocationCode})</span>
+                      )}
+                    </span>
+                  ) : (
+                    "เลือกรหัสวัตถุดิบ..."
+                  )}
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverPortal>
+                <PopoverContent className="w-80 p-0" side="bottom">
+                  <Command>
+                    <CommandInput placeholder="ค้นหารหัสวัตถุดิบ..." />
+                    <CommandList>
+                      <CommandEmpty>ไม่พบข้อมูลวัตถุดิบ</CommandEmpty>
+                      <CommandGroup>
+                        {uniqueMaterials.map((mat, idx) => {
+                          const isSelected =
+                            selectedMaterialCode === mat.materialCode &&
+                            selectedLocationCode === (mat.locationCode ?? "");
+                          return (
+                            <CommandItem
+                              key={`${mat.materialCode}-${mat.locationCode ?? ""}-${idx}`}
+                              value={`${mat.materialCode} ${mat.locationCode ?? ""}`}
+                              onSelect={() => {
+                                if (isSelected) {
+                                  setSelectedMaterialCode("");
+                                  setSelectedLocationCode("");
+                                } else {
+                                  setSelectedMaterialCode(mat.materialCode);
+                                  setSelectedLocationCode(mat.locationCode ?? "");
+                                }
+                                setMaterialPopoverOpen(false);
+                                // Reset lot when material changes
+                                setLotNo("");
+                                setLots([]);
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  isSelected ? "opacity-100" : "opacity-0"
+                                )}
+                              />
+                              <span className="font-bold">{mat.materialCode}</span>
+                              {mat.locationCode && (
+                                <span className="ml-auto text-xs text-emerald-600">
+                                  {mat.locationCode}
+                                </span>
+                              )}
+                            </CommandItem>
+                          );
+                        })}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </PopoverPortal>
+            </Popover>
+          </div>
 
           {/* Lot No. — Combobox (Popover + Command) */}
           <div className={form.field}>

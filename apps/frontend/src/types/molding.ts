@@ -1,5 +1,6 @@
 export interface ProductionOrderListItem {
   id: string;
+  jobOrderId: string;
   jobNo: string;
   productCode: string;
   machineId: number;
@@ -13,6 +14,17 @@ export interface ProductionOrderListItem {
   color: string | null;
   filmCode: string | null;
   remark: string | null;
+  recordCount: number;
+}
+
+export interface ProductionOrderGroupDto {
+  jobOrderId: string;
+  jobNo: string;
+  productCode: string;
+  statusCode: string;
+  statusName: string;
+  orderCount: number;
+  orders: ProductionOrderListItem[];
 }
 
 export interface ProductionOrderFilterParams {
@@ -20,6 +32,7 @@ export interface ProductionOrderFilterParams {
   productCode?: string;
   machineCode?: string;
   shift?: string;
+  status?: string;
   startDate?: string;
   endDate?: string;
   page?: number;
