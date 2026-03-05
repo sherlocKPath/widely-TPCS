@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import {
     BarChart3,
-    Package,
     Layers,
     Warehouse,
     TrendingUp,
@@ -204,63 +203,54 @@ export default function ReportsContent() {
         let title = "";
 
         if (reportType === "molding-vs-material" && moldingReport) {
-            title = "Report_Molding_Vs_Material";
+            title = "Report_Material_Vs_Demold";
             headers = [
-                "Job No.",
                 "Product Code",
-                "Order Qty",
-                "Material Draw (Rolls)",
-                "Molding Good (Pcs)",
-                "Molding Defect (Pcs)",
-                "Job Status",
+                "Lot No",
+                "Material Amount",
+                "Demold Qty",
+                "Difference",
                 "Completeness",
             ];
             rows = moldingReport.items.map((item) => {
                 let statusStr = "-";
-                if (item.materialItemCount > 0 && item.moldingRecordCount > 0) statusStr = "Complete";
-                else if (item.materialItemCount > 0 && item.moldingRecordCount === 0) statusStr = "Waiting Molding";
-                else if (item.materialItemCount === 0 && item.moldingRecordCount > 0) statusStr = "Molded";
+                if (item.materialTotalAmount > 0 && item.demoldTotalQty > 0) statusStr = "Complete";
+                else if (item.materialTotalAmount > 0 && item.demoldTotalQty === 0) statusStr = "Waiting Demold";
+                else if (item.materialTotalAmount === 0 && item.demoldTotalQty > 0) statusStr = "Demolded";
 
                 return [
-                    item.jobNo,
-                    item.productCode,
-                    item.orderQty,
-                    item.materialTotalRolls,
-                    item.moldingTotalGood,
-                    item.moldingQtyDefect,
-                    item.statusName,
+                    item.materialProductCode || item.demoldProductCode || "-",
+                    item.materialLotNo || item.demoldLotNo || "-",
+                    item.materialTotalAmount,
+                    item.demoldTotalQty,
+                    item.difference,
                     statusStr,
                 ];
             });
         } else if (reportType === "demold-vs-warehouse" && demoldReport) {
             title = "Report_Demold_Vs_Warehouse";
             headers = [
+                "วันที่รับเข้า",
+                "รหัสสินค้า",
                 "Job No.",
-                "Product Code",
-                "Order Qty",
-                "Demold Qty (Pcs)",
-                "Warehouse (Boxes)",
-                "Warehouse (Pcs)",
-                "Job Status",
-                "Completeness",
+                "จำนวนรับเข้า",
+                "วันที่ผลิต",
+                "รหัสสินค้า",
+                "Job No.",
+                "จำนวนผลิต",
+                "ผลต่าง",
             ];
-            rows = demoldReport.items.map((item) => {
-                let statusStr = "-";
-                if (item.demoldItemCount > 0 && item.warehouseItemCount > 0) statusStr = "Complete";
-                else if (item.demoldItemCount > 0 && item.warehouseItemCount === 0) statusStr = "Waiting Warehouse";
-                else if (item.demoldItemCount === 0 && item.warehouseItemCount > 0) statusStr = "In Warehouse";
-
-                return [
-                    item.jobNo,
-                    item.productCode,
-                    item.orderQty,
-                    item.demoldTotalQty,
-                    item.warehouseTotalBoxes,
-                    item.warehouseTotalPcs,
-                    item.statusName,
-                    statusStr,
-                ];
-            });
+            rows = demoldReport.items.map((item) => [
+                item.warehouseDate || "-",
+                item.warehouseProductCode || "-",
+                item.warehouseJobNo || "-",
+                item.warehouseTotalPcs > 0 ? item.warehouseTotalPcs : "-",
+                item.demoldDate || "-",
+                item.demoldProductCode || "-",
+                item.demoldJobNo || "-",
+                item.demoldTotalQty > 0 ? item.demoldTotalQty : "-",
+                item.difference,
+            ]);
         }
         return { headers, rows, title };
     };
@@ -297,36 +287,36 @@ export default function ReportsContent() {
     // ── render helpers ──
 
     const getMoldingStatusBadge = (item: MoldingVsMaterialItem) => {
-        if (item.materialItemCount > 0 && item.moldingRecordCount > 0) {
+        if (item.materialTotalAmount > 0 && item.demoldTotalQty > 0) {
             return (
                 <Badge variant="light" color="success" size="sm">ครบถ้วน</Badge>
             );
         }
-        if (item.materialItemCount > 0 && item.moldingRecordCount === 0) {
+        if (item.materialTotalAmount > 0 && item.demoldTotalQty === 0) {
             return (
-                <Badge variant="light" color="warning" size="sm">รอขึ้นรูป</Badge>
+                <Badge variant="light" color="warning" size="sm">รอแกะสินค้า</Badge>
             );
         }
-        if (item.materialItemCount === 0 && item.moldingRecordCount > 0) {
+        if (item.materialTotalAmount === 0 && item.demoldTotalQty > 0) {
             return (
-                <Badge variant="light" color="info" size="sm">ขึ้นรูปแล้ว</Badge>
+                <Badge variant="light" color="info" size="sm">แกะสินค้าแล้ว</Badge>
             );
         }
         return <Badge variant="light" color="light" size="sm">–</Badge>;
     };
 
     const getDemoldStatusBadge = (item: DemoldVsWarehouseItem) => {
-        if (item.demoldItemCount > 0 && item.warehouseItemCount > 0) {
+        if (item.demoldTotalQty > 0 && item.warehouseTotalPcs > 0) {
             return (
                 <Badge variant="light" color="success" size="sm">ครบถ้วน</Badge>
             );
         }
-        if (item.demoldItemCount > 0 && item.warehouseItemCount === 0) {
+        if (item.demoldTotalQty > 0 && item.warehouseTotalPcs === 0) {
             return (
                 <Badge variant="light" color="warning" size="sm">รอเข้าคลัง</Badge>
             );
         }
-        if (item.demoldItemCount === 0 && item.warehouseItemCount > 0) {
+        if (item.demoldTotalQty === 0 && item.warehouseTotalPcs > 0) {
             return (
                 <Badge variant="light" color="info" size="sm">เข้าคลังแล้ว</Badge>
             );
@@ -429,32 +419,25 @@ export default function ReportsContent() {
                 {reportType === "molding-vs-material" && moldingReport && (
                     <>
                         <SummaryCard
-                            icon={<Package size={22} />}
-                            label="Job Orders ทั้งหมด"
-                            value={moldingReport.summary.totalJobs}
-                            sub={`พบข้อมูลเบิกวัตถุดิบ ${moldingReport.summary.jobsWithMaterial} Job`}
-                            accent="bg-indigo-600 shadow-indigo-200/50"
-                        />
-                        <SummaryCard
                             icon={<Layers size={22} />}
-                            label="วัตถุดิบเบิก (ม้วน)"
-                            value={moldingReport.summary.totalMaterialRolls}
-                            sub={`จาก ${moldingReport.summary.jobsWithMaterial} Jobs`}
+                            label="ยอดเบิกวัตถุดิบรวม (ม้วน)"
+                            value={moldingReport.summary.totalMaterialAmount}
+                            sub="จำนวนเบิกสะสมทั้งหมด"
                             accent="bg-blue-600 shadow-blue-200/50"
                         />
                         <SummaryCard
                             icon={<TrendingUp size={22} />}
-                            label="ขึ้นรูป ดี (ชิ้น)"
-                            value={moldingReport.summary.totalMoldingGood}
-                            sub={`ยอดรวมชิ้นงานดี`}
+                            label="ยอดแกะสินค้ารวม (ชิ้น)"
+                            value={moldingReport.summary.totalDemoldQty}
+                            sub="จำนวนแกะสินค้าสะสมทั้งหมด"
                             accent="bg-emerald-600 shadow-emerald-200/50"
                         />
                         <SummaryCard
                             icon={<AlertCircle size={22} />}
-                            label="ขึ้นรูป เสีย (ชิ้น)"
-                            value={moldingReport.summary.totalMoldingDefect}
-                            sub="ยอดรวมของเสีย"
-                            accent="bg-red-500 shadow-red-200/50"
+                            label="ผลต่างรวม"
+                            value={moldingReport.summary.totalMaterialAmount - moldingReport.summary.totalDemoldQty}
+                            sub="เบิกวัตถุดิบ - แกะสินค้า"
+                            accent="bg-amber-500 shadow-amber-200/50"
                         />
                     </>
                 )}
@@ -462,31 +445,24 @@ export default function ReportsContent() {
                 {reportType === "demold-vs-warehouse" && demoldReport && (
                     <>
                         <SummaryCard
-                            icon={<Package size={22} />}
-                            label="Job Orders ทั้งหมด"
-                            value={demoldReport.summary.totalJobs}
-                            sub={`พบข้อมูลเข้าคลัง ${demoldReport.summary.jobsWithWarehouse} Job`}
-                            accent="bg-indigo-600 shadow-indigo-200/50"
-                        />
-                        <SummaryCard
-                            icon={<Layers size={22} />}
-                            label="แกะสินค้า (ชิ้น)"
-                            value={demoldReport.summary.totalDemoldQty}
-                            sub={`จาก ${demoldReport.summary.jobsWithDemold} Jobs`}
-                            accent="bg-blue-600 shadow-blue-200/50"
-                        />
-                        <SummaryCard
                             icon={<Warehouse size={22} />}
-                            label="เข้าคลัง (กล่อง)"
-                            value={demoldReport.summary.totalWarehouseBoxes}
-                            sub={`จาก ${demoldReport.summary.jobsWithWarehouse} Jobs`}
+                            label="ยอดเข้าคลังรวม (ชิ้น)"
+                            value={demoldReport.summary.totalWarehousePcs}
+                            sub="จำนวนชิ้นรับเข้าสะสม"
                             accent="bg-emerald-600 shadow-emerald-200/50"
                         />
                         <SummaryCard
+                            icon={<Layers size={22} />}
+                            label="ยอดผลิตรวม (ชิ้น)"
+                            value={demoldReport.summary.totalDemoldQty}
+                            sub="จำนวนผลิต (แกะสินค้า) สะสม"
+                            accent="bg-blue-600 shadow-blue-200/50"
+                        />
+                        <SummaryCard
                             icon={<TrendingUp size={22} />}
-                            label="เข้าคลัง (ชิ้น)"
-                            value={demoldReport.summary.totalWarehousePcs}
-                            sub="ยอดรวมสินค้าเข้าคลัง"
+                            label="ผลต่างรวม"
+                            value={demoldReport.summary.totalWarehousePcs - demoldReport.summary.totalDemoldQty}
+                            sub="เข้าคลัง - แกะสินค้า"
                             accent="bg-amber-500 shadow-amber-200/50"
                         />
                     </>
@@ -608,65 +584,55 @@ export default function ReportsContent() {
                 <div className={dt.scrollArea}>
                     <table className={dt.table}>
                         <thead className={dt.thead}>
-                            <tr>
-                                <SortableTh field="jobNo" label="Job No." current={sortField} dir={sortDir} onSort={handleSort} />
-                                <SortableTh field="productCode" label="รหัสสินค้า" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="orderQty" label="จำนวนสั่ง" current={sortField} dir={sortDir} onSort={handleSort} center />
+                            {reportType === "molding-vs-material" && (
+                                <tr>
+                                    <SortableTh field="materialProductCode" label="รหัสสินค้า" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                    <SortableTh field="materialLotNo" label="Lot No." current={sortField} dir={sortDir} onSort={handleSort} center />
+                                    <th className={dt.thCenter}>
+                                        <div className="flex flex-col items-center">
+                                            <span className="text-blue-600 dark:text-blue-400">เบิกวัตถุดิบ</span>
+                                            <span className="text-[9px] font-semibold text-gray-400">(ม้วน)</span>
+                                        </div>
+                                    </th>
+                                    <th className={dt.thCenter}>
+                                        <div className="flex flex-col items-center">
+                                            <span className="text-emerald-600 dark:text-emerald-400">แกะสินค้า</span>
+                                            <span className="text-[9px] font-semibold text-gray-400">(ชิ้น)</span>
+                                        </div>
+                                    </th>
+                                    <SortableTh field="difference" label="ผลต่าง" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                    <th className={dt.thCenter}>ความสมบูรณ์</th>
+                                </tr>
+                            )}
 
-                                {reportType === "molding-vs-material" && (
-                                    <>
-                                        <th className={dt.thCenter}>
-                                            <div className="flex flex-col items-center">
-                                                <span className="text-blue-600 dark:text-blue-400">เบิกวัตถุดิบ</span>
-                                                <span className="text-[9px] font-semibold text-gray-400">(ม้วน)</span>
-                                            </div>
+                            {reportType === "demold-vs-warehouse" && (
+                                <>
+                                    <tr>
+                                        <th colSpan={4} className="border-b border-r border-gray-200 bg-emerald-50 px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-emerald-700 dark:border-gray-700 dark:bg-emerald-900/20 dark:text-emerald-400">
+                                            ข้อมูลเข้าคลัง (Warehouse)
                                         </th>
-                                        <th className={dt.thCenter}>
-                                            <div className="flex flex-col items-center">
-                                                <span className="text-emerald-600 dark:text-emerald-400">ขึ้นรูป ดี</span>
-                                                <span className="text-[9px] font-semibold text-gray-400">(ชิ้น)</span>
-                                            </div>
+                                        <th colSpan={5} className="border-b border-gray-200 bg-blue-50 px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-blue-700 dark:border-gray-700 dark:bg-blue-900/20 dark:text-blue-400">
+                                            ข้อมูลแกะสินค้า (Demold)
                                         </th>
-                                        <th className={dt.thCenter}>
-                                            <div className="flex flex-col items-center">
-                                                <span className="text-red-500 dark:text-red-400">ขึ้นรูป เสีย</span>
-                                                <span className="text-[9px] font-semibold text-gray-400">(ชิ้น)</span>
-                                            </div>
-                                        </th>
-                                    </>
-                                )}
-
-                                {reportType === "demold-vs-warehouse" && (
-                                    <>
-                                        <th className={dt.thCenter}>
-                                            <div className="flex flex-col items-center">
-                                                <span className="text-blue-600 dark:text-blue-400">แกะสินค้า</span>
-                                                <span className="text-[9px] font-semibold text-gray-400">(ชิ้น)</span>
-                                            </div>
-                                        </th>
-                                        <th className={dt.thCenter}>
-                                            <div className="flex flex-col items-center">
-                                                <span className="text-emerald-600 dark:text-emerald-400">เข้าคลัง</span>
-                                                <span className="text-[9px] font-semibold text-gray-400">(กล่อง)</span>
-                                            </div>
-                                        </th>
-                                        <th className={dt.thCenter}>
-                                            <div className="flex flex-col items-center">
-                                                <span className="text-amber-600 dark:text-amber-400">เข้าคลัง</span>
-                                                <span className="text-[9px] font-semibold text-gray-400">(ชิ้น)</span>
-                                            </div>
-                                        </th>
-                                    </>
-                                )}
-
-                                <th className={dt.thCenter}>สถานะ Job</th>
-                                <th className={dt.thCenter}>ความสมบูรณ์</th>
-                            </tr>
+                                    </tr>
+                                    <tr>
+                                        <SortableTh field="warehouseDate" label="วันที่รับเข้า" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                        <SortableTh field="warehouseProductCode" label="รหัสสินค้า" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                        <SortableTh field="warehouseJobNo" label="Job No." current={sortField} dir={sortDir} onSort={handleSort} center />
+                                        <SortableTh field="warehouseTotalPcs" label="จำนวนรับเข้า" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                        <SortableTh field="demoldDate" label="วันที่ผลิต" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                        <SortableTh field="demoldProductCode" label="รหัสสินค้า" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                        <SortableTh field="demoldJobNo" label="Job No." current={sortField} dir={sortDir} onSort={handleSort} center />
+                                        <SortableTh field="demoldTotalQty" label="จำนวนผลิต" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                        <SortableTh field="difference" label="ผลต่าง" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                    </tr>
+                                </>
+                            )}
                         </thead>
                         <tbody className={dt.tbody}>
                             {isLoading ? (
                                 <tr>
-                                    <td colSpan={8} className={dt.empty}>
+                                    <td colSpan={reportType === "demold-vs-warehouse" ? 9 : 6} className={dt.empty}>
                                         <div className="flex flex-col items-center gap-3">
                                             <div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-blue-500" />
                                             <span>กำลังโหลดข้อมูลรายงาน...</span>
@@ -675,79 +641,91 @@ export default function ReportsContent() {
                                 </tr>
                             ) : error ? (
                                 <tr>
-                                    <td colSpan={8} className={dt.empty}>
+                                    <td colSpan={reportType === "demold-vs-warehouse" ? 9 : 6} className={dt.empty}>
                                         <span className="text-error-500">{error}</span>
                                     </td>
                                 </tr>
                             ) : reportType === "molding-vs-material" && sortedMoldingItems.length > 0 ? (
-                                sortedMoldingItems.map((item) => (
-                                    <tr key={item.jobOrderId} className={dt.tr}>
-                                        <td className={dt.td}>
-                                            <span className="text-brand-600 dark:text-brand-400 font-bold">{item.jobNo}</span>
+                                sortedMoldingItems.map((item, idx) => (
+                                    <tr key={idx} className={dt.tr}>
+                                        <td className={`${dt.tdCenter} font-bold`}>
+                                            {item.materialProductCode || item.demoldProductCode || "-"}
                                         </td>
-                                        <td className={`${dt.tdCenter} font-bold`}>{item.productCode}</td>
                                         <td className={dt.tdCenter}>
-                                            <span className="font-semibold text-gray-600 dark:text-gray-300">{formatNumber(item.orderQty)}</span>
+                                            {item.materialLotNo || item.demoldLotNo || "-"}
                                         </td>
-
                                         <td className={dt.tdCenter}>
-                                            {item.materialTotalRolls > 0 ? (
-                                                <span className="inline-flex min-w-[3rem] items-center justify-center rounded-full border border-blue-100 bg-blue-50 px-3 py-1 font-bold text-blue-700">{formatNumber(item.materialTotalRolls)}</span>
+                                            {item.materialTotalAmount > 0 ? (
+                                                <span className="inline-flex min-w-[3rem] items-center justify-center rounded-full border border-blue-100 bg-blue-50 px-3 py-1 font-bold text-blue-700">{formatNumber(item.materialTotalAmount)}</span>
                                             ) : <span className="text-xs text-gray-400">–</span>}
                                         </td>
                                         <td className={dt.tdCenter}>
-                                            {item.moldingTotalGood > 0 ? (
-                                                <span className="inline-flex min-w-[3rem] items-center justify-center rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1 font-bold text-emerald-700">{formatNumber(item.moldingTotalGood)}</span>
+                                            {item.demoldTotalQty > 0 ? (
+                                                <span className="inline-flex min-w-[3rem] items-center justify-center rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1 font-bold text-emerald-700">{formatNumber(item.demoldTotalQty)}</span>
                                             ) : <span className="text-xs text-gray-400">–</span>}
                                         </td>
                                         <td className={dt.tdCenter}>
-                                            {item.moldingQtyDefect > 0 ? (
-                                                <span className="inline-flex min-w-[3rem] items-center justify-center rounded-full border border-red-100 bg-red-50 px-3 py-1 font-bold text-red-700">{formatNumber(item.moldingQtyDefect)}</span>
-                                            ) : <span className="text-xs text-gray-400">–</span>}
-                                        </td>
-
-                                        <td className={dt.tdCenter}>
-                                            <Badge variant="light" color="info" size="sm">{item.statusName}</Badge>
+                                            <span className={
+                                                item.difference > 0 ? "font-bold text-success-600 dark:text-success-500" :
+                                                    item.difference < 0 ? "font-bold text-error-600 dark:text-error-500" :
+                                                        "font-bold text-gray-700 dark:text-gray-300"
+                                            }>
+                                                {item.difference > 0 ? "+" : ""}{formatNumber(item.difference)}
+                                            </span>
                                         </td>
                                         <td className={dt.tdCenter}>{getMoldingStatusBadge(item)}</td>
                                     </tr>
                                 ))
                             ) : reportType === "demold-vs-warehouse" && sortedDemoldItems.length > 0 ? (
-                                sortedDemoldItems.map((item) => (
-                                    <tr key={item.jobOrderId} className={dt.tr}>
-                                        <td className={dt.td}>
-                                            <span className="text-brand-600 dark:text-brand-400 font-bold">{item.jobNo}</span>
-                                        </td>
-                                        <td className={`${dt.tdCenter} font-bold`}>{item.productCode}</td>
+                                sortedDemoldItems.map((item, idx) => (
+                                    <tr key={idx} className={dt.tr}>
+                                        {/* ── ฝั่งเข้าคลัง ── */}
                                         <td className={dt.tdCenter}>
-                                            <span className="font-semibold text-gray-600 dark:text-gray-300">{formatNumber(item.orderQty)}</span>
+                                            {item.warehouseDate || <span className="text-xs text-gray-400">–</span>}
+                                        </td>
+                                        <td className={`${dt.tdCenter} font-bold`}>
+                                            {item.warehouseProductCode || <span className="text-xs text-gray-400">–</span>}
+                                        </td>
+                                        <td className={dt.tdCenter}>
+                                            {item.warehouseJobNo || <span className="text-xs text-gray-400">–</span>}
+                                        </td>
+                                        <td className={dt.tdCenter}>
+                                            {item.warehouseTotalPcs > 0 ? (
+                                                <span className="inline-flex min-w-[3rem] items-center justify-center rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1 font-bold text-emerald-700">{formatNumber(item.warehouseTotalPcs)}</span>
+                                            ) : <span className="text-xs text-gray-400">–</span>}
                                         </td>
 
+                                        {/* ── ฝั่งแกะสินค้า ── */}
+                                        <td className={dt.tdCenter}>
+                                            {item.demoldDate || <span className="text-xs text-gray-400">–</span>}
+                                        </td>
+                                        <td className={`${dt.tdCenter} font-bold`}>
+                                            {item.demoldProductCode || <span className="text-xs text-gray-400">–</span>}
+                                        </td>
+                                        <td className={dt.tdCenter}>
+                                            {item.demoldJobNo || <span className="text-xs text-gray-400">–</span>}
+                                        </td>
                                         <td className={dt.tdCenter}>
                                             {item.demoldTotalQty > 0 ? (
                                                 <span className="inline-flex min-w-[3rem] items-center justify-center rounded-full border border-blue-100 bg-blue-50 px-3 py-1 font-bold text-blue-700">{formatNumber(item.demoldTotalQty)}</span>
                                             ) : <span className="text-xs text-gray-400">–</span>}
                                         </td>
-                                        <td className={dt.tdCenter}>
-                                            {item.warehouseTotalBoxes > 0 ? (
-                                                <span className="inline-flex min-w-[3rem] items-center justify-center rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1 font-bold text-emerald-700">{formatNumber(item.warehouseTotalBoxes)}</span>
-                                            ) : <span className="text-xs text-gray-400">–</span>}
-                                        </td>
-                                        <td className={dt.tdCenter}>
-                                            {item.warehouseTotalPcs > 0 ? (
-                                                <span className="inline-flex min-w-[3rem] items-center justify-center rounded-full border border-amber-100 bg-amber-50 px-3 py-1 font-bold text-amber-700">{formatNumber(item.warehouseTotalPcs)}</span>
-                                            ) : <span className="text-xs text-gray-400">–</span>}
-                                        </td>
 
+                                        {/* ── ผลต่าง ── */}
                                         <td className={dt.tdCenter}>
-                                            <Badge variant="light" color="info" size="sm">{item.statusName}</Badge>
+                                            <span className={
+                                                item.difference > 0 ? "font-bold text-success-600 dark:text-success-500" :
+                                                    item.difference < 0 ? "font-bold text-error-600 dark:text-error-500" :
+                                                        "font-bold text-gray-700 dark:text-gray-300"
+                                            }>
+                                                {item.difference > 0 ? "+" : ""}{formatNumber(item.difference)}
+                                            </span>
                                         </td>
-                                        <td className={dt.tdCenter}>{getDemoldStatusBadge(item)}</td>
                                     </tr>
                                 ))
                             ) : (
                                 <tr>
-                                    <td colSpan={8} className={dt.empty}>ไม่พบข้อมูลที่ค้นหา...</td>
+                                    <td colSpan={reportType === "demold-vs-warehouse" ? 9 : 6} className={dt.empty}>ไม่พบข้อมูลที่ค้นหา...</td>
                                 </tr>
                             )}
                         </tbody>
