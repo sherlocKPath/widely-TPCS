@@ -372,7 +372,7 @@ export default function MoldingContent() {
                                           {canEdit && (
                                             <button
                                               title="แก้ไขบันทึกขึ้นรูป"
-                                              onClick={() => router.push(`/production/molding/${order.jobOrderId}`)}
+                                              onClick={() => router.push(`/production/molding/${order.id}`)}
                                               className="flex items-center justify-center rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-600 shadow-sm transition hover:border-blue-600 hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
                                             >
                                               <Edit2 size={14} />
@@ -422,8 +422,8 @@ export default function MoldingContent() {
         <CreateMoldingModal
           jobOrder={selectedJobOrder}
           onClose={() => setSelectedJobOrder(null)}
-          onCreated={() => {
-            router.push(`/production/molding/${selectedJobOrder!.id}`);
+          onCreated={(productionOrderId) => {
+            router.push(`/production/molding/${productionOrderId}`);
             setSelectedJobOrder(null);
           }}
         />
