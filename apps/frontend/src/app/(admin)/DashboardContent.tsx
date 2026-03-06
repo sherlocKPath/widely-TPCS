@@ -58,7 +58,7 @@ export default function DashboardContent() {
     return (
         <div className="space-y-8 p-4 md:p-6 xl:p-8 animate-in fade-in duration-700">
             {/* --- 1. Header --- */}
-            <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
+            <div className="flex flex-row items-center justify-between gap-4">
                 <div>
                     <h1 className="text-3xl font-black uppercase tracking-tight text-slate-800 dark:text-white">
                         Dashboard
