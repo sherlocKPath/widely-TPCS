@@ -142,7 +142,7 @@ const AppSidebar: React.FC = () => {
   }, [modules]);
 
   useEffect(() => {
-    fetch("http://localhost:5002/api/version")
+    fetch("http://localhost:5005/api/version")
       .then((r) => r.json())
       .then((d) => setAppVersion(d.version))
       .catch(() => setAppVersion(null));
