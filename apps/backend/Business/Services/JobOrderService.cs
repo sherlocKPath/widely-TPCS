@@ -1,0 +1,108 @@
+using Microsoft.EntityFrameworkCore;
+using TPCS.Api.Business.Interfaces;
+using TPCS.Api.DataAccess.Context;
+using TPCS.Api.DataAccess.Entities;
+using TPCS.Api.DataAccess.Repositories.Interfaces;
+using TPCS.Api.DTOs.Common;
+using TPCS.Api.DTOs.Production;
+
+namespace TPCS.Api.Business.Services;
+
+public class JobOrderService : IJobOrderService
+{
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly ThepvimolDbContext _thepvimolDb;
+
+    public JobOrderService(IUnitOfWork unitOfWork, ThepvimolDbContext thepvimolDb)
+    {
+        _unitOfWork = unitOfWork;
+        _thepvimolDb = thepvimolDb;
+    }
+
+    public async Task<PaginatedResult<JobOrderDto>> GetJobOrdersAsync(JobOrderFilterRequest filter)
+    {
+        // 1. Product lookup สำหรับ ShortCode
+        var productLookup = await _thepvimolDb.VwProducts
+            .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
+
+        // 2. Query จาก job_order table อย่างเดียว (ต้อง sync ก่อน)
+        // Check if there is an existing ProductionOrder for this JobId
+        var query = _unitOfWork.Repository<JobOrder>().Query()
+            .Include(j => j.JobStatusNavigation)
+            .Include(j => j.ProductionOrders) // we need to check if ProductionOrder exists
+            .Where(j => !j.IsCancelled)
+            .AsQueryable();
+
+        // 3. Apply server-side filters
+        if (!string.IsNullOrWhiteSpace(filter.JobNo))
+            query = query.Where(j => j.JobNo.Contains(filter.JobNo));
+
+        if (!string.IsNullOrWhiteSpace(filter.ProductCode))
+        {
+            var pc = filter.ProductCode;
+            query = query.Where(j => j.ProductCode.Contains(pc) || (j.ProductName != null && j.ProductName.Contains(pc)));
+        }
+        
+        // <<< เพิ่ม Logic การค้นหาตรงนี้ >>>
+        if (!string.IsNullOrWhiteSpace(filter.Search))
+        {
+            var searchTerm = filter.Search.ToLower().Trim();
+            query = query.Where(j => 
+                j.JobNo.ToLower().Contains(searchTerm) || 
+                j.ProductCode.ToLower().Contains(searchTerm)
+            );
+        }
+
+        if (filter.StartDate.HasValue)
+        {
+            var startDate = DateOnly.FromDateTime(filter.StartDate.Value);
+            query = query.Where(j => j.OrderDate >= startDate);
+        }
+
+        if (filter.EndDate.HasValue)
+        {
+            var endDate = DateOnly.FromDateTime(filter.EndDate.Value);
+            query = query.Where(j => j.OrderDate <= endDate);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.Status))
+        {
+            var statuses = filter.Status
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .ToList();
+
+            query = query.Where(j => statuses.Contains(j.JobStatus));
+        }
+
+        // 4. Count + Paginate (server-side)
+        var totalCount = await query.CountAsync();
+
+        var items = await query
+            .OrderByDescending(j => j.OrderDate)
+            .ThenBy(j => j.JobNo)
+            .Skip((filter.Page - 1) * filter.PageSize)
+            .Take(filter.PageSize)
+            .ToListAsync();
+
+        // 5. Map เป็น DTO
+        var dtos = items.Select(j =>
+        {
+            var shortCode = productLookup.TryGetValue(j.ProductCode, out var sc) ? sc : j.ProductCode;
+
+            return new JobOrderDto
+            {
+                Id          = j.Id,
+                JobNo       = j.JobNo,
+                ProductCode = j.ProductCode,
+                ShortCode   = shortCode,
+                Quantity    = (int)j.OrderQty,
+                OrderDate   = j.OrderDate.ToDateTime(TimeOnly.MinValue),
+                StatusCode  = j.JobStatus,
+                StatusName  = j.JobStatusNavigation?.StatusName ?? j.JobStatus,
+                HasMoldingRecord = j.ProductionOrders.Any()
+            };
+        }).ToList();
+
+        return new PaginatedResult<JobOrderDto>(dtos, totalCount, filter.Page, filter.PageSize);
+    }
+}

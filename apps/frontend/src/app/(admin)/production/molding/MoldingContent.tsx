@@ -1,0 +1,433 @@
+"use client";
+
+import React, { useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import { Layers, Plus, Edit2, ChevronDown, ChevronUp } from "lucide-react";
+import Pagination from "@/components/ui/pagination/Pagination";
+import { productionService } from "@/services/productionService";
+import { usePermission } from "@/hooks/usePermission";
+import Badge from "@/components/ui/badge/Badge";
+import { dt } from "@/styles/dataTable";
+import type {
+  ProductionOrderGroupDto,
+  ProductionOrderFilterParams,
+} from "@/types/molding";
+import type { JobOrderItem } from "@/types/production";
+import CreateMoldingModal from "./components/CreateMoldingModal";
+
+const PAGE_SIZE = 10;
+
+/** สถานะที่แสดงในหน้า Molding */
+const MOLDING_STATUSES = "MAT_ISSUED,IN_PRODUCTION";
+
+const STATUS_COLOR: Record<string, "success" | "warning" | "info" | "error"> = {
+  MAT_ISSUED: "success",
+  IN_PRODUCTION: "warning",
+};
+
+const EMPTY_SEARCH = {
+  jobNo: "",
+  productCode: "",
+  startDate: "",
+  endDate: "",
+};
+
+function formatDate(value: string | null | undefined): string {
+  if (!value) return "-";
+  const date = new Date(value);
+  if (isNaN(date.getTime())) return "-";
+  const dd = String(date.getDate()).padStart(2, "0");
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const yyyy = date.getFullYear();
+  return `${dd}-${mm}-${yyyy}`;
+}
+
+function formatTime(value: string | null | undefined): string {
+  if (!value) return "";
+  return value.slice(0, 5);
+}
+
+export default function MoldingContent() {
+  const router = useRouter();
+  const { canCreate, canEdit } = usePermission("/production/molding");
+
+  // List state
+  const [groups, setGroups] = useState<ProductionOrderGroupDto[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Expand/Collapse
+  const [expandedJobs, setExpandedJobs] = useState<Record<string, boolean>>({});
+
+  const [isSearchExpanded, setIsSearchExpanded] = useState(false);
+  const [tempSearch, setTempSearch] = useState(EMPTY_SEARCH);
+  const [activeSearch, setActiveSearch] = useState(EMPTY_SEARCH);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [selectedJobOrder, setSelectedJobOrder] = useState<JobOrderItem | null>(null);
+
+  const toggleExpand = (jobOrderId: string) => {
+    setExpandedJobs((prev) => ({
+      ...prev,
+      [jobOrderId]: !prev[jobOrderId],
+    }));
+  };
+
+  const fetchList = useCallback(async (filters: typeof EMPTY_SEARCH, page: number) => {
+    try {
+      setIsLoading(true);
+      setError(null);
+
+      const params: ProductionOrderFilterParams = {
+        page,
+        pageSize: PAGE_SIZE,
+        status: MOLDING_STATUSES,
+      };
+      if (filters.jobNo.trim())       params.jobNo = filters.jobNo.trim();
+      if (filters.productCode.trim()) params.productCode = filters.productCode.trim();
+      if (filters.startDate)          params.startDate = filters.startDate;
+      if (filters.endDate)            params.endDate = filters.endDate;
+
+      const res = await productionService.getGroupedOrders(params);
+      if (res.data.success && res.data.data) {
+        const paginated = res.data.data;
+        setGroups(paginated.items);
+        setTotalCount(paginated.totalCount);
+        setTotalPages(paginated.totalPages);
+      } else {
+        setGroups([]);
+        setTotalCount(0);
+        setTotalPages(1);
+      }
+    } catch {
+      setError("เกิดข้อผิดพลาดในการโหลดข้อมูล");
+      setGroups([]);
+      setTotalCount(0);
+      setTotalPages(1);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchList(EMPTY_SEARCH, 1);
+  }, [fetchList]);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setTempSearch((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setActiveSearch(tempSearch);
+    setCurrentPage(1);
+    setIsSearchExpanded(false);
+    fetchList(tempSearch, 1);
+  };
+
+  const handleClearSearch = () => {
+    setTempSearch(EMPTY_SEARCH);
+    setActiveSearch(EMPTY_SEARCH);
+    setCurrentPage(1);
+    fetchList(EMPTY_SEARCH, 1);
+  };
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    fetchList(activeSearch, page);
+  };
+
+  /** สร้าง JobOrderItem object สำหรับ CreateMoldingModal จาก group data */
+  const openCreateModal = (group: ProductionOrderGroupDto) => {
+    const jobOrderItem: JobOrderItem = {
+      id: group.jobOrderId,
+      jobNo: group.jobNo,
+      productCode: group.productCode,
+      shortCode: "",
+      quantity: 0,
+      orderDate: "",
+      statusCode: group.statusCode,
+      statusName: group.statusName,
+      hasMoldingRecord: group.orderCount > 0,
+    };
+    setSelectedJobOrder(jobOrderItem);
+  };
+
+  return (
+    <div className="space-y-4 p-4 md:p-6 ">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-800 dark:text-white/90">
+          <span className="text-brand-500">
+            <Layers className="h-8 w-8" fill="currentColor" stroke="white" strokeWidth={1.5} />
+          </span>
+          รายการบันทึกขึ้นรูปสินค้า (Molding)
+        </h2>
+      </div>
+
+      <div className={dt.wrapper}>
+        {/* Search Bar */}
+        <div onClick={() => setIsSearchExpanded((v) => !v)} className={dt.searchBar}>
+          <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
+            <svg className="text-brand-500 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <span className="text-sm font-bold">ค้นหา</span>
+          </div>
+          <svg
+            className={`h-4 w-4 text-gray-500 transition-transform ${isSearchExpanded ? "rotate-180" : ""}`}
+            fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+
+        {isSearchExpanded && (
+          <form onSubmit={handleSearchSubmit} className={dt.searchForm}>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+              {[
+                { name: "jobNo",       label: "Job No.",    placeholder: "ระบุเลขที่ Job" },
+                { name: "productCode", label: "รหัสสินค้า", placeholder: "ระบุรหัสสินค้า" },
+              ].map((f) => (
+                <div key={f.name} className="space-y-1.5">
+                  <label className="text-xs font-bold text-gray-600 dark:text-gray-400">{f.label}</label>
+                  <input
+                    name={f.name}
+                    value={tempSearch[f.name as keyof typeof tempSearch]}
+                    onChange={handleInputChange}
+                    type="text"
+                    placeholder={f.placeholder}
+                    className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800 transition outline-none focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                  />
+                </div>
+              ))}
+              <div className="space-y-1.5 md:col-span-2">
+                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">วันที่สั่งผลิต (จาก - ถึง)</label>
+                <div className="flex items-center gap-2">
+                  <input name="startDate" value={tempSearch.startDate} onChange={handleInputChange} type="date"
+                    className="focus:border-brand-500 w-full rounded-md border border-gray-300 bg-white px-2 py-2 text-xs outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
+                  <span className="text-xs text-gray-400">-</span>
+                  <input name="endDate" value={tempSearch.endDate} onChange={handleInputChange} type="date"
+                    className="focus:border-brand-500 w-full rounded-md border border-gray-300 bg-white px-2 py-2 text-xs outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
+                </div>
+              </div>
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={handleClearSearch}
+                className="flex items-center gap-1.5 rounded-lg bg-gray-100 px-5 py-2 text-sm font-bold text-gray-700 transition hover:bg-gray-200 active:scale-95 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700">
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                ล้างค่า
+              </button>
+              <button type="submit"
+                className="bg-brand-500 hover:bg-brand-600 flex items-center gap-1.5 rounded-lg px-7 py-2 text-sm font-bold text-white shadow-md transition active:scale-95">
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                ค้นหา
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* Table */}
+        <div className={dt.scrollArea}>
+          <table className={dt.table}>
+            <thead className={dt.thead}>
+              <tr>
+                <th className={`${dt.thCenter} w-12`}></th>
+                <th className={`${dt.th} w-36`}>Job No.</th>
+                <th className={dt.th}>รหัสสินค้า</th>
+                <th className={`${dt.thCenter} w-32`}>รายการผลิต</th>
+                <th className={`${dt.thCenter} w-44`}>สถานะ</th>
+                <th className={`${dt.thCenter} w-20`}>Tool</th>
+              </tr>
+            </thead>
+            <tbody className={dt.tbody}>
+              {isLoading ? (
+                <tr><td colSpan={6} className={dt.empty}>กำลังโหลดข้อมูล...</td></tr>
+              ) : error ? (
+                <tr><td colSpan={6} className={dt.empty}><span className="text-error-500">{error}</span></td></tr>
+              ) : groups.length > 0 ? (
+                groups.map((group) => {
+                  const isExpanded = expandedJobs[group.jobOrderId] ?? false;
+
+                  return (
+                    <React.Fragment key={group.jobOrderId}>
+                      {/* Group Row */}
+                      <tr className={`${dt.tr} ${isExpanded ? "bg-blue-50/50 dark:bg-blue-900/10" : ""}`}>
+                        <td className={dt.tdCenter}>
+                          <button
+                            onClick={() => toggleExpand(group.jobOrderId)}
+                            className="rounded-lg border border-transparent p-1 shadow-sm transition-all hover:border-gray-200 hover:bg-white dark:hover:border-gray-600 dark:hover:bg-gray-800"
+                          >
+                            {isExpanded ? (
+                              <ChevronUp size={16} className="text-brand-600" />
+                            ) : (
+                              <ChevronDown size={16} className="text-gray-400" />
+                            )}
+                          </button>
+                        </td>
+                        <td className={dt.td}>
+                          <span className="font-bold text-brand-600 dark:text-brand-400">{group.jobNo}</span>
+                        </td>
+                        <td className={dt.td}>
+                          <span className="font-semibold text-gray-800 dark:text-white/90">{group.productCode}</span>
+                        </td>
+                        <td className={dt.tdCenter}>
+                          <span className="text-sm font-semibold italic text-gray-500 dark:text-gray-400">
+                            {group.orderCount} รายการ
+                          </span>
+                        </td>
+                        <td className={dt.tdCenter}>
+                          <Badge
+                            variant="light"
+                            color={STATUS_COLOR[group.statusCode] ?? "info"}
+                            size="sm"
+                          >
+                            {group.statusName}
+                          </Badge>
+                        </td>
+                        <td className={dt.td}>
+                          <div className="flex items-center justify-center">
+                            {canCreate && (
+                              <button
+                                title="เพิ่มบันทึกขึ้นรูป"
+                                onClick={() => openCreateModal(group)}
+                                className="flex items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-emerald-600 shadow-sm transition hover:border-emerald-600 hover:bg-emerald-600 hover:text-white active:scale-90 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400"
+                              >
+                                <Plus size={16} />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+
+                      {/* Expanded Detail Row */}
+                      {isExpanded && (
+                        <tr>
+                          <td
+                            colSpan={6}
+                            className="bg-gray-50/30 px-8 py-4 dark:bg-gray-900/20"
+                          >
+                            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800/50">
+                              <table className="w-full border-collapse text-left text-xs">
+                                <thead className="bg-gray-900 text-white dark:bg-gray-950">
+                                  <tr>
+                                    <th className="w-16 px-6 py-2.5 text-center font-black uppercase">
+                                      ลำดับ
+                                    </th>
+                                    <th className="px-6 py-2.5 text-center font-black uppercase">
+                                      วันที่ผลิต
+                                    </th>
+                                    <th className="px-6 py-2.5 font-black uppercase">
+                                      กะผลิต
+                                    </th>
+                                    <th className="px-6 py-2.5 font-black uppercase">
+                                      เครื่องจักร
+                                    </th>
+                                    <th className="px-6 py-2.5 text-center font-black uppercase">
+                                      จำนวนม้วน
+                                    </th>
+                                    <th className="w-20 px-6 py-2.5 text-center font-black uppercase">
+                                      Tool
+                                    </th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-100 font-medium italic text-gray-600 dark:divide-gray-700 dark:text-gray-300">
+                                  {group.orders.length > 0 ? (
+                                    group.orders.map((order, idx) => (
+                                      <tr
+                                        key={order.id}
+                                        className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/30"
+                                      >
+                                        <td className="px-6 py-3 text-center font-bold text-gray-400 dark:text-gray-500">
+                                          {idx + 1}
+                                        </td>
+                                        <td className="px-6 py-3 text-center font-bold text-gray-800 dark:text-white/90">
+                                          {formatDate(order.productionDate)}
+                                        </td>
+                                        <td className="px-6 py-3">
+                                          <span className="font-bold text-gray-800 dark:text-white/90">
+                                            {order.shift ?? "-"}
+                                          </span>
+                                          {order.startTime && order.endTime && (
+                                            <span className="ml-2 text-gray-400">
+                                              ({formatTime(order.startTime)} - {formatTime(order.endTime)})
+                                            </span>
+                                          )}
+                                        </td>
+                                        <td className="px-6 py-3 font-bold text-gray-800 dark:text-white/90">
+                                          {order.machineCode}
+                                        </td>
+                                        <td className="px-6 py-3 text-center">
+                                          <span className="rounded-full border border-orange-100 bg-orange-50 px-3 py-1 font-black text-orange-600 dark:border-orange-800 dark:bg-orange-900/20 dark:text-orange-400">
+                                            {order.recordCount}
+                                          </span>
+                                        </td>
+                                        <td className="px-6 py-3 text-center">
+                                          {canEdit && (
+                                            <button
+                                              title="แก้ไขบันทึกขึ้นรูป"
+                                              onClick={() => router.push(`/production/molding/${order.id}`)}
+                                              className="flex items-center justify-center rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-600 shadow-sm transition hover:border-blue-600 hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
+                                            >
+                                              <Edit2 size={14} />
+                                            </button>
+                                          )}
+                                        </td>
+                                      </tr>
+                                    ))
+                                  ) : (
+                                    <tr>
+                                      <td
+                                        colSpan={6}
+                                        className="px-6 py-6 text-center text-gray-400 not-italic dark:text-gray-500"
+                                      >
+                                        ยังไม่มีรายการผลิต
+                                      </td>
+                                    </tr>
+                                  )}
+                                </tbody>
+                              </table>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })
+              ) : (
+                <tr><td colSpan={6} className={dt.empty}>ไม่พบข้อมูลที่ค้นหา...</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Pagination */}
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalCount={totalCount}
+          pageSize={PAGE_SIZE}
+          onPageChange={handlePageChange}
+        />
+      </div>
+
+      {/* Create Molding Modal */}
+      {selectedJobOrder && (
+        <CreateMoldingModal
+          jobOrder={selectedJobOrder}
+          onClose={() => setSelectedJobOrder(null)}
+          onCreated={(productionOrderId) => {
+            router.push(`/production/molding/${productionOrderId}`);
+            setSelectedJobOrder(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}

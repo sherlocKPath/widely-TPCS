@@ -4,6 +4,7 @@ import "flatpickr/dist/flatpickr.css";
 import { SidebarProvider } from "@/context/SidebarContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { AuthProvider } from "@/context/AuthContext";
+import { Toaster } from "sonner";
 import type { Metadata } from "next";
 
 const outfit = Outfit({
@@ -27,6 +28,7 @@ export default function RootLayout({
           <AuthProvider>
             <SidebarProvider>{children}</SidebarProvider>
           </AuthProvider>
+          <Toaster richColors position="top-right" />
         </ThemeProvider>
       </body>
     </html>

@@ -1,9 +1,9 @@
 "use client";
-import Image from "next/image";
 import React, { useState } from "react";
 import { Dropdown } from "../ui/dropdown/Dropdown";
 import { DropdownItem } from "../ui/dropdown/DropdownItem";
 import { useAuth } from "@/context/AuthContext";
+// import Link from "next/link"; // DropdownItem ใช้ tag="a" อยู่แล้ว ไม่ต้องใช้ Link ก็ได้ หรือถ้าจะใช้ Link ต้องปรับ DropdownItem
 
 export default function UserDropdown() {
   const [isOpen, setIsOpen] = useState(false);
@@ -24,31 +24,33 @@ export default function UserDropdown() {
 
   const displayEmail = user?.email ?? "";
 
+  // คำนวณตัวย่อ (Initial)
+  const avatarInitial = (user?.fname || user?.username || "U").charAt(0).toUpperCase();
+
+  // สร้าง Link ไปหน้า Profile
+  // ถ้ามี user.id ให้ลิงก์ไปหน้า user settings, ถ้าไม่มีให้ไปหน้า profile (fallback)
+  const profileLink = user?.id ? `/permission/users/${user.id}` : "/profile";
+
   return (
-    <div className="relative">
+    <div className="relative flex items-center h-full">
       <button
         onClick={toggleDropdown}
         className="flex items-center text-gray-700 dark:text-gray-400 dropdown-toggle"
       >
-        <span className="mr-3 overflow-hidden rounded-full h-11 w-11">
-          <Image
-            width={44}
-            height={44}
-            src="/images/user/owner.jpg"
-            alt="User"
-          />
+        {/* Avatar Area: Yellow background with initial letter */}
+        <span className="mr-3 flex h-[38px] w-[38px] lg:h-11 lg:w-11 items-center justify-center overflow-hidden rounded-full bg-yellow-400 text-base lg:text-lg font-bold text-yellow-900 shadow-sm border-2 border-white dark:border-gray-800">
+          {avatarInitial}
         </span>
 
-        <span className="block mr-1 font-medium text-theme-sm">
+        <span className="block mr-1 font-medium text-sm text-theme-sm">
           {user?.fname ?? "User"}
         </span>
 
         <svg
-          className={`stroke-gray-500 dark:stroke-gray-400 transition-transform duration-200 ${
-            isOpen ? "rotate-180" : ""
-          }`}
-          width="18"
-          height="20"
+          className={`stroke-gray-500 dark:stroke-gray-400 transition-transform duration-200 mt-0.5 ${isOpen ? "rotate-180" : ""
+            }`}
+          width="16"
+          height="16"
           viewBox="0 0 18 20"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
@@ -66,7 +68,7 @@ export default function UserDropdown() {
       <Dropdown
         isOpen={isOpen}
         onClose={closeDropdown}
-        className="absolute right-0 mt-[17px] flex w-[260px] flex-col rounded-2xl border border-gray-200 bg-white p-3 shadow-theme-lg dark:border-gray-800 dark:bg-gray-dark"
+        className="absolute right-0 top-full mt-2 flex w-65 flex-col rounded-2xl border border-gray-200 bg-white p-3 shadow-theme-lg dark:border-gray-800 dark:bg-gray-dark"
       >
         <div>
           <span className="block font-medium text-gray-700 text-theme-sm dark:text-gray-400">
@@ -82,7 +84,7 @@ export default function UserDropdown() {
             <DropdownItem
               onItemClick={closeDropdown}
               tag="a"
-              href="/profile"
+              href={profileLink} // ใช้ dynamic link ที่เราสร้าง
               className="flex items-center gap-3 px-3 py-2 font-medium text-gray-700 rounded-lg group text-theme-sm hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300"
             >
               <svg
@@ -107,7 +109,7 @@ export default function UserDropdown() {
             <DropdownItem
               onItemClick={closeDropdown}
               tag="a"
-              href="/profile"
+              href={profileLink} // ใช้ตัวแปรเดียวกัน (หรือจะแยกถ้ามีหน้า Account settings ต่างหาก)
               className="flex items-center gap-3 px-3 py-2 font-medium text-gray-700 rounded-lg group text-theme-sm hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300"
             >
               <svg

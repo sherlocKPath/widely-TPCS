@@ -4,13 +4,15 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
   LockIcon,
-  ChevronDownIcon,
-  ChevronLeftIcon,
   CheckLineIcon,
 } from "@/icons";
-import api from "@/lib/api";
-import type { ApiResponse, ModuleItem } from "@/types/auth";
-import type { RolePermission, ModulePermissionItem } from "@/types/role";
+import { ChevronDown, ChevronLeft, Save } from "lucide-react";
+import { toast } from "sonner";
+import { roleService } from "@/services/roleService";
+import type { ModuleItem } from "@/types/auth";
+import type { ModulePermissionItem } from "@/types/role";
+import { btn } from "@/styles/button";
+import { dt } from "@/styles/dataTable";
 
 interface ModuleGroup {
   code: string;
@@ -42,10 +44,8 @@ export default function PermissionContent({
     try {
       setLoading(true);
       const [modulesRes, permissionsRes] = await Promise.all([
-        api.get<ApiResponse<ModuleItem[]>>("/role/modules"),
-        api.get<ApiResponse<RolePermission>>(
-          `/role/${roleCode}/permissions`
-        ),
+        roleService.getModules(),
+        roleService.getPermissions(roleCode),
       ]);
 
       const allModules = modulesRes.data.data || [];
@@ -72,11 +72,11 @@ export default function PermissionContent({
       });
       setExpandedGroups(expanded);
 
-      // Build permissions map
+      // Build permissions map for ALL modules (both standalone roots and children)
       const permMap: Record<string, Record<string, boolean>> = {};
-      for (const child of childModules) {
-        const perm = rolePerms.find((p) => p.moduleCode === child.code);
-        permMap[child.code] = {
+      for (const mod of allModules) {
+        const perm = rolePerms.find((p) => p.moduleCode === mod.code);
+        permMap[mod.code] = {
           access: perm?.isAccess ?? false,
           create: perm?.isCreate ?? false,
           view: perm?.isView ?? false,
@@ -129,13 +129,10 @@ export default function PermissionContent({
         })
       );
 
-      const res = await api.put<ApiResponse<object>>(
-        `/role/${roleCode}/permissions`,
-        modules
-      );
+      const res = await roleService.updatePermissions(roleCode, modules);
       if (res.data.success) {
-        setSaveMessage({ type: "success", text: "บันทึกสิทธิ์สำเร็จ" });
-        setTimeout(() => setSaveMessage(null), 3000);
+        toast.success("บันทึกสิทธิ์สำเร็จ");
+        await loadData();
       }
     } catch {
       setSaveMessage({
@@ -150,87 +147,77 @@ export default function PermissionContent({
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20 text-slate-400">
-        Loading...
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-brand-500" />
+          <span>กำลังโหลดข้อมูล...</span>
+        </div>
       </div>
     );
   }
 
   return (
-    <div>
+    <div className="space-y-4 p-4 md:p-6">
       {/* Header */}
-      <div className="mb-6 flex flex-col items-center justify-between gap-4 px-0 pt-2 md:flex-row">
-        <div className="flex items-center space-x-4">
-          <button
-            onClick={() => router.push("/permission/roles")}
-            className="rounded-2xl border border-slate-200 bg-white p-3 text-slate-600 shadow-sm transition-all hover:bg-slate-100 active:scale-90 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
-          >
-            <ChevronLeftIcon />
-          </button>
-          <div>
-            <div className="flex items-center space-x-2">
-              <span className="text-blue-600">
-                <LockIcon />
-              </span>
-              <h1 className="text-2xl font-black uppercase tracking-tight text-slate-800 dark:text-white">
-                Module & Permission
-              </h1>
-            </div>
-            <p className="text-sm font-bold text-slate-500 dark:text-gray-400">
-              กำลังกำหนดสิทธิ์ให้กับ:{" "}
-              <span className="ml-1 rounded-md border border-blue-100 bg-blue-50 px-2 py-0.5 text-[#004a99] dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400">
-                {roleCode}
-              </span>
-            </p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="flex items-center space-x-2">
+            <span className="text-brand-500">
+              <LockIcon />
+            </span>
+            <h2 className="text-xl font-semibold text-gray-800 dark:text-white/90">
+              Module & Permission
+            </h2>
           </div>
+          <p className="mt-1 text-sm font-medium text-gray-500 dark:text-gray-400">
+            กำลังกำหนดสิทธิ์ให้กับ:{" "}
+            <span className="font-bold text-brand-600 dark:text-brand-400">
+              {roleCode}
+            </span>
+          </p>
         </div>
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center gap-3">
           {saveMessage && (
             <span
-              className={`text-sm font-bold ${saveMessage.type === "success" ? "text-emerald-600" : "text-red-600"}`}
+              className={`text-sm font-bold ${saveMessage.type === "success" ? "text-success-600" : "text-error-600"}`}
             >
               {saveMessage.text}
             </span>
           )}
           <button
+            onClick={() => router.push("/permission/roles")}
+            className={`${btn.base} ${btn.secondary} ${btn.md}`}
+          >
+            <ChevronLeft className="h-4 w-4" />
+            <span>ย้อนกลับ</span>
+          </button>
+          <button
             onClick={handleSave}
             disabled={saving}
-            className="flex items-center space-x-2 rounded-2xl border-b-4 border-emerald-700 bg-emerald-500 px-10 py-3.5 text-sm font-black text-white shadow-xl transition-all hover:bg-emerald-600 active:scale-95 disabled:opacity-50"
+            className={`${btn.base} ${btn.primary} ${btn.md}`}
           >
-            <svg
-              className="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M5 13l4 4L19 7"
-              />
-            </svg>
-            <span>{saving ? "Saving..." : "Save Changes"}</span>
+            <Save className="h-4 w-4" />
+            <span>{saving ? "กำลังบันทึก..." : "บันทึกข้อมูล"}</span>
           </button>
         </div>
       </div>
 
       {/* Permission Table */}
-      <div className="mb-12 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-900">
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 dark:border-gray-700 dark:bg-gray-800">
-                <th className="w-1/3 px-8 py-6 text-[11px] font-black uppercase tracking-widest text-slate-500 dark:text-gray-400">
+      <div className={dt.wrapper}>
+        <div className={dt.scrollArea}>
+          <table className={dt.table}>
+            <thead className={dt.thead}>
+              <tr>
+                <th className={`${dt.th} w-1/3`}>
                   Module Name
                 </th>
-                <th className="w-32 px-6 py-6 text-center text-[11px] font-black uppercase text-slate-500 dark:text-gray-400">
+                <th className={`${dt.thCenter} w-32`}>
                   Type
                 </th>
                 {["Access", "Create", "View", "Edit", "Delete"].map(
                   (action) => (
                     <th
                       key={action}
-                      className="px-4 py-6 text-center text-[11px] font-black uppercase text-slate-500 dark:text-gray-400"
+                      className={dt.thCenter}
                     >
                       {action}
                     </th>
@@ -238,40 +225,71 @@ export default function PermissionContent({
                 )}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-gray-700">
+            <tbody className={dt.tbody}>
               {moduleGroups.map((group) => {
                 const isExpanded = expandedGroups[group.code];
                 return (
                   <React.Fragment key={group.code}>
                     {/* Group Header Row */}
                     <tr
-                      onClick={() => toggleGroup(group.code)}
-                      className={`cursor-pointer select-none transition-colors ${
-                        isExpanded
-                          ? "bg-blue-50/30 dark:bg-blue-900/10"
-                          : "bg-white hover:bg-slate-50 dark:bg-gray-900 dark:hover:bg-gray-800"
-                      }`}
+                      onClick={() => {
+                        if (group.children.length > 0) {
+                          toggleGroup(group.code);
+                        }
+                      }}
+                      className={`select-none transition-colors ${group.children.length > 0 ? "cursor-pointer" : ""
+                        } ${isExpanded
+                          ? "bg-brand-50/50 dark:bg-brand-900/20"
+                          : "hover:bg-gray-50 dark:hover:bg-gray-800/50"
+                        }`}
                     >
-                      <td className="border-l-4 border-transparent px-8 py-5 font-black text-slate-800 transition-all active:border-blue-600 dark:text-white">
-                        <div className="flex items-center">
-                          <div
-                            className={`mr-3 rounded-lg p-1 transition-all ${
-                              isExpanded
-                                ? "rotate-180 bg-blue-600 text-white shadow-md"
-                                : "bg-slate-100 text-slate-400 dark:bg-gray-700 dark:text-gray-500"
-                            }`}
-                          >
-                            <ChevronDownIcon />
-                          </div>
+                      <td className={`border-l-4 py-3 pl-4 pr-4 font-bold text-gray-800 transition-all dark:text-white ${isExpanded && group.children.length > 0 ? "border-brand-500" : "border-transparent"
+                        }`}>
+                        <div className="flex items-center gap-2">
+                          {group.children.length > 0 ? (
+                            <div
+                              className={`transition-transform duration-200 ${isExpanded ? "rotate-180 text-brand-500" : "text-gray-400"
+                                }`}
+                            >
+                              <ChevronDown className="h-5 w-5" />
+                            </div>
+                          ) : (
+                            <div className="w-5" />
+                          )}
                           {group.title}
                         </div>
                       </td>
-                      <td className="px-6 py-5 text-center">
-                        <span className="rounded-md border border-indigo-100 bg-indigo-50 px-3 py-1 text-[9px] font-black uppercase tracking-wider text-indigo-700 dark:border-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-400">
-                          GROUP
+                      <td className={dt.tdCenter}>
+                        <span className={`rounded-md border px-2 py-0.5 text-xs font-bold ${group.children.length > 0
+                          ? "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-400"
+                          : "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400"
+                          }`}>
+                          {group.children.length > 0 ? "GROUP" : "BASIC"}
                         </span>
                       </td>
-                      <td colSpan={5} className="px-4 py-5"></td>
+                      {group.children.length === 0 ? (
+                        /* Render checkboxes for standalone roots */
+                        ["access", "create", "view", "edit", "delete"].map((action) => {
+                          const isChecked = permissions[group.code]?.[action] ?? false;
+                          return (
+                            <td key={action} className={dt.tdCenter}>
+                              <div
+                                onClick={() => togglePermission(group.code, action)}
+                                className={`mx-auto flex h-6 w-6 cursor-pointer items-center justify-center rounded border transition-all ${isChecked
+                                  ? "border-brand-500 bg-brand-500"
+                                  : "border-gray-300 bg-white hover:border-brand-400 dark:border-gray-600 dark:bg-gray-800"
+                                  }`}
+                              >
+                                <div className={`transition-all duration-200 ${isChecked ? "scale-100 opacity-100 text-white" : "scale-50 opacity-0"}`}>
+                                  <CheckLineIcon className="h-4 w-4" />
+                                </div>
+                              </div>
+                            </td>
+                          );
+                        })
+                      ) : (
+                        <td colSpan={5} className={dt.td}></td>
+                      )}
                     </tr>
 
                     {/* Sub-module Items */}
@@ -279,13 +297,13 @@ export default function PermissionContent({
                       group.children.map((child) => (
                         <tr
                           key={child.code}
-                          className="group transition-colors hover:bg-blue-50/20 dark:hover:bg-gray-800/50"
+                          className={dt.tr}
                         >
-                          <td className="border-l-4 border-blue-400/20 py-5 pl-16 pr-8 text-sm font-bold text-slate-600 dark:text-gray-300">
+                          <td className="border-l-4 border-transparent py-3 pl-12 pr-4 text-sm font-medium text-gray-700 dark:text-gray-300">
                             {child.title}
                           </td>
-                          <td className="px-6 py-5 text-center">
-                            <span className="rounded-md border border-emerald-100 bg-emerald-50 px-3 py-1 text-[9px] font-black uppercase tracking-wider text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400">
+                          <td className={dt.tdCenter}>
+                            <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400">
                               BASIC
                             </span>
                           </td>
@@ -297,27 +315,20 @@ export default function PermissionContent({
                               return (
                                 <td
                                   key={action}
-                                  className="px-4 py-5 text-center"
+                                  className={dt.tdCenter}
                                 >
                                   <div
                                     onClick={() =>
                                       togglePermission(child.code, action)
                                     }
-                                    className={`mx-auto flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border-2 transition-all ${
-                                      isChecked
-                                        ? "scale-110 border-blue-600 bg-blue-600 shadow-md"
-                                        : "border-slate-200 bg-white hover:border-blue-400 dark:border-gray-600 dark:bg-gray-800"
-                                    }`}
-                                  >
-                                    <span
-                                      className={`text-white transition-all duration-200 ${
-                                        isChecked
-                                          ? "scale-100 opacity-100"
-                                          : "scale-50 opacity-0"
+                                    className={`mx-auto flex h-6 w-6 cursor-pointer items-center justify-center rounded border transition-all ${isChecked
+                                      ? "border-brand-500 bg-brand-500"
+                                      : "border-gray-300 bg-white hover:border-brand-400 dark:border-gray-600 dark:bg-gray-800"
                                       }`}
-                                    >
-                                      <CheckLineIcon />
-                                    </span>
+                                  >
+                                    <div className={`transition-all duration-200 ${isChecked ? "scale-100 opacity-100 text-white" : "scale-50 opacity-0"}`}>
+                                      <CheckLineIcon className="h-4 w-4" />
+                                    </div>
                                   </div>
                                 </td>
                               );

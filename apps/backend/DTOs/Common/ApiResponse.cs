@@ -16,4 +16,9 @@ public class ApiResponse<T>
     {
         return new ApiResponse<T> { Success = false, Message = message, Errors = errors };
     }
+
+    public static ApiResponse<T> SuccessResult(T data) // เปลี่ยนชื่อ method เพื่อเลี่ยงชื่อซ้ำกับ Property
+    {
+        return Ok(data);
+    }
 }

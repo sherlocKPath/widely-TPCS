@@ -1,0 +1,48 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git init:*)",
+      "Bash(npm install:*)",
+      "Bash(dotnet new:*)",
+      "Bash(dotnet add package:*)",
+      "Bash(dotnet build:*)",
+      "Bash(npm run build:*)",
+      "Bash(dotnet list package:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(ls:*)",
+      "Bash(xargs:*)",
+      "Bash(lsof:*)",
+      "Bash(grep:*)",
+      "Bash(dotnet --version:*)",
+      "Bash(dotnet tool list:*)",
+      "Bash(dotnet package search:*)",
+      "Bash(dotnet ef dbcontext scaffold:*)",
+      "Bash(timeout 15 dotnet run:*)",
+      "Bash(gtimeout 15 dotnet run:*)",
+      "Bash(curl:*)",
+      "Bash(python3:*)",
+      "Bash(printf:*)",
+      "Bash(xxd:*)",
+      "Bash(dir:*)",
+      "Bash(findstr:*)",
+      "Bash(npx tsc:*)",
+      "Bash(git config:*)",
+      "Bash(git clean:*)",
+      "Bash(del \"\\\\?\\\\D:\\\\WidelyNext\\\\Thepvimol\\\\Code\\\\tpcs\\\\nul\")",
+      "Bash(cmd.exe /c \"del \\\\?\\\\D:\\\\WidelyNext\\\\Thepvimol\\\\Code\\\\tpcs\\\\nul\")",
+      "Bash(cmd.exe /c \"dir nul\")",
+      "Bash(npx next lint)",
+      "Bash(npm run lint:*)",
+      "Bash(wc -l:*)",
+      "Bash(find:*)",
+<<<<<<< HEAD
+      "Bash(taskkill:*)",
+      "WebFetch(domain:registry.npmjs.org)",
+      "WebFetch(domain:github.com)"
+=======
+      "Bash(npm ls:*)"
+>>>>>>> feature/molding
+    ]
+  }
+}

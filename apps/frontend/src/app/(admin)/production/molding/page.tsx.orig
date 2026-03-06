@@ -1,0 +1,20 @@
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
+import type { Metadata } from "next";
+import React from "react";
+import MoldingContent from "./MoldingContent";
+
+export const metadata: Metadata = {
+  title: "Molding | TPCS",
+};
+
+export default function MoldingPage() {
+  return (
+    <div>
+<<<<<<< HEAD
+      {/* <PageBreadcrumb pageTitle="Molding Production" /> */}
+=======
+>>>>>>> feature/molding
+      <MoldingContent />
+    </div>
+  );
+}

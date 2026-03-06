@@ -2,10 +2,15 @@
 
 import { useAuth } from "@/context/AuthContext";
 import { useSidebar } from "@/context/SidebarContext";
+import { findModuleByPath } from "@/hooks/usePermission";
 import AppHeader from "@/layout/AppHeader";
 import AppSidebar from "@/layout/AppSidebar";
 import Backdrop from "@/layout/Backdrop";
+import { useRouter, usePathname } from "next/navigation";
 import React, { useEffect } from "react";
+
+// Paths that don't require module-level isAccess check (always accessible when authenticated)
+const OPEN_PATHS = ["/dashboard", "/profile"];
 
 export default function AdminLayout({
   children,
@@ -13,7 +18,9 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   const { isExpanded, isHovered, isMobileOpen } = useSidebar();
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, modules } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
 
   // Redirect to signin if not authenticated after loading completes
   useEffect(() => {
@@ -22,6 +29,18 @@ export default function AdminLayout({
       window.location.href = "/signin";
     }
   }, [isLoading, isAuthenticated]);
+
+  // Route guard: redirect to dashboard if user has no isAccess for this path
+  useEffect(() => {
+    if (isLoading || !isAuthenticated) return;
+    if (OPEN_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"))) return;
+
+    const mod = findModuleByPath(modules, pathname);
+    // Only block if the module exists in the system but user has no access
+    if (mod && !mod.permissions.isAccess) {
+      router.replace("/dashboard");
+    }
+  }, [isLoading, isAuthenticated, pathname, modules, router]);
 
   // Show loading while auth is being verified
   if (isLoading) {
@@ -55,7 +74,7 @@ export default function AdminLayout({
         {/* Header */}
         <AppHeader />
         {/* Page Content */}
-        <div className="p-4 mx-auto max-w-(--breakpoint-2xl) md:p-6">{children}</div>
+        <div className="mx-auto">{children}</div>
       </div>
     </div>
   );

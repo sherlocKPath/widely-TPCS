@@ -3,20 +3,22 @@
     "http": {
       "commandName": "Project",
       "launchBrowser": true,
-      "launchUrl": "http://localhost:5005/swagger",
+      "launchUrl": "http://localhost:5002/swagger",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Production"
+        "ASPNETCORE_ENVIRONMENT": "Development"
       },
       "dotnetRunMessages": true,
-      "applicationUrl": "http://0.0.0.0:5005"
+      "applicationUrl": "http://0.0.0.0:5002"
     },
     "IIS Express": {
       "commandName": "IISExpress",
       "launchBrowser": true,
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Production"
-      }
-    }
+      },
+      "dotnetRunMessages": true,
+      "applicationUrl": "http://0.0.0.0:5005"
+    },
   },
   "$schema": "https://json.schemastore.org/launchsettings.json",
   "iisSettings": {
