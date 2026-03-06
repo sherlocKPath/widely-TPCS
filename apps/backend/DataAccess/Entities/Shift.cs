@@ -25,5 +25,9 @@ public partial class Shift
 
     public string? UpdatedBy { get; set; }
 
+    public virtual ICollection<Cutting> Cuttings { get; set; } = new List<Cutting>();
+
+    public virtual ICollection<Demold> Demolds { get; set; } = new List<Demold>();
+
     public virtual ICollection<ProductionOrder> ProductionOrders { get; set; } = new List<ProductionOrder>();
 }

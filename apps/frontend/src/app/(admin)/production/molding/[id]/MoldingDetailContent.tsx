@@ -31,6 +31,7 @@ import EditCardModal, {
   type UpdateQualityStandardsData,
 } from "./components/EditCardModal";
 import AddRollModal from "./components/AddRollModal";
+import MaterialListModal from "./components/MaterialListModal";
 import HeightRecord from "./components/HeightRecord";
 import IssuesRecord from "./components/IssuesRecord";
 import GeneralIssuesRecord from "./components/GeneralIssuesRecord";
@@ -70,6 +71,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [activeModal, setActiveModal] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showMaterialModal, setShowMaterialModal] = useState(false);
   const [editingRoll, setEditingRoll] = useState<ProductionRecordItem | null>(null);
   const [pendingChanges, setPendingChanges] = useState<Partial<ProductionOrderDetail>>({});
   const [isSaving, setIsSaving] = useState(false);
@@ -80,8 +82,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
     try {
       setIsLoading(true);
       setError(null);
-      // เรียก API ผ่าน jobOrderId → backend จะตัดสินใจ mode (create/edit) ให้
-      const res = await productionService.getOrderByJobOrderId(id);
+      const res = await productionService.getOrderById(id);
       if (res.data.success && res.data.data) {
         setDetail(res.data.data);
       } else {
@@ -346,15 +347,23 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                 แยกแสดงผลตามล็อตการผลิต (Lot Grouping)
               </p>
             </div>
-            {canCreate && (
+            <div className="flex items-center space-x-3">
               <button
-                onClick={() => setShowAddModal(true)}
-                disabled={isCreateMode}
-                className={`${btn.base} ${btn.primary} ${btn.md} disabled:opacity-40 disabled:cursor-not-allowed`}
+                onClick={() => setShowMaterialModal(true)}
+                className={`${btn.base} ${btn.secondary} ${btn.md}`}
               >
-                <Plus size={18} /> <span>เพิ่มข้อมูลม้วนใหม่</span>
+                <ClipboardList size={18} /> <span>รายการเบิก</span>
               </button>
-            )}
+              {canCreate && (
+                <button
+                  onClick={() => setShowAddModal(true)}
+                  disabled={isCreateMode}
+                  className={`${btn.base} ${btn.primary} ${btn.md} disabled:opacity-40 disabled:cursor-not-allowed`}
+                >
+                  <Plus size={18} /> <span>เพิ่มข้อมูลม้วนใหม่</span>
+                </button>
+              )}
+            </div>
           </div>
 
           <div className={dt.wrapper}>
@@ -596,6 +605,13 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
           onClose={() => setActiveModal(null)}
           onSaveProductionDetails={handleSaveProductionDetails}
           onSaveQualityStandards={handleSaveQualityStandards}
+        />
+      )}
+      {showMaterialModal && detail?.jobOrderId && (
+        <MaterialListModal
+          jobOrderId={detail.jobOrderId}
+          jobNo={detail.jobNo}
+          onClose={() => setShowMaterialModal(false)}
         />
       )}
       {showAddModal && (

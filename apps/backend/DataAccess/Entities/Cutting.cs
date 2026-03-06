@@ -9,6 +9,8 @@ public partial class Cutting
 
     public DateOnly CuttingDate { get; set; }
 
+    public int ShiftId { get; set; }
+
     public TimeOnly StartTime { get; set; }
 
     public TimeOnly EndTime { get; set; }
@@ -26,4 +28,6 @@ public partial class Cutting
     public virtual ICollection<CuttingItem> CuttingItems { get; set; } = new List<CuttingItem>();
 
     public virtual ICollection<CuttingStaff> CuttingStaffs { get; set; } = new List<CuttingStaff>();
+
+    public virtual Shift Shift { get; set; } = null!;
 }

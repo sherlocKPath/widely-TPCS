@@ -300,10 +300,14 @@ export default function CuttingDetailContent({ id }: CuttingDetailContentProps) 
           <h2 className="text-lg font-bold text-gray-800 dark:text-white/90">
             สรุปการตัดสินค้าประจำวันที่ : {formatDate(detail?.cuttingDate)}
           </h2>
-          <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-            เวลา {startTime || "-"} - {endTime || "-"}
-            {detail?.createdBy && <span className="ml-3">สร้างโดย: {detail.createdBy}</span>}
+          <p className="mt-1 text-sm font-bold text-blue-600 dark:text-blue-400">
+            กะผลิต : {detail?.shiftName ?? "-"} เวลา {startTime || "-"} - {endTime || "-"}
           </p>
+          {detail?.createdBy && (
+            <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+              สร้างโดย: {detail.createdBy}
+            </p>
+          )}
         </div>
         <div className="flex gap-2">
           <button

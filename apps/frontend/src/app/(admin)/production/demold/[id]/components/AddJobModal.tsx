@@ -140,7 +140,7 @@ export default function AddJobModal({ isOpen, onClose, onConfirm, existingJobOrd
         {/* --- Job No. Combobox --- */}
         <div className="space-y-1.5">
           <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-            Job No. / รหัสสินค้า
+            Job No.
           </label>
           <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
             <PopoverTrigger asChild>

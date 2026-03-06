@@ -2,12 +2,14 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronsUpDown, CalendarIcon, PackageOpen } from "lucide-react";
+import { ChevronsUpDown, CalendarIcon, PackageOpen, Check } from "lucide-react";
 import { format, parse } from "date-fns";
 import { th } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { Calendar } from "@/components/ui/calendar";
 import { demoldService } from "@/services/demoldService";
+import { masterService } from "@/services/masterService";
+import type { ShiftLookupItem } from "@/types/master";
 import { dt } from "@/styles/dataTable";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
@@ -39,8 +41,7 @@ const EMPTY_SEARCH = {
 
 const EMPTY_CREATE_FORM = {
   demoldDate: "",
-  startTime: "",
-  endTime: "",
+  shiftId: null as number | null,
 };
 
 export default function DemoldContent() {
@@ -73,6 +74,10 @@ export default function DemoldContent() {
   const [isCreating, setIsCreating] = useState(false);
   const [createForm, setCreateForm] = useState(EMPTY_CREATE_FORM);
   const [createError, setCreateError] = useState<string | null>(null);
+
+  // Shift dropdown state
+  const [shifts, setShifts] = useState<ShiftLookupItem[]>([]);
+  const [shiftPopoverOpen, setShiftPopoverOpen] = useState(false);
 
   const fetchList = useCallback(async (filters: typeof EMPTY_SEARCH, page: number) => {
     try {
@@ -112,6 +117,18 @@ export default function DemoldContent() {
   useEffect(() => {
     fetchList(EMPTY_SEARCH, 1);
   }, [fetchList]);
+
+  // Load shifts for create modal
+  useEffect(() => {
+    masterService
+      .getShifts()
+      .then((res) => {
+        if (res.data.success && res.data.data) setShifts(res.data.data);
+      })
+      .catch(console.error);
+  }, []);
+
+  const selectedShift = shifts.find((s) => s.id === createForm.shiftId);
 
   // Debounced search for Job No. combobox
   useEffect(() => {
@@ -182,17 +199,9 @@ export default function DemoldContent() {
     fetchList(activeSearch, page);
   };
 
-  const handleCreateFormChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setCreateForm((prev) => ({ ...prev, [name]: value }));
-  };
-
   const isCreateFormValid = () => {
-    const { demoldDate, startTime, endTime } = createForm;
-    if (!demoldDate) return false;
-    // startTime / endTime ต้องเป็น "HH:mm" — ทั้งชม.และนาทีต้องถูกเลือก
-    const timeRegex = /^\d{2}:\d{2}$/;
-    if (!timeRegex.test(startTime) || !timeRegex.test(endTime)) return false;
+    if (!createForm.demoldDate) return false;
+    if (!createForm.shiftId) return false;
     return true;
   };
 
@@ -201,13 +210,16 @@ export default function DemoldContent() {
     setCreateError(null);
 
     if (!isCreateFormValid()) {
-      setCreateError("กรุณากรอกข้อมูลให้ครบทุกช่อง (วันที่, ชม., นาที)");
+      setCreateError("กรุณาเลือกวันที่และกะผลิต");
       return;
     }
 
     try {
       setIsCreating(true);
-      const res = await demoldService.create(createForm);
+      const res = await demoldService.create({
+        demoldDate: createForm.demoldDate,
+        shiftId: createForm.shiftId!,
+      });
       if (res.data.success && res.data.data) {
         const { id } = res.data.data;
         router.push(`/production/demold/${id}`);
@@ -224,6 +236,7 @@ export default function DemoldContent() {
   const handleOpenCreateModal = () => {
     setCreateForm(EMPTY_CREATE_FORM);
     setCreateError(null);
+    setShiftPopoverOpen(false);
     setShowCreateModal(true);
   };
 
@@ -239,7 +252,7 @@ export default function DemoldContent() {
             <PackageOpen className="h-8 w-8" fill="currentColor" stroke="white" strokeWidth={1.5} />
           </span>
           <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-            รายการบันทึกการแกะสินค้า (Demold)
+            บันทึกการแกะสินค้า
           </h2>
         </div>
         <div className="flex items-center gap-2">
@@ -251,7 +264,7 @@ export default function DemoldContent() {
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
               </svg>
-              <span>เพิ่มบันทึกการแกะ</span>
+              <span>เพิ่มสรุปแกะสินค้า</span>
             </button>
           )}
         </div>
@@ -495,21 +508,18 @@ export default function DemoldContent() {
             <thead className={dt.thead}>
               <tr>
                 <th className={`${dt.thCenter} w-32`}>วันที่แกะ</th>
-                <th className={`${dt.thCenter} w-24`}>เวลาเริ่ม</th>
-                <th className={`${dt.thCenter} w-24`}>เวลาสิ้นสุด</th>
-                <th className={dt.th}>Job No. / สินค้า</th>
-                <th className={`${dt.thCenter} w-24`}>รายการ</th>
+                <th className={`${dt.thCenter} w-32`}>กะผลิต</th>
+                <th className={`${dt.thCenter} w-24`}>จน. Job</th>
                 <th className={`${dt.thCenter} w-24`}>พนักงาน</th>
                 <th className={`${dt.thCenter} w-28`}>จำนวนรวม</th>
-                <th className={dt.th}>ผู้บันทึก</th>
                 <th className={`${dt.thCenter} w-20`}>Tool</th>
               </tr>
             </thead>
             <tbody className={dt.tbody}>
               {isLoading ? (
-                <tr><td colSpan={9} className={dt.empty}>กำลังโหลดข้อมูล...</td></tr>
+                <tr><td colSpan={6} className={dt.empty}>กำลังโหลดข้อมูล...</td></tr>
               ) : error ? (
-                <tr><td colSpan={9} className={dt.empty}><span className="text-error-500">{error}</span></td></tr>
+                <tr><td colSpan={6} className={dt.empty}><span className="text-error-500">{error}</span></td></tr>
               ) : records.length > 0 ? (
                 records.map((rec) => (
                   <tr key={rec.id} className={dt.tr}>
@@ -519,23 +529,11 @@ export default function DemoldContent() {
                       </span>
                     </td>
                     <td className={dt.tdCenter}>
-                      <span className="text-sm text-gray-600 dark:text-gray-400">{rec.startTime?.slice(0, 5)}</span>
-                    </td>
-                    <td className={dt.tdCenter}>
-                      <span className="text-sm text-gray-600 dark:text-gray-400">{rec.endTime?.slice(0, 5)}</span>
-                    </td>
-                    <td className={dt.td}>
-                      <div className="space-y-1">
-                        {rec.items.map((item) => (
-                          <div key={item.id} className="flex items-center gap-2 text-xs">
-                            <span className="rounded border border-blue-100 bg-blue-50 px-1.5 py-0.5 font-bold text-blue-700 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400">
-                              {item.jobNo}
-                            </span>
-                            <span className="text-gray-600 dark:text-gray-400">
-                              {item.productShortName ?? item.productCode}
-                            </span>
-                          </div>
-                        ))}
+                      <div className="text-sm font-bold text-gray-700 dark:text-gray-300">
+                        กะ {rec.shiftName ?? "-"}
+                      </div>
+                      <div className="text-xs text-gray-500 dark:text-gray-400">
+                        {rec.startTime?.slice(0, 5)}-{rec.endTime?.slice(0, 5)}
                       </div>
                     </td>
                     <td className={dt.tdCenter}>
@@ -548,12 +546,6 @@ export default function DemoldContent() {
                       <span className="font-black text-emerald-700 dark:text-emerald-400">
                         {rec.totalQty.toLocaleString()}
                       </span>
-                    </td>
-                    <td className={dt.td}>
-                      <div className="text-xs font-bold text-gray-700 dark:text-gray-300">{rec.createdBy}</div>
-                      {rec.updatedBy && (
-                        <div className="text-[10px] italic text-gray-400">Upd: {rec.updatedBy}</div>
-                      )}
                     </td>
                     <td className={dt.td}>
                       <div className="flex items-center justify-center gap-1">
@@ -571,7 +563,7 @@ export default function DemoldContent() {
                   </tr>
                 ))
               ) : (
-                <tr><td colSpan={9} className={dt.empty}>ไม่พบข้อมูลที่ค้นหา...</td></tr>
+                <tr><td colSpan={6} className={dt.empty}>ไม่พบข้อมูลที่ค้นหา...</td></tr>
               )}
             </tbody>
           </table>
@@ -612,7 +604,7 @@ export default function DemoldContent() {
             <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
             </svg>
-            <h3 className="text-lg font-bold">เพิ่มบันทึกการแกะสินค้า</h3>
+            <h3 className="text-lg font-bold">เพิ่มสรุปแกะสินค้า</h3>
           </div>
         </div>
         <form onSubmit={handleCreate} className="space-y-5 p-6">
@@ -624,92 +616,75 @@ export default function DemoldContent() {
               type="date"
               name="demoldDate"
               value={createForm.demoldDate}
-              onChange={handleCreateFormChange}
+              onChange={(e) => setCreateForm((prev) => ({ ...prev, demoldDate: e.target.value }))}
               required
               className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                เวลาเริ่มต้น *
-              </label>
-              <div className="flex items-center gap-1.5">
-                <select
-                  value={createForm.startTime.split(":")[0] ?? ""}
-                  onChange={(e) => {
-                    const mm = createForm.startTime.split(":")[1] ?? "00";
-                    setCreateForm((prev) => ({ ...prev, startTime: `${e.target.value}:${mm}` }));
-                  }}
-                  required
-                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-xl border border-gray-300 bg-white px-3 py-3 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+          {/* กะผลิต — Combobox */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              กะผลิต *
+            </label>
+            <Popover open={shiftPopoverOpen} onOpenChange={setShiftPopoverOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={shiftPopoverOpen}
+                  className="w-full justify-between rounded-xl border-gray-300 px-4 py-3 text-sm font-semibold text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 >
-                  <option value="">ชม.</option>
-                  {Array.from({ length: 24 }, (_, i) => i).map((h) => (
-                    <option key={h} value={String(h).padStart(2, "0")}>
-                      {String(h).padStart(2, "0")}
-                    </option>
-                  ))}
-                </select>
-                <span className="text-lg font-bold text-gray-400">:</span>
-                <select
-                  value={createForm.startTime.split(":")[1] ?? ""}
-                  onChange={(e) => {
-                    const hh = createForm.startTime.split(":")[0] ?? "00";
-                    setCreateForm((prev) => ({ ...prev, startTime: `${hh}:${e.target.value}` }));
-                  }}
-                  required
-                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-xl border border-gray-300 bg-white px-3 py-3 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-                >
-                  <option value="">นาที</option>
-                  {[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((m) => (
-                    <option key={m} value={String(m).padStart(2, "0")}>
-                      {String(m).padStart(2, "0")}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                เวลาสิ้นสุด *
-              </label>
-              <div className="flex items-center gap-1.5">
-                <select
-                  value={createForm.endTime.split(":")[0] ?? ""}
-                  onChange={(e) => {
-                    const mm = createForm.endTime.split(":")[1] ?? "00";
-                    setCreateForm((prev) => ({ ...prev, endTime: `${e.target.value}:${mm}` }));
-                  }}
-                  required
-                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-xl border border-gray-300 bg-white px-3 py-3 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-                >
-                  <option value="">ชม.</option>
-                  {Array.from({ length: 24 }, (_, i) => i).map((h) => (
-                    <option key={h} value={String(h).padStart(2, "0")}>
-                      {String(h).padStart(2, "0")}
-                    </option>
-                  ))}
-                </select>
-                <span className="text-lg font-bold text-gray-400">:</span>
-                <select
-                  value={createForm.endTime.split(":")[1] ?? ""}
-                  onChange={(e) => {
-                    const hh = createForm.endTime.split(":")[0] ?? "00";
-                    setCreateForm((prev) => ({ ...prev, endTime: `${hh}:${e.target.value}` }));
-                  }}
-                  required
-                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-xl border border-gray-300 bg-white px-3 py-3 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-                >
-                  <option value="">นาที</option>
-                  {[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((m) => (
-                    <option key={m} value={String(m).padStart(2, "0")}>
-                      {String(m).padStart(2, "0")}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
+                  {selectedShift ? (
+                    <span>
+                      {selectedShift.name}{" "}
+                      <span className="text-gray-400">
+                        ({selectedShift.startTime.slice(0, 5)} -{" "}
+                        {selectedShift.endTime.slice(0, 5)})
+                      </span>
+                    </span>
+                  ) : (
+                    "เลือกกะผลิต..."
+                  )}
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverPortal>
+                <PopoverContent className="w-80 p-0" side="bottom">
+                  <Command>
+                    <CommandInput placeholder="ค้นหากะผลิต..." />
+                    <CommandList>
+                      <CommandEmpty>ไม่พบข้อมูลกะผลิต</CommandEmpty>
+                      <CommandGroup>
+                        {shifts.map((s) => (
+                          <CommandItem
+                            key={s.id}
+                            value={`${s.name} ${s.startTime} ${s.endTime}`}
+                            onSelect={() => {
+                              setCreateForm((prev) => ({
+                                ...prev,
+                                shiftId: prev.shiftId === s.id ? null : s.id,
+                              }));
+                              setShiftPopoverOpen(false);
+                            }}
+                          >
+                            <Check
+                              className={cn(
+                                "mr-2 h-4 w-4",
+                                createForm.shiftId === s.id ? "opacity-100" : "opacity-0"
+                              )}
+                            />
+                            <span className="font-bold">{s.name}</span>
+                            <span className="ml-2 text-xs text-gray-400">
+                              {s.startTime.slice(0, 5)} - {s.endTime.slice(0, 5)}
+                            </span>
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </PopoverPortal>
+            </Popover>
           </div>
           {/* Error message */}
           {createError && (

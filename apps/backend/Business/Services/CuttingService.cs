@@ -25,6 +25,7 @@ public class CuttingService : ICuttingService
             .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
 
         var query = _unitOfWork.Repository<Cutting>().Query()
+            .Include(c => c.Shift)
             .Include(c => c.CuttingItems)
                 .ThenInclude(ci => ci.CuttingStaffs)
             .AsQueryable();
@@ -60,6 +61,7 @@ public class CuttingService : ICuttingService
         {
             Id = c.Id,
             CuttingDate = c.CuttingDate,
+            ShiftName = c.Shift?.Name,
             StartTime = c.StartTime,
             EndTime = c.EndTime,
             Remark = c.Remark,
@@ -85,12 +87,17 @@ public class CuttingService : ICuttingService
 
     public async Task<CreateCuttingResponse> CreateAsync(CreateCuttingRequest request)
     {
+        var shift = await _unitOfWork.Repository<Shift>().Query()
+            .FirstOrDefaultAsync(s => s.Id == request.ShiftId)
+            ?? throw new InvalidOperationException("ไม่พบข้อมูลกะผลิต");
+
         var cutting = new Cutting
         {
             Id = Guid.NewGuid(),
             CuttingDate = request.CuttingDate,
-            StartTime = request.StartTime,
-            EndTime = request.EndTime,
+            ShiftId = request.ShiftId,
+            StartTime = shift.StartTime,
+            EndTime = shift.EndTime,
             CreatedAt = DateTime.UtcNow,
         };
 
@@ -103,6 +110,7 @@ public class CuttingService : ICuttingService
     public async Task<CuttingDetailDto?> GetDetailAsync(Guid id)
     {
         var cutting = await _unitOfWork.Repository<Cutting>().Query()
+            .Include(c => c.Shift)
             .Include(c => c.CuttingItems)
                 .ThenInclude(ci => ci.CuttingStaffs)
                     .ThenInclude(cs => cs.Staff)
@@ -156,6 +164,8 @@ public class CuttingService : ICuttingService
         {
             Id = cutting.Id,
             CuttingDate = cutting.CuttingDate,
+            ShiftId = cutting.ShiftId,
+            ShiftName = cutting.Shift?.Name,
             StartTime = cutting.StartTime,
             EndTime = cutting.EndTime,
             Remark = cutting.Remark,
@@ -265,7 +275,7 @@ public class CuttingService : ICuttingService
             .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
 
         var query = _unitOfWork.Repository<JobOrder>().Query()
-            .Where(j => j.IsCancelled != true);
+            .Where(j => j.IsCancelled != true && j.JobStatus == "IN_PRODUCTION");
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -292,6 +302,7 @@ public class CuttingService : ICuttingService
     public async Task<List<MachineLookupDto>> LookupMachinesAsync()
     {
         var machines = await _unitOfWork.Repository<Machine>().Query()
+            .Where(m => m.MachineType == "CUT")
             .OrderBy(m => m.MachineCode)
             .ToListAsync();
 

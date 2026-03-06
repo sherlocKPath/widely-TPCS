@@ -20,13 +20,13 @@ export interface DemoldItemSummaryDto {
 
 export interface CreateDemoldRequest {
   demoldDate: string;
-  startTime: string;
-  endTime: string;
+  shiftId: number;
 }
 
 export interface DemoldListDto {
   id: string;
   demoldDate: string;
+  shiftName: string | null;
   startTime: string;
   endTime: string;
   remark: string | null;
@@ -43,6 +43,8 @@ export interface DemoldListDto {
 export interface DemoldDetailDto {
   id: string;
   demoldDate: string;
+  shiftId: number;
+  shiftName: string | null;
   startTime: string;
   endTime: string;
   remark: string | null;

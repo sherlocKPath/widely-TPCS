@@ -220,6 +220,8 @@ public partial class AppDbContext : DbContext
 
             entity.ToTable("cutting");
 
+            entity.HasIndex(e => e.ShiftId, "fk_cutting_shift");
+
             entity.Property(e => e.Id).HasColumnName("id");
             entity.Property(e => e.CreatedAt)
                 .HasColumnType("datetime")
@@ -234,6 +236,7 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.Remark)
                 .HasColumnType("text")
                 .HasColumnName("remark");
+            entity.Property(e => e.ShiftId).HasColumnName("shift_id");
             entity.Property(e => e.StartTime)
                 .HasColumnType("time")
                 .HasColumnName("start_time");
@@ -243,6 +246,11 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.UpdatedBy)
                 .HasMaxLength(100)
                 .HasColumnName("updated_by");
+
+            entity.HasOne(d => d.Shift).WithMany(p => p.Cuttings)
+                .HasForeignKey(d => d.ShiftId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_cutting_shift");
         });
 
         modelBuilder.Entity<CuttingItem>(entity =>
@@ -353,6 +361,8 @@ public partial class AppDbContext : DbContext
 
             entity.ToTable("demold");
 
+            entity.HasIndex(e => e.ShiftId, "fk_demold_shift");
+
             entity.Property(e => e.Id).HasColumnName("id");
             entity.Property(e => e.CreatedAt)
                 .HasColumnType("datetime")
@@ -367,6 +377,7 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.Remark)
                 .HasColumnType("text")
                 .HasColumnName("remark");
+            entity.Property(e => e.ShiftId).HasColumnName("shift_id");
             entity.Property(e => e.StartTime)
                 .HasColumnType("time")
                 .HasColumnName("start_time");
@@ -376,6 +387,11 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.UpdatedBy)
                 .HasMaxLength(100)
                 .HasColumnName("updated_by");
+
+            entity.HasOne(d => d.Shift).WithMany(p => p.Demolds)
+                .HasForeignKey(d => d.ShiftId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_demold_shift");
         });
 
         modelBuilder.Entity<DemoldItem>(entity =>

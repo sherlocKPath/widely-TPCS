@@ -25,6 +25,7 @@ public class DemoldService : IDemoldService
             .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
 
         var query = _unitOfWork.Repository<Demold>().Query()
+            .Include(d => d.Shift)
             .Include(d => d.DemoldItems)
                 .ThenInclude(di => di.PackSize)
             .Include(d => d.DemoldItems)
@@ -60,6 +61,7 @@ public class DemoldService : IDemoldService
         {
             Id = d.Id,
             DemoldDate = d.DemoldDate,
+            ShiftName = d.Shift?.Name,
             StartTime = d.StartTime,
             EndTime = d.EndTime,
             Remark = d.Remark,
@@ -86,12 +88,17 @@ public class DemoldService : IDemoldService
 
     public async Task<CreateDemoldResponse> CreateAsync(CreateDemoldRequest request, string? username)
     {
+        var shift = await _unitOfWork.Repository<Shift>().Query()
+            .FirstOrDefaultAsync(s => s.Id == request.ShiftId)
+            ?? throw new InvalidOperationException("ไม่พบข้อมูลกะผลิต");
+
         var demold = new Demold
         {
             Id = Guid.NewGuid(),
             DemoldDate = request.DemoldDate,
-            StartTime = request.StartTime,
-            EndTime = request.EndTime,
+            ShiftId = request.ShiftId,
+            StartTime = shift.StartTime,
+            EndTime = shift.EndTime,
             CreatedAt = DateTime.UtcNow,
             CreatedBy = username,
         };
@@ -105,6 +112,7 @@ public class DemoldService : IDemoldService
     public async Task<DemoldDetailDto?> GetDetailAsync(Guid id)
     {
         var demold = await _unitOfWork.Repository<Demold>().Query()
+            .Include(d => d.Shift)
             .Include(d => d.DemoldItems)
                 .ThenInclude(di => di.PackSize)
             .Include(d => d.DemoldItems)
@@ -161,6 +169,8 @@ public class DemoldService : IDemoldService
         {
             Id = demold.Id,
             DemoldDate = demold.DemoldDate,
+            ShiftId = demold.ShiftId,
+            ShiftName = demold.Shift?.Name,
             StartTime = demold.StartTime,
             EndTime = demold.EndTime,
             Remark = demold.Remark,
@@ -274,7 +284,8 @@ public class DemoldService : IDemoldService
             .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
 
         var query = _unitOfWork.Repository<JobOrder>().Query()
-            .Where(j => j.IsCancelled != true);
+            .Where(j => j.IsCancelled != true)
+            .Where(j => j.JobStatus == "IN_PRODUCTION");
 
         if (!string.IsNullOrWhiteSpace(search))
         {
