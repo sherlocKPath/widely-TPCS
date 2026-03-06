@@ -219,18 +219,11 @@ export default function CuttingContent() {
       return;
     }
 
-    const shift = shifts.find((s) => s.id === createForm.shiftId);
-    if (!shift) {
-      setCreateError("กรุณาเลือกกะผลิต");
-      return;
-    }
-
     try {
       setIsCreating(true);
       const res = await cuttingService.create({
         cuttingDate: createForm.cuttingDate,
-        startTime: shift.startTime.slice(0, 5),
-        endTime: shift.endTime.slice(0, 5),
+        shiftId: createForm.shiftId!,
       });
       if (res.data.success && res.data.data) {
         const { id } = res.data.data;
@@ -261,7 +254,7 @@ export default function CuttingContent() {
       <div className="flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-800 dark:text-white/90">
           <Scissors className="h-5 w-5 text-blue-500" />
-          รายงานสรุปตัดสินค้า
+          บันทึกสรุปตัดสินค้า
         </h2>
         {canCreate && (
           <button
@@ -271,7 +264,7 @@ export default function CuttingContent() {
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
             </svg>
-            <span>เพิ่มบันทึกการตัด</span>
+            <span>เพิ่มสรุปตัดสินค้า</span>
           </button>
         )}
       </div>
@@ -527,21 +520,18 @@ export default function CuttingContent() {
             <thead className={dt.thead}>
               <tr>
                 <th className={`${dt.thCenter} w-32`}>วันที่ตัด</th>
-                <th className={`${dt.thCenter} w-24`}>เวลาเริ่ม</th>
-                <th className={`${dt.thCenter} w-24`}>เวลาสิ้นสุด</th>
-                <th className={dt.th}>Job No. / สินค้า</th>
-                <th className={`${dt.thCenter} w-24`}>รายการ</th>
+                <th className={`${dt.thCenter} w-32`}>กะผลิต</th>
+                <th className={`${dt.thCenter} w-24`}>จน. Job</th>
                 <th className={`${dt.thCenter} w-24`}>พนักงาน</th>
                 <th className={`${dt.thCenter} w-28`}>จำนวนรวม</th>
-                <th className={dt.th}>ผู้บันทึก</th>
                 <th className={`${dt.thCenter} w-20`}>Tool</th>
               </tr>
             </thead>
             <tbody className={dt.tbody}>
               {isLoading ? (
-                <tr><td colSpan={9} className={dt.empty}>กำลังโหลดข้อมูล...</td></tr>
+                <tr><td colSpan={6} className={dt.empty}>กำลังโหลดข้อมูล...</td></tr>
               ) : error ? (
-                <tr><td colSpan={9} className={dt.empty}><span className="text-error-500">{error}</span></td></tr>
+                <tr><td colSpan={6} className={dt.empty}><span className="text-error-500">{error}</span></td></tr>
               ) : records.length > 0 ? (
                 records.map((rec) => (
                   <tr key={rec.id} className={dt.tr}>
@@ -551,26 +541,11 @@ export default function CuttingContent() {
                       </span>
                     </td>
                     <td className={dt.tdCenter}>
-                      <span className="text-sm text-gray-600 dark:text-gray-400">{rec.startTime?.slice(0, 5)}</span>
-                    </td>
-                    <td className={dt.tdCenter}>
-                      <span className="text-sm text-gray-600 dark:text-gray-400">{rec.endTime?.slice(0, 5)}</span>
-                    </td>
-                    <td className={dt.td}>
-                      <div className="space-y-1">
-                        {rec.items.map((item) => (
-                          <div key={item.id} className="flex items-center gap-2 text-xs">
-                            <span className="rounded border border-blue-100 bg-blue-50 px-1.5 py-0.5 font-bold text-blue-700 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400">
-                              {item.jobNo}
-                            </span>
-                            <span className="text-gray-600 dark:text-gray-400">
-                              {item.productShortName ?? item.productCode}
-                            </span>
-                            <span className="text-[10px] font-black uppercase tracking-tight text-indigo-500 dark:text-indigo-400">
-                              {item.machineCode}
-                            </span>
-                          </div>
-                        ))}
+                      <div className="text-sm font-bold text-gray-700 dark:text-gray-300">
+                        กะ {rec.shiftName ?? "-"}
+                      </div>
+                      <div className="text-xs text-gray-500 dark:text-gray-400">
+                        {rec.startTime?.slice(0, 5)}-{rec.endTime?.slice(0, 5)}
                       </div>
                     </td>
                     <td className={dt.tdCenter}>
@@ -583,12 +558,6 @@ export default function CuttingContent() {
                       <span className="font-black text-emerald-700 dark:text-emerald-400">
                         {rec.totalQty.toLocaleString()}
                       </span>
-                    </td>
-                    <td className={dt.td}>
-                      <div className="text-xs font-bold text-gray-700 dark:text-gray-300">{rec.createdBy}</div>
-                      {rec.updatedBy && (
-                        <div className="text-[10px] italic text-gray-400">Upd: {rec.updatedBy}</div>
-                      )}
                     </td>
                     <td className={dt.td}>
                       <div className="flex items-center justify-center gap-1">
@@ -606,7 +575,7 @@ export default function CuttingContent() {
                   </tr>
                 ))
               ) : (
-                <tr><td colSpan={9} className={dt.empty}>ไม่พบข้อมูลการตัดสินค้า...</td></tr>
+                <tr><td colSpan={6} className={dt.empty}>ไม่พบข้อมูลการตัดสินค้า...</td></tr>
               )}
             </tbody>
           </table>
@@ -647,7 +616,7 @@ export default function CuttingContent() {
             <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
             </svg>
-            <h3 className="text-lg font-bold">เพิ่มบันทึกการตัดสินค้า</h3>
+            <h3 className="text-lg font-bold">เพิ่มบันทึกสรุปตัดสินค้า</h3>
           </div>
         </div>
         <form onSubmit={handleCreate} className="space-y-5 p-6">
@@ -730,23 +699,6 @@ export default function CuttingContent() {
             </Popover>
           </div>
 
-          {/* แสดงเวลาเริ่ม/สิ้นสุดจาก shift */}
-          {selectedShift && (
-            <div className="flex gap-4">
-              <div className="flex-1 rounded-xl border border-blue-100 bg-blue-50 p-3 dark:border-blue-800 dark:bg-blue-900/20">
-                <p className="text-[9px] font-bold uppercase text-blue-400">เวลาเริ่ม</p>
-                <p className="text-sm font-black text-blue-700 dark:text-blue-400">
-                  {selectedShift.startTime.slice(0, 5)} น.
-                </p>
-              </div>
-              <div className="flex-1 rounded-xl border border-blue-100 bg-blue-50 p-3 dark:border-blue-800 dark:bg-blue-900/20">
-                <p className="text-[9px] font-bold uppercase text-blue-400">เวลาสิ้นสุด</p>
-                <p className="text-sm font-black text-blue-700 dark:text-blue-400">
-                  {selectedShift.endTime.slice(0, 5)} น.
-                </p>
-              </div>
-            </div>
-          )}
           {/* Error message */}
           {createError && (
             <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400">

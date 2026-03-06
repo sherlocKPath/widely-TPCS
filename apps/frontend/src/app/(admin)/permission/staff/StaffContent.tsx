@@ -22,7 +22,7 @@ import type {
   CreateStaffRequest,
   UpdateStaffRequest,
 } from "@/types/staff";
-import { RotateCcw, Search } from "lucide-react";
+import { RotateCcw, Search, ChevronDown, ChevronUp, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { usePermission } from "@/hooks/usePermission";
 
@@ -138,13 +138,13 @@ export default function StaffContent() {
         setShowCreateModal(false);
         setNewStaff(EMPTY_FORM);
         fetchStaff();
-        toast.success( "เพิ่มพนักงานสำเร็จ");
+        toast.success("เพิ่มพนักงานสำเร็จ");
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: ApiResponse<object> } };
       const msg = axiosErr.response?.data?.message || "เกิดข้อผิดพลาดในการบันทึกข้อมูล";
       setCreateError(msg);
-      toast.error( msg);
+      toast.error(msg);
     } finally {
       setCreateLoading(false);
     }
@@ -171,13 +171,13 @@ export default function StaffContent() {
         setShowEditModal(false);
         setEditTarget(null);
         fetchStaff();
-        toast.success( "แก้ไขข้อมูลพนักงานสำเร็จ");
+        toast.success("แก้ไขข้อมูลพนักงานสำเร็จ");
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: ApiResponse<object> } };
       const msg = axiosErr.response?.data?.message || "เกิดข้อผิดพลาดในการแก้ไขข้อมูล";
       setEditError(msg);
-      toast.error( msg);
+      toast.error(msg);
     } finally {
       setEditLoading(false);
     }
@@ -200,13 +200,13 @@ export default function StaffContent() {
         setShowDeleteModal(false);
         setDeleteTarget(null);
         fetchStaff();
-        toast.success( "ลบพนักงานสำเร็จ");
+        toast.success("ลบพนักงานสำเร็จ");
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: ApiResponse<object> } };
       const msg = axiosErr.response?.data?.message || "เกิดข้อผิดพลาดในการลบ";
       setDeleteError(msg);
-      toast.error( msg);
+      toast.error(msg);
     } finally {
       setDeleteLoading(false);
     }
@@ -215,13 +215,14 @@ export default function StaffContent() {
   return (
     <div className="space-y-4 p-4 md:p-6">
       {/* Header */}
-      <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
-        <div className="flex items-center space-x-2">
-          <span className="text-brand-500">
+      <div className="flex flex-row items-center justify-between gap-2 md:gap-4 border-b border-slate-200 pb-4">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <span className="flex shrink-0 items-center justify-center rounded-lg bg-indigo-50 p-1.5 text-brand-500 dark:bg-indigo-900/30 dark:text-brand-400">
             <GroupIcon />
           </span>
-          <h1 className="text-xl font-semibold text-slate-700 dark:text-white/90">
-            จัดการพนักงาน (Staff Management)
+          <h1 className="text-sm font-black tracking-tight text-slate-700 uppercase sm:text-lg md:text-xl dark:text-white/90">
+            <span className="hidden sm:inline">จัดการพนักงาน (Staff Management)</span>
+            <span className="sm:hidden">จัดการพนักงาน</span>
           </h1>
         </div>
         {canCreate && (
@@ -231,10 +232,10 @@ export default function StaffContent() {
               setNewStaff(EMPTY_FORM);
               setShowCreateModal(true);
             }}
-            className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
+            className={`${btn.base} ${btn.primary} ${btn.md}`}
           >
-            <PlusIcon />
-            <span>Add Staff</span>
+            <Plus className="h-4 w-4" />
+            <span>เพิ่มพนักงาน</span>
           </button>
         )}
       </div>
@@ -247,48 +248,35 @@ export default function StaffContent() {
           className={dt.searchBar}
         >
           <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
-            <svg
-              className="h-4 w-4 text-brand-500"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
-            <span className="text-sm font-bold tracking-tight uppercase">
-              Search Staff
-            </span>
+            <Search className="text-brand-500 h-4 w-4" />
+            <span className="text-sm font-bold">ค้นหา</span>
           </div>
-          <ChevronDownIcon
-            className={`h-4 w-4 text-gray-500 transition-transform ${isSearchExpanded ? "rotate-180" : ""}`}
-          />
+          {isSearchExpanded ? (
+            <ChevronUp className="h-4 w-4 text-gray-500" />
+          ) : (
+            <ChevronDown className="h-4 w-4 text-gray-500" />
+          )}
         </div>
 
         {/* Search Form */}
         {isSearchExpanded && (
-          <div className={dt.searchForm}>
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              <div className={form.field}>
-                <label className={form.label}>ชื่อพนักงาน</label>
+          <form onSubmit={(e) => { e.preventDefault(); handleSearch(); }} className={dt.searchForm}>
+            <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2">
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">ชื่อพนักงาน</label>
                 <input
-                  className={form.input}
                   value={searchName}
                   onChange={(e) => setSearchName(e.target.value)}
                   placeholder="ระบุชื่อพนักงาน"
-                  onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
               </div>
-              <div className={form.field}>
-                <label className={form.label}>สถานะ</label>
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">สถานะ</label>
                 <select
-                  className={form.select}
                   value={searchStatus}
                   onChange={(e) => setSearchStatus(e.target.value)}
+                  className="focus:border-brand-500 w-full cursor-pointer rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 >
                   <option value="">ทั้งหมด</option>
                   <option value="active">Active</option>
@@ -296,14 +284,14 @@ export default function StaffContent() {
                 </select>
               </div>
             </div>
-            <div className="mt-6 flex justify-end space-x-2">
+            <div className="mt-6 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={handleClearSearch}
                 className={`${btn.base} ${btn.md} ${btn.secondary}`}
               >
                 <RotateCcw className="h-4 w-4" />
-                <span>ล้างค่า</span>
+                ล้างค่า
               </button>
               <button
                 type="button"
@@ -311,10 +299,10 @@ export default function StaffContent() {
                 className={`${btn.base} ${btn.md} ${btn.primary}`}
               >
                 <Search className="h-4 w-4" />
-                <span>ค้นหา</span>
+                ค้นหา
               </button>
             </div>
-          </div>
+          </form>
         )}
 
         {/* Table */}
@@ -350,13 +338,13 @@ export default function StaffContent() {
                     <td className={`${dt.tdMuted} hidden lg:table-cell`}>
                       {staff.createdAt
                         ? new Date(staff.createdAt).toLocaleDateString(
-                            "th-TH",
-                            {
-                              year: "numeric",
-                              month: "short",
-                              day: "numeric",
-                            },
-                          )
+                          "th-TH",
+                          {
+                            year: "numeric",
+                            month: "short",
+                            day: "numeric",
+                          },
+                        )
                         : "-"}
                     </td>
                     <td className={dt.tdCenter}>
@@ -454,24 +442,21 @@ export default function StaffContent() {
               onClick={() =>
                 setNewStaff({ ...newStaff, isActive: !newStaff.isActive })
               }
-              className={`flex h-[42px] w-full cursor-pointer items-center justify-between rounded-xl border px-4 transition-all ${
-                newStaff.isActive
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                  : "border-slate-200 bg-slate-50 text-slate-500"
-              }`}
+              className={`flex h-[42px] w-full cursor-pointer items-center justify-between rounded-xl border px-4 transition-all ${newStaff.isActive
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                : "border-slate-200 bg-slate-50 text-slate-500"
+                }`}
             >
               <span className="text-sm font-bold">
                 {newStaff.isActive ? "Active" : "In Active"}
               </span>
               <div
-                className={`relative h-6 w-11 rounded-full transition-colors ${
-                  newStaff.isActive ? "bg-emerald-500" : "bg-slate-300"
-                }`}
+                className={`relative h-6 w-11 rounded-full transition-colors ${newStaff.isActive ? "bg-emerald-500" : "bg-slate-300"
+                  }`}
               >
                 <span
-                  className={`absolute top-1 left-1 h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${
-                    newStaff.isActive ? "translate-x-5" : "translate-x-0"
-                  }`}
+                  className={`absolute top-1 left-1 h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${newStaff.isActive ? "translate-x-5" : "translate-x-0"
+                    }`}
                 />
               </div>
             </div>
@@ -547,24 +532,21 @@ export default function StaffContent() {
               onClick={() =>
                 setEditForm({ ...editForm, isActive: !(editForm.isActive ?? true) })
               }
-              className={`flex h-[42px] w-full cursor-pointer items-center justify-between rounded-xl border px-4 transition-all ${
-                (editForm.isActive ?? true)
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                  : "border-slate-200 bg-slate-50 text-slate-500"
-              }`}
+              className={`flex h-[42px] w-full cursor-pointer items-center justify-between rounded-xl border px-4 transition-all ${(editForm.isActive ?? true)
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                : "border-slate-200 bg-slate-50 text-slate-500"
+                }`}
             >
               <span className="text-sm font-bold">
                 {(editForm.isActive ?? true) ? "Active" : "In Active"}
               </span>
               <div
-                className={`relative h-6 w-11 rounded-full transition-colors ${
-                  (editForm.isActive ?? true) ? "bg-emerald-500" : "bg-slate-300"
-                }`}
+                className={`relative h-6 w-11 rounded-full transition-colors ${(editForm.isActive ?? true) ? "bg-emerald-500" : "bg-slate-300"
+                  }`}
               >
                 <span
-                  className={`absolute top-1 left-1 h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${
-                    (editForm.isActive ?? true) ? "translate-x-5" : "translate-x-0"
-                  }`}
+                  className={`absolute top-1 left-1 h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${(editForm.isActive ?? true) ? "translate-x-5" : "translate-x-0"
+                    }`}
                 />
               </div>
             </div>

@@ -8,6 +8,7 @@ interface ModalProps {
   children: React.ReactNode;
   showCloseButton?: boolean;
   isFullscreen?: boolean;
+  disableClickOutside?: boolean;
 }
 
 export const Modal: React.FC<ModalProps> = ({
@@ -17,16 +18,17 @@ export const Modal: React.FC<ModalProps> = ({
   className,
   showCloseButton = true,
   isFullscreen = false,
+  disableClickOutside = false,
 }) => {
   const modalRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (!disableClickOutside && event.key === "Escape") onClose();
     };
     if (isOpen) document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, disableClickOutside]);
 
   useEffect(() => {
     document.body.style.overflow = isOpen ? "hidden" : "unset";
@@ -46,7 +48,9 @@ export const Modal: React.FC<ModalProps> = ({
       {!isFullscreen && (
         <div
           className="fixed inset-0 h-full w-full bg-slate-900/60 backdrop-blur-sm transition-opacity"
-          onClick={onClose}
+          onClick={() => {
+            if (!disableClickOutside) onClose();
+          }}
         ></div>
       )}
       <div

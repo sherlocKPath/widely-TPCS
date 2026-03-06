@@ -4,6 +4,8 @@ public class DemoldDetailDto
 {
     public Guid Id { get; set; }
     public DateOnly DemoldDate { get; set; }
+    public int ShiftId { get; set; }
+    public string? ShiftName { get; set; }
     public TimeOnly StartTime { get; set; }
     public TimeOnly EndTime { get; set; }
     public string? Remark { get; set; }

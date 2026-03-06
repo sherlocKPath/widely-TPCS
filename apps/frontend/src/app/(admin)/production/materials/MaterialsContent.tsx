@@ -15,6 +15,7 @@ import type {
 import { ChevronDown, ChevronUp, ClipboardList } from "lucide-react";
 import Pagination from "@/components/ui/pagination/Pagination";
 import { usePermission } from "@/hooks/usePermission";
+import { format } from "date-fns";
 
 const PAGE_SIZE = 10;
 
@@ -41,10 +42,7 @@ function formatDate(value: string | null | undefined): string {
   if (!value) return "-";
   const date = new Date(value);
   if (isNaN(date.getTime())) return "-";
-  const dd = String(date.getDate()).padStart(2, "0");
-  const mm = String(date.getMonth() + 1).padStart(2, "0");
-  const yyyy = date.getFullYear();
-  return `${dd}-${mm}-${yyyy}`;
+  return format(date, "dd/MM/yyyy");
 }
 
 export default function MaterialsContent() {
@@ -122,7 +120,7 @@ export default function MaterialsContent() {
           setJobStatuses(res.data.data);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     fetchList(EMPTY_SEARCH, 1);
     return () => {

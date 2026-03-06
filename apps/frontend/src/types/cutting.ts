@@ -21,6 +21,7 @@ export interface CuttingItemSummaryDto {
 export interface CuttingListDto {
   id: string;
   cuttingDate: string;
+  shiftName: string | null;
   startTime: string;
   endTime: string;
   remark: string | null;
@@ -36,8 +37,7 @@ export interface CuttingListDto {
 
 export interface CreateCuttingRequest {
   cuttingDate: string;
-  startTime: string;
-  endTime: string;
+  shiftId: number;
 }
 
 // ── Detail Page Types ──
@@ -45,6 +45,8 @@ export interface CreateCuttingRequest {
 export interface CuttingDetailDto {
   id: string;
   cuttingDate: string;
+  shiftId: number;
+  shiftName: string | null;
   startTime: string;
   endTime: string;
   remark: string | null;

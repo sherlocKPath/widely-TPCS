@@ -370,19 +370,6 @@ public class ProductionOrderService : IProductionOrderService
         };
 
         await _unitOfWork.Repository<ProductionRecord>().AddAsync(record);
-
-        // ถ้าเป็นม้วนแรก → อัปเดตสถานะ job_order เป็น IN_PRODUCTION
-        if (order.ProductionRecords.Count == 0)
-        {
-            var jobOrder = await _unitOfWork.Repository<JobOrder>().Query()
-                .FirstOrDefaultAsync(j => j.Id == order.JobOrderId);
-            if (jobOrder != null)
-            {
-                jobOrder.JobStatus = "IN_PRODUCTION";
-                _unitOfWork.Repository<JobOrder>().Update(jobOrder);
-            }
-        }
-
         await _unitOfWork.SaveChangesAsync();
 
         return true;
@@ -521,6 +508,14 @@ public class ProductionOrderService : IProductionOrderService
         };
 
         await _unitOfWork.Repository<ProductionOrder>().AddAsync(order);
+
+        // อัปเดตสถานะ job_order เป็น IN_PRODUCTION
+        if (jobOrder != null && jobOrder.JobStatus != "IN_PRODUCTION")
+        {
+            jobOrder.JobStatus = "IN_PRODUCTION";
+            _unitOfWork.Repository<JobOrder>().Update(jobOrder);
+        }
+
         await _unitOfWork.SaveChangesAsync();
 
         return order.Id;

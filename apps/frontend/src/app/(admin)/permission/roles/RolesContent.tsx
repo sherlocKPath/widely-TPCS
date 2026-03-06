@@ -211,9 +211,9 @@ export default function RolesContent() {
           <table className={dt.table}>
             <thead className={dt.thead}>
               <tr>
-                <th className={`${dt.th} w-48`}>Role Name</th>
-                <th className={dt.th}>Description</th>
-                <th className={`${dt.thCenter} w-32`}>Users</th>
+                <th className={`${dt.th} w-48`}>ชื่อบทบาท</th>
+                <th className={dt.th}>คำอธิบาย</th>
+                <th className={`${dt.thCenter} w-32`}>จำนวนผู้ใช้</th>
                 <th className={`${dt.thCenter} w-32`}>Tool</th>
               </tr>
             </thead>
