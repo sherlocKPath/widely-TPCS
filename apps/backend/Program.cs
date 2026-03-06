@@ -62,9 +62,9 @@ try
         options.AddPolicy("AllowFrontend", policy =>
         {
             policy.WithOrigins(
-                    "http://localhost:3000",
-                    "http://192.168.1.63:3000",
-                    "http://100.116.98.5:3000"
+                    "http://localhost:3005",
+                    "http://192.168.1.63:3005",
+                    "http://100.116.98.5:3005"
                 )
                 .AllowAnyHeader()
                 .AllowAnyMethod();
