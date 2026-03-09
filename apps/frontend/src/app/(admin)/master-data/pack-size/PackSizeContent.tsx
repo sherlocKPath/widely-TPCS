@@ -383,14 +383,14 @@ export default function PackSizeContent() {
               <button
                 type="button"
                 onClick={handleClearSearch}
-                className="flex items-center gap-1.5 rounded bg-gray-200 px-6 py-2 text-sm font-bold text-gray-700 transition hover:bg-gray-300 active:scale-95 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
+                className={`${btn.base} ${btn.md} ${btn.secondary}`}
               >
                 <RotateCcw className="h-4 w-4" />
                 ล้างค่า
               </button>
               <button
                 type="submit"
-                className="flex items-center gap-2 rounded-lg bg-brand-500 px-8 py-2 text-sm font-bold text-white shadow-md transition hover:bg-blue-800 active:scale-95"
+                className={`${btn.base} ${btn.md} ${btn.primary}`}
               >
                 <Search className="h-4 w-4" />
                 ค้นหา
