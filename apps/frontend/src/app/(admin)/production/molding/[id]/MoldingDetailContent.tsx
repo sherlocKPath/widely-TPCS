@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { productionService } from "@/services/productionService";
+import PageLoader from "@/components/ui/PageLoader";
 import Badge from "@/components/ui/badge/Badge";
 import type {
   ProductionOrderDetail,
@@ -164,6 +165,13 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
     return mins / 60;
   }, [displayDetail?.startTime, displayDetail?.endTime]);
 
+  // Rolls per hour — B / A (จำนวนม้วน ÷ เวลาผลิต)
+  const rollsPerHour = useMemo(() => {
+    const rollCount = detail?.records?.length ?? 0;
+    if (rollCount === 0 || !productionHours || productionHours <= 0) return null;
+    return (rollCount / productionHours).toFixed(2);
+  }, [detail?.records?.length, productionHours]);
+
   // Size display — uses displayDetail to reflect pending changes immediately
   const sizeDisplay = useMemo(() => {
     if (!displayDetail) return "-";
@@ -226,11 +234,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
   };
 
   if (isLoading) {
-    return (
-      <div className="flex min-h-[400px] items-center justify-center">
-        <p className="text-sm text-gray-500">กำลังโหลดข้อมูล...</p>
-      </div>
-    );
+    return <PageLoader />;
   }
 
   if (error) {
@@ -283,7 +287,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
             onClick={handleBack}
             className={`${btn.base} ${btn.secondary} ${btn.sm} uppercase`}
           >
-            <ChevronLeft size={16} /> <span>กลับหน้าหลัก</span>
+            <ChevronLeft size={16} /> <span>กลับ</span>
           </button>
           {/* <button
             onClick={handleSaveAndExit}
@@ -303,8 +307,8 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
             icon={<ClipboardList size={18} className="text-blue-600" />}
             onEdit={canEdit ? () => setActiveModal("production details") : undefined}
           >
-            <DetailRow label="วันที่ผลิต" value={displayDetail?.productionDate ? new Date(displayDetail.productionDate).toLocaleDateString("th-TH", { day: "2-digit", month: "2-digit", year: "numeric" }) : "-"} />
-            <DetailRow label="เครื่องจักร" value={displayDetail?.machineCode || "-"} color="text-indigo-600" isStrong />
+            <DetailRow label="วันที่ผลิต" value={displayDetail?.productionDate ? new Date(displayDetail.productionDate).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" }) : "-"} />
+            <DetailRow label="เครื่องจักร" value={displayDetail?.machineCode || "-"} isStrong />
             <DetailRow label="กะผลิต" value={displayDetail?.shift ? `กะ ${displayDetail.shift}` : "-"} />
             <DetailRow label="เวลา" value={`${(displayDetail?.startTime ?? "").slice(0, 5)} - ${(displayDetail?.endTime ?? "").slice(0, 5)} น.`} />
           </InfoCard>
@@ -318,7 +322,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
             <DetailRow label="ขนาด (กxยxส)" value={sizeDisplay} />
             <DetailRow
               label="ความหนา"
-              value={displayDetail?.thickness != null ? `${displayDetail.thickness} micron` : "-"}
+              value={displayDetail?.thickness != null ? `${displayDetail.thickness} mm` : "-"}
             />
             <DetailRow label="สี" value={displayDetail?.color ?? "-"} />
             <DetailRow label="รหัสฟิลม์" value={displayDetail?.filmCode ?? "-"} />
@@ -331,7 +335,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
             <DetailRow label="รหัสวัตถุดิบ" value={displayDetail?.materialCode || "-"} isStrong />
             <DetailRow label="จน.ชิ้นต่อเฟรม" value={displayDetail?.molPiece != null ? `${displayDetail.molPiece} ชิ้น` : "-"} />
             <DetailRow label="เวลาในการผลิต" value={productionHours != null ? `${productionHours} ชม.` : "-"} />
-            <DetailRow label="จน.ม้วนที่ได้ใน 1 ชม" value="-" />
+            <DetailRow label="จน.ม้วนที่ได้ใน 1 ชม" value={rollsPerHour != null ? `${rollsPerHour} ม้วน` : "-"} />
           </InfoCard>
         </div>
 
@@ -484,7 +488,9 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                                     {rec.thicknessBeforeVac ?? "-"} / {rec.thicknessAfterVac ?? "-"}
                                   </td>
                                   <td className="px-6 py-4 text-center font-bold italic text-slate-400">
-                                    {rec.productionDate ?? "-"}
+                                    {rec.productionDate
+                                      ? new Date(rec.productionDate).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" })
+                                      : "-"}
                                   </td>
                                   <td className="px-6 py-4 text-center text-base font-black text-emerald-600">
                                     {rec.qtyA ?? 0}
@@ -619,6 +625,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
           productionOrderId={detail?.id || ""}
           productCode={detail?.productCode || ""}
           jobOrderId={detail?.jobOrderId || id}
+          jobNo={detail?.jobNo || ""}
           rollNumber={(detail?.records.length ?? 0) + 1}
           onClose={() => setShowAddModal(false)}
           onSaved={loadDetail}
@@ -629,6 +636,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
           productionOrderId={detail?.id || ""}
           productCode={detail?.productCode || ""}
           jobOrderId={detail?.jobOrderId || id}
+          jobNo={detail?.jobNo || ""}
           rollNumber={editingRoll.seq ?? 0}
           recordId={editingRoll.id}
           initialData={editingRoll}

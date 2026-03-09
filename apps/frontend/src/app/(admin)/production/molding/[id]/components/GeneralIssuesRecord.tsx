@@ -145,7 +145,7 @@ export default function GeneralIssuesRecord({ productionOrderId, remark, onSaved
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} showCloseButton={false} className="max-w-2xl border-none !p-0">
         <div className="flex items-center justify-between bg-brand-500 p-6 text-white rounded-t-[20px]">
           <h3 className="font-black uppercase tracking-tight">
-            {editingIssue ? "แก้ไขปัญหา" : "เพิ่มปัญหาที่พบ"}
+            {editingIssue ? "ปัญหาที่พบระหว่างกระบวนการผลิต" : "เพิ่มปัญหาที่พบ"}
           </h3>
           <button onClick={() => setIsModalOpen(false)} className="rounded-full p-2 hover:bg-white/20">
             <X size={20} />

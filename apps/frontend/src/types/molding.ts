@@ -21,6 +21,7 @@ export interface ProductionOrderGroupDto {
   jobOrderId: string;
   jobNo: string;
   productCode: string;
+  shortCode: string;
   statusCode: string;
   statusName: string;
   orderCount: number;
