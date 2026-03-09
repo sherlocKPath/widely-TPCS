@@ -91,6 +91,7 @@ public class MasterService : IMasterService
         }
 
         return await query
+            .Where(l => l.CurrentStockQty != null && l.CurrentStockQty > 0)
             .OrderBy(l => l.LotNo)
             .Select(l => new InventoryLotLookupDto
             {
@@ -99,6 +100,31 @@ public class MasterService : IMasterService
                 CurrentStockQty = l.CurrentStockQty,
             })
             .ToListAsync();
+    }
+
+    public async Task<List<InventoryLocationLookupDto>> GetInventoryLocationLookupAsync(string itemCode)
+    {
+        var locations = await _thepvimolDb.VwInventoryLots
+            .Where(l => l.ItemCode == itemCode)
+            .GroupBy(l => l.LocationCode)
+            .Select(g => new
+            {
+                LocationCode = g.Key,
+                TotalStockQty = g.Sum(l => l.CurrentStockQty ?? 0),
+            })
+            .OrderBy(x => x.LocationCode)
+            .ToListAsync();
+
+        var locationNames = await _thepvimolDb.VwStockLocations
+            .Where(s => locations.Select(l => l.LocationCode).Contains(s.LocationCode))
+            .ToDictionaryAsync(s => s.LocationCode, s => s.LocationName);
+
+        return locations.Select(l => new InventoryLocationLookupDto
+        {
+            LocationCode = l.LocationCode,
+            LocationName = locationNames.GetValueOrDefault(l.LocationCode),
+            TotalStockQty = l.TotalStockQty,
+        }).ToList();
     }
 
     public async Task<List<LocationDto>> GetLocationsAsync()

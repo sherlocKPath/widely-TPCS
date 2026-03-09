@@ -79,7 +79,7 @@ export default function MaterialListModal({
             <thead className="bg-gray-900 text-white dark:bg-gray-950">
               <tr>
                 <th className="w-20 px-6 py-2.5 text-center font-black uppercase">
-                  ลำดับที่
+                  ลำดับ
                 </th>
                 <th className="px-6 py-2.5 font-black uppercase">
                   รหัสวัตถุดิบ

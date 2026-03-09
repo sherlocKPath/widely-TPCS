@@ -15,6 +15,7 @@ import {
   X,
   ChevronsUpDown,
   Calendar,
+  Info,
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -36,6 +37,8 @@ import {
 } from "@/components/ui/popover";
 import { materialService } from "@/services/materialService";
 import { masterService } from "@/services/masterService";
+import PageLoader from "@/components/ui/PageLoader";
+import InlineLoader from "@/components/ui/InlineLoader";
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm";
@@ -46,7 +49,7 @@ import type {
 } from "@/types/production";
 import type {
   ProductLookupDto,
-  StockLocationLookupDto,
+  InventoryLocationLookupDto,
   InventoryLotLookupDto,
 } from "@/types/master";
 import { usePermission } from "@/hooks/usePermission";
@@ -98,8 +101,7 @@ export default function MaterialDetailContent({
 
   // --- Location combobox state ---
   const [locationPopoverOpen, setLocationPopoverOpen] = useState(false);
-  const [locationSearch, setLocationSearch] = useState("");
-  const [locationOptions, setLocationOptions] = useState<StockLocationLookupDto[]>([]);
+  const [locationOptions, setLocationOptions] = useState<InventoryLocationLookupDto[]>([]);
   const [isLoadingLocations, setIsLoadingLocations] = useState(false);
 
   // --- Lot No combobox state ---
@@ -163,31 +165,32 @@ export default function MaterialDetailContent({
     };
   }, [showFormModal, materialSearch]);
 
-  // --- Debounced location search for combobox ---
+  // --- Fetch location options from VwInventoryLot by materialCode ---
   useEffect(() => {
     if (!showFormModal) return;
+    if (!formData.materialCode) {
+      setLocationOptions([]);
+      return;
+    }
 
     let isMounted = true;
-    const delayDebounceFn = setTimeout(() => {
-      if (isMounted) setIsLoadingLocations(true);
-      masterService
-        .getStockLocationLookup(locationSearch || undefined)
-        .then((res) => {
-          if (isMounted && res.data.success && res.data.data) {
-            setLocationOptions(res.data.data);
-          }
-        })
-        .catch(() => { })
-        .finally(() => {
-          if (isMounted) setIsLoadingLocations(false);
-        });
-    }, 500);
+    setIsLoadingLocations(true);
+    masterService
+      .getInventoryLocationLookup(formData.materialCode)
+      .then((res) => {
+        if (isMounted && res.data.success && res.data.data) {
+          setLocationOptions(res.data.data);
+        }
+      })
+      .catch(() => { })
+      .finally(() => {
+        if (isMounted) setIsLoadingLocations(false);
+      });
 
     return () => {
       isMounted = false;
-      clearTimeout(delayDebounceFn);
     };
-  }, [showFormModal, locationSearch]);
+  }, [showFormModal, formData.materialCode]);
 
   // --- Fetch lot options when materialCode + locationCode are set ---
   useEffect(() => {
@@ -222,10 +225,12 @@ export default function MaterialDetailContent({
 
   const handleAddClick = () => {
     setEditingIndex(null);
-    setFormData(emptyForm);
+    setFormData({
+      ...emptyForm,
+      materialCode: detail?.materialCode ?? "",
+    });
     setFormErrors(null);
     setMaterialSearch("");
-    setLocationSearch("");
     setShowFormModal(true);
   };
 
@@ -242,7 +247,6 @@ export default function MaterialDetailContent({
     });
     setFormErrors(null);
     setMaterialSearch("");
-    setLocationSearch("");
     setShowFormModal(true);
   };
 
@@ -266,6 +270,12 @@ export default function MaterialDetailContent({
     const amount = Number(amtStr);
     if (isNaN(amount) || amount <= 0) {
       setFormErrors("จำนวนต้องมากกว่า 0");
+      return;
+    }
+
+    const selectedLot = lotOptions.find((l) => l.lotNo === lotNo);
+    if (selectedLot && selectedLot.currentStockQty != null && amount > selectedLot.currentStockQty) {
+      setFormErrors(`จำนวนต้องไม่เกินจำนวนคงเหลือใน Lot (${selectedLot.currentStockQty.toLocaleString()} ม้วน)`);
       return;
     }
 
@@ -341,11 +351,7 @@ export default function MaterialDetailContent({
   };
 
   if (isLoading) {
-    return (
-      <div className="flex min-h-[400px] items-center justify-center">
-        <p className="text-sm text-gray-500">กำลังโหลดข้อมูล...</p>
-      </div>
-    );
+    return <PageLoader />;
   }
 
   if (error) {
@@ -654,9 +660,7 @@ export default function MaterialDetailContent({
                         />
                         <CommandList>
                           {isLoadingProducts && (
-                            <div className="p-2 text-center text-xs text-slate-400">
-                              Loading...
-                            </div>
+                            <InlineLoader />
                           )}
                           <CommandEmpty>ไม่พบข้อมูล</CommandEmpty>
                           <CommandGroup>
@@ -671,7 +675,6 @@ export default function MaterialDetailContent({
                                     locationCode: "",
                                     lotNo: "",
                                   }));
-                                  setLocationSearch("");
                                   if (formErrors) setFormErrors(null);
                                   setMaterialPopoverOpen(false);
                                 }}
@@ -690,65 +693,73 @@ export default function MaterialDetailContent({
                 </Popover>
               </div>
 
-              {/* Location — Combobox Search */}
+              {/* Location — Combobox (depends on materialCode) */}
               <div className={form.field}>
                 <label className={form.label}>Location *</label>
-                <Popover open={locationPopoverOpen} onOpenChange={setLocationPopoverOpen}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      role="combobox"
-                      aria-expanded={locationPopoverOpen}
-                      className="w-full justify-between font-normal text-slate-800 dark:text-gray-200"
-                    >
-                      {formData.locationCode
-                        ? formData.locationCode
-                        : "เลือก Location..."}
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverPortal>
-                    <PopoverContent className="w-80 p-0" side="bottom" align="start">
-                      <Command>
-                        <CommandInput
-                          placeholder="ค้นหารหัสหรือชื่อ Location..."
-                          value={locationSearch}
-                          onValueChange={setLocationSearch}
-                        />
-                        <CommandList>
-                          {isLoadingLocations && (
-                            <div className="p-2 text-center text-xs text-slate-400">
-                              Loading...
-                            </div>
-                          )}
-                          <CommandEmpty>ไม่พบข้อมูล</CommandEmpty>
-                          <CommandGroup>
-                            {locationOptions.map((loc) => (
-                              <CommandItem
-                                key={loc.locationCode}
-                                value={`${loc.locationCode} ${loc.locationName ?? ""}`}
-                                onSelect={() => {
-                                  setFormData((prev) => ({
-                                    ...prev,
-                                    locationCode: loc.locationCode,
-                                    lotNo: "",
-                                  }));
-                                  if (formErrors) setFormErrors(null);
-                                  setLocationPopoverOpen(false);
-                                }}
-                              >
-                                <span className="font-semibold">{loc.locationCode}</span>
-                                <span className="ml-2 text-xs text-slate-400">
-                                  {loc.locationName}
-                                </span>
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </CommandList>
-                      </Command>
-                    </PopoverContent>
-                  </PopoverPortal>
-                </Popover>
+                {formData.materialCode ? (
+                  <Popover open={locationPopoverOpen} onOpenChange={setLocationPopoverOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={locationPopoverOpen}
+                        className="w-full justify-between font-normal text-slate-800 dark:text-gray-200"
+                      >
+                        {formData.locationCode
+                          ? formData.locationCode
+                          : "เลือก Location..."}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverPortal>
+                      <PopoverContent className="w-80 p-0" side="bottom" align="start">
+                        <Command>
+                          <CommandInput placeholder="ค้นหา Location..." />
+                          <CommandList>
+                            {isLoadingLocations && (
+                              <InlineLoader />
+                            )}
+                            <CommandEmpty>ไม่พบข้อมูล</CommandEmpty>
+                            <CommandGroup>
+                              {locationOptions.map((loc) => (
+                                <CommandItem
+                                  key={loc.locationCode}
+                                  value={`${loc.locationCode} ${loc.locationName ?? ""}`}
+                                  onSelect={() => {
+                                    setFormData((prev) => ({
+                                      ...prev,
+                                      locationCode: loc.locationCode,
+                                      lotNo: "",
+                                    }));
+                                    if (formErrors) setFormErrors(null);
+                                    setLocationPopoverOpen(false);
+                                  }}
+                                >
+                                  <span className="font-semibold">{loc.locationCode}</span>
+                                  <span className="ml-2 text-xs text-slate-400">
+                                    {loc.locationName}
+                                  </span>
+                                  <span className="ml-auto text-xs text-emerald-600 dark:text-emerald-400">
+                                    คงเหลือ {loc.totalStockQty?.toLocaleString() ?? 0}
+                                  </span>
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </PopoverPortal>
+                  </Popover>
+                ) : (
+                  <Button
+                    variant="outline"
+                    disabled
+                    className="w-full justify-between font-normal text-slate-400"
+                  >
+                    กรุณาเลือกรหัสวัตถุดิบก่อน
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                )}
               </div>
 
               {/* Lot No — Combobox (depends on materialCode + locationCode) */}
@@ -775,9 +786,7 @@ export default function MaterialDetailContent({
                           <CommandInput placeholder="ค้นหา Lot No..." />
                           <CommandList>
                             {isLoadingLots && (
-                              <div className="p-2 text-center text-xs text-slate-400">
-                                Loading...
-                              </div>
+                              <InlineLoader />
                             )}
                             <CommandEmpty>ไม่พบข้อมูล</CommandEmpty>
                             <CommandGroup>
@@ -832,6 +841,7 @@ export default function MaterialDetailContent({
                     } as React.ChangeEvent<HTMLInputElement>);
                   }}
                   placeholder="ระบุวันที่ผลิตวัตถุดิบ"
+                  maxDate={new Date().toISOString().split("T")[0]}
                 />
               </div>
 
@@ -846,6 +856,21 @@ export default function MaterialDetailContent({
                   value={formData.amount}
                   onChange={handleInputChange}
                 />
+                {(() => {
+                  const selectedLot = formData.lotNo
+                    ? lotOptions.find((l) => l.lotNo === formData.lotNo)
+                    : null;
+                  return selectedLot && selectedLot.currentStockQty != null ? (
+                    <p className="mt-0.5 flex items-center gap-1 text-[11px] text-blue-500 dark:text-blue-400">
+                      <Info size={12} />
+                      จำนวนสูงสุด{" "}
+                      <span className="font-semibold">
+                        {selectedLot.currentStockQty.toLocaleString()}
+                      </span>{" "}
+                      ม้วน
+                    </p>
+                  ) : null;
+                })()}
               </div>
             </div>
 

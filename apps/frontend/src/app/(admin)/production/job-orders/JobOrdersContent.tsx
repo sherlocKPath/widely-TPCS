@@ -17,6 +17,7 @@ import {
   RotateCcw,
   RefreshCw,
 } from "lucide-react";
+import TableLoader from "@/components/ui/TableLoader";
 import Pagination from "@/components/ui/pagination/Pagination";
 import FlatpickrDateInput from "@/components/ui/datepicker/FlatpickrDateInput";
 import { usePermission } from "@/hooks/usePermission";
@@ -334,11 +335,7 @@ export default function JobOrdersContent() {
             </thead>
             <tbody className={dt.tbody}>
               {isLoading ? (
-                <tr>
-                  <td colSpan={6} className={dt.empty}>
-                    กำลังโหลดข้อมูล...
-                  </td>
-                </tr>
+                <TableLoader colSpan={6} />
               ) : error ? (
                 <tr>
                   <td colSpan={6} className={dt.empty}>

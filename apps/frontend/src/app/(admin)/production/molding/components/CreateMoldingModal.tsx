@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Save, Clock, ChevronsUpDown, Check } from "lucide-react";
+import { Save, Clock, ChevronsUpDown, Check, AlertCircle } from "lucide-react";
+import axios from "axios";
 import { Modal } from "@/components/ui/modal";
+import FlatpickrDateInput from "@/components/ui/datepicker/FlatpickrDateInput";
 import { masterService } from "@/services/masterService";
 import { productionService } from "@/services/productionService";
 import type { ShiftLookupItem, MachineLookupItem } from "@/types/master";
@@ -39,11 +41,15 @@ export default function CreateMoldingModal({
   onClose,
   onCreated,
 }: CreateMoldingModalProps) {
+  const [productionDate, setProductionDate] = useState(
+    new Date().toISOString().split("T")[0]
+  );
   const [shifts, setShifts] = useState<ShiftLookupItem[]>([]);
   const [machines, setMachines] = useState<MachineLookupItem[]>([]);
   const [shiftId, setShiftId] = useState<number | null>(null);
   const [machineId, setMachineId] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Popover open state
   const [shiftPopoverOpen, setShiftPopoverOpen] = useState(false);
@@ -74,16 +80,22 @@ export default function CreateMoldingModal({
     if (!machineId) return;
     try {
       setIsSaving(true);
+      setErrorMessage(null);
       const res = await productionService.createOrder({
         jobOrderId: jobOrder.id,
         shiftId: shiftId ?? null,
         machineId: machineId,
+        productionDate: productionDate,
       });
       if (res.data.success && res.data.data) {
         onCreated(res.data.data);
       }
-    } catch {
-      // stay on modal on error
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response?.data?.message) {
+        setErrorMessage(err.response.data.message);
+      } else {
+        setErrorMessage("เกิดข้อผิดพลาดในการบันทึกข้อมูล");
+      }
     } finally {
       setIsSaving(false);
     }
@@ -100,8 +112,8 @@ export default function CreateMoldingModal({
     >
       {/* Header */}
       <div className="flex items-center justify-between border-b border-slate-50 bg-emerald-600 p-8 text-white rounded-t-[20px]">
-        <div className="flex items-center space-x-3">
-          <Clock size={22} />
+        <div className="flex items-start space-x-3">
+          <Clock size={22} className="mt-2 shrink-0" />
           <div>
             <h3 className="text-lg font-black uppercase tracking-tight">
               สร้างบันทึกขึ้นรูป
@@ -118,6 +130,17 @@ export default function CreateMoldingModal({
 
       {/* Body */}
       <div className="space-y-5 p-8">
+        {/* วันที่ผลิต */}
+        <div className={form.field}>
+          <label className={form.label}>วันที่ผลิต</label>
+          <FlatpickrDateInput
+            name="productionDate"
+            value={productionDate}
+            onChange={(_name, value) => setProductionDate(value)}
+            maxDate={new Date().toISOString().split("T")[0]}
+          />
+        </div>
+
         {/* กะผลิต — Combobox */}
         <div className={form.field}>
           <label className={form.label}>กะผลิต</label>
@@ -256,6 +279,14 @@ export default function CreateMoldingModal({
           </Popover>
         </div>
       </div>
+
+      {/* Error Message */}
+      {errorMessage && (
+        <div className="mx-8 mb-2 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-300">
+          <AlertCircle size={16} className="shrink-0" />
+          {errorMessage}
+        </div>
+      )}
 
       {/* Footer */}
       <div className="flex space-x-4 border-t bg-slate-50 p-6 rounded-b-[20px]">

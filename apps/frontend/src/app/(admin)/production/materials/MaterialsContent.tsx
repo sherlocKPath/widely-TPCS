@@ -13,6 +13,7 @@ import type {
   MaterialFilterParams,
 } from "@/types/production";
 import { ChevronDown, ChevronUp, ClipboardList } from "lucide-react";
+import TableLoader from "@/components/ui/TableLoader";
 import Pagination from "@/components/ui/pagination/Pagination";
 import { usePermission } from "@/hooks/usePermission";
 import { format } from "date-fns";
@@ -401,7 +402,7 @@ export default function MaterialsContent() {
               <tr>
                 <th className={`${dt.thCenter} w-12`}></th>
                 <th className={dt.th}>Job No.</th>
-                <th className={dt.thCenter}>ผลิตสินค้า</th>
+                <th className={dt.th}>รหัสสินค้า</th>
                 <th className={`${dt.thCenter} w-32`}>รายการเบิก</th>
                 <th className={`${dt.thCenter} w-32`}>เบิกรวม (ม้วน)</th>
                 <th className={dt.thCenter}>สถานะ</th>
@@ -410,11 +411,7 @@ export default function MaterialsContent() {
             </thead>
             <tbody className={dt.tbody}>
               {isLoading ? (
-                <tr>
-                  <td colSpan={7} className={dt.empty}>
-                    กำลังโหลดข้อมูล...
-                  </td>
-                </tr>
+                <TableLoader colSpan={7} />
               ) : error ? (
                 <tr>
                   <td colSpan={7} className={dt.empty}>
@@ -456,8 +453,13 @@ export default function MaterialsContent() {
                             {group.jobNo}
                           </span>
                         </td>
-                        <td className={`${dt.tdCenter} font-bold`}>
-                          {group.productCode}
+                        <td className={dt.td}>
+                          <div className="font-bold text-gray-800 dark:text-white/90">
+                            {group.productCode}
+                          </div>
+                          <div className="text-[11px] italic text-gray-500 dark:text-gray-400">
+                            รหัสย่อ : {group.shortCode}
+                          </div>
                         </td>
                         <td className={dt.tdCenter}>
                           <span className="text-sm font-semibold italic text-gray-500 dark:text-gray-400">

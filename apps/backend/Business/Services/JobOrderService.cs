@@ -77,9 +77,11 @@ public class JobOrderService : IJobOrderService
         // 4. Count + Paginate (server-side)
         var totalCount = await query.CountAsync();
 
+        // JobNo format: J{NNN}/{MMYY} e.g. J017/0369
+        // Sort by YYMM desc, then running number desc
         var items = await query
-            .OrderByDescending(j => j.OrderDate)
-            .ThenBy(j => j.JobNo)
+            .OrderByDescending(j => j.JobNo.Substring(7, 2) + j.JobNo.Substring(5, 2))
+            .ThenByDescending(j => j.JobNo.Substring(1, 3))
             .Skip((filter.Page - 1) * filter.PageSize)
             .Take(filter.PageSize)
             .ToListAsync();

@@ -43,9 +43,11 @@ public class MaterialService : IMaterialService
         if (!string.IsNullOrWhiteSpace(filter.Status))
             query = query.Where(j => j.JobStatus == filter.Status);
 
+        // JobNo format: J{NNN}/{MMYY} e.g. J017/0369
+        // Sort by YYMM desc, then running number desc
         var jobOrders = await query
-            .OrderByDescending(j => j.OrderDate)
-            .ThenBy(j => j.JobNo)
+            .OrderByDescending(j => j.JobNo.Substring(7, 2) + j.JobNo.Substring(5, 2))
+            .ThenByDescending(j => j.JobNo.Substring(1, 3))
             .ToListAsync();
 
         // 4. Map เป็น DTO พร้อม apply item-level filters

@@ -9,7 +9,7 @@ import type {
 } from "@/types/molding";
 
 export const productionService = {
-  createOrder: (data: { jobOrderId: string; shiftId: number | null; machineId: number }) =>
+  createOrder: (data: { jobOrderId: string; shiftId: number | null; machineId: number; productionDate: string }) =>
     api.post<ApiResponse<string>>("/production/orders", data),
 
   getOrders: (params?: ProductionOrderFilterParams) =>

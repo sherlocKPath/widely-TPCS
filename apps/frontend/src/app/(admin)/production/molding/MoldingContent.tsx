@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Layers, Plus, Edit2, ChevronDown, ChevronUp } from "lucide-react";
+import TableLoader from "@/components/ui/TableLoader";
 import Pagination from "@/components/ui/pagination/Pagination";
 import { productionService } from "@/services/productionService";
 import { usePermission } from "@/hooks/usePermission";
@@ -248,7 +249,7 @@ export default function MoldingContent() {
             </thead>
             <tbody className={dt.tbody}>
               {isLoading ? (
-                <tr><td colSpan={6} className={dt.empty}>กำลังโหลดข้อมูล...</td></tr>
+                <TableLoader colSpan={6} />
               ) : error ? (
                 <tr><td colSpan={6} className={dt.empty}><span className="text-error-500">{error}</span></td></tr>
               ) : groups.length > 0 ? (
@@ -275,7 +276,12 @@ export default function MoldingContent() {
                           <span className="font-bold text-brand-600 dark:text-brand-400">{group.jobNo}</span>
                         </td>
                         <td className={dt.td}>
-                          <span className="font-semibold text-gray-800 dark:text-white/90">{group.productCode}</span>
+                          <div className="font-bold text-gray-800 dark:text-white/90">
+                            {group.productCode}
+                          </div>
+                          <div className="text-[11px] italic text-gray-500 dark:text-gray-400">
+                            รหัสย่อ : {group.shortCode}
+                          </div>
                         </td>
                         <td className={dt.tdCenter}>
                           <span className="text-sm font-semibold italic text-gray-500 dark:text-gray-400">
