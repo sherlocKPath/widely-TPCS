@@ -47,6 +47,19 @@ const EMPTY_FORM: CreatePackSizeRequest = {
   amount: null,
 };
 
+// ---- Validation Helpers ----
+const THAI_CHAR_REGEX = /[\u0E00-\u0E7F]/;
+const ONLY_DIGITS_REGEX = /^\d+$/;
+
+/** รหัส Pack Size ต้องไม่มีภาษาไทยและไม่ใช่ตัวเลขล้วน */
+function validatePackSizeCode(code: string): string | null {
+  const trimmed = code.trim();
+  if (!trimmed) return "กรุณากรอกรหัส Pack Size";
+  if (THAI_CHAR_REGEX.test(trimmed)) return "รหัส Pack Size ห้ามมีภาษาไทย";
+  if (ONLY_DIGITS_REGEX.test(trimmed)) return "รหัส Pack Size ห้ามเป็นตัวเลขล้วน (ตัวอย่าง : BOX-50, 12-PKG)";
+  return null;
+}
+
 export default function PackSizeContent() {
   const { canCreate, canEdit, canDelete } = usePermission("/master-data/pack-size");
   const [packSizeList, setPackSizeList] = useState<PackSizeListItem[]>([]);
@@ -189,6 +202,17 @@ export default function PackSizeContent() {
       setCreateError("กรุณาเลือกรหัสสินค้า");
       return;
     }
+
+    // Validate pack size code
+    const codeErr = validatePackSizeCode(newPackSize.packSizeCode);
+    if (codeErr) { setCreateError(codeErr); return; }
+
+    // Validate amount (required)
+    if (newPackSize.amount == null || newPackSize.amount <= 0) {
+      setCreateError("กรุณากรอกจำนวนชิ้นต่อแพ็ค");
+      return;
+    }
+
     try {
       setCreateLoading(true);
       setCreateError("");
@@ -223,6 +247,17 @@ export default function PackSizeContent() {
 
   const handleEditSave = async () => {
     if (!editTarget) return;
+
+    // Validate pack size code
+    const codeErr = validatePackSizeCode(editForm.packSizeCode ?? "");
+    if (codeErr) { setEditError(codeErr); return; }
+
+    // Validate amount (required)
+    if (editForm.amount == null || editForm.amount <= 0) {
+      setEditError("กรุณากรอกจำนวนชิ้นต่อแพ็ค");
+      return;
+    }
+
     try {
       setEditLoading(true);
       setEditError("");
@@ -280,9 +315,9 @@ export default function PackSizeContent() {
       {/* Header */}
       <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
         <div className="flex items-center space-x-2">
-         <Package  className="h-7 w-7 text-brand-500"  fill="currentColor"  stroke="white"/>
+          <Package className="h-7 w-7 text-brand-500" fill="currentColor" stroke="white" />
           <h1 className="text-xl font-semibold text-slate-700 dark:text-white/90">
-            จัดการข้อมูล Pack Size (Item Pack Size)
+            จัดการข้อมูล Pack Size
           </h1>
         </div>
         {canCreate && (
@@ -370,7 +405,7 @@ export default function PackSizeContent() {
             <thead className={dt.thead}>
               <tr>
                 <th className={`${dt.thCenter} w-12`}></th>
-                <th className={`${dt.thCenter} w-16`}>#</th>
+                <th className={`${dt.thCenter} w-16`}>ลำดับ</th>
                 <th className={dt.th}>รหัสสินค้า / ชื่อสินค้า</th>
                 <th className={`${dt.thCenter}`}>จำนวน (รายการ)</th>
               </tr>
@@ -408,7 +443,7 @@ export default function PackSizeContent() {
                         </td>
                         <td className={dt.tdCenter}>
                           <span className="font-bold text-gray-400">
-                            #{(currentPage - 1) * ITEMS_PER_PAGE + index + 1}
+                            {(currentPage - 1) * ITEMS_PER_PAGE + index + 1}
                           </span>
                         </td>
                         <td className={dt.td}>
@@ -532,8 +567,8 @@ export default function PackSizeContent() {
         <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
           <div className="flex items-center space-x-3">
             <Package className="h-5 w-5" />
-            <h3 className="text-lg font-black tracking-tight uppercase">
-              เพิ่ม Pack Size ใหม่ (Add Pack Size)
+            <h3 className="text-lg font-black tracking-tight">
+              เพิ่ม Pack Size ใหม่
             </h3>
           </div>
           <button
@@ -612,12 +647,12 @@ export default function PackSizeContent() {
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>รหัส Pack Size</label>
+            <label className={form.label}>รหัส Pack Size*</label>
             <input
               type="text"
               value={newPackSize.packSizeCode}
               onChange={(e) => setNewPackSize({ ...newPackSize, packSizeCode: e.target.value })}
-              placeholder="ตัวอย่าง: 12-PKG"
+              placeholder="ตัวอย่าง : 12-PKG"
               className={form.input}
             />
           </div>
@@ -628,13 +663,13 @@ export default function PackSizeContent() {
               type="text"
               value={newPackSize.packSizeDesc}
               onChange={(e) => setNewPackSize({ ...newPackSize, packSizeDesc: e.target.value })}
-              placeholder="ตัวอย่าง: กล่อง 500ml 12ชิ้น/แพ็ค"
+              placeholder="ตัวอย่าง : กล่อง 500ml 12ชิ้น/แพ็ค"
               className={form.input}
             />
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>จำนวนชิ้น/แพ็ค (Amount)</label>
+            <label className={form.label}>จำนวนชิ้น/แพ็ค (Amount)*</label>
             <input
               type="number"
               min={1}
@@ -645,7 +680,7 @@ export default function PackSizeContent() {
                   amount: e.target.value ? parseInt(e.target.value) : null,
                 })
               }
-              placeholder="ตัวอย่าง: 12"
+              placeholder="ตัวอย่าง : 12"
               className={form.input}
             />
           </div>
@@ -661,13 +696,13 @@ export default function PackSizeContent() {
         <div className="flex space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
           <button
             onClick={() => setShowCreateModal(false)}
-            className="flex-1 py-3.5 text-xs font-black tracking-widest text-slate-400 uppercase transition-all hover:text-slate-600"
+            className={`${btn.base} ${btn.md} ${btn.secondary} flex-1 uppercase`}
           >
             ยกเลิก
           </button>
           <button
             onClick={handleCreate}
-            disabled={createLoading || !newPackSize.productCode}
+            disabled={createLoading || !newPackSize.productCode || !newPackSize.packSizeCode.trim() || newPackSize.amount == null || newPackSize.amount <= 0}
             className={`${btn.base} ${btn.md} ${btn.primary} flex-1 uppercase`}
           >
             <span>{createLoading ? "กำลังบันทึก..." : "บันทึกข้อมูล"}</span>
@@ -686,8 +721,8 @@ export default function PackSizeContent() {
         <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
           <div className="flex items-center space-x-3">
             <Package className="h-5 w-5" />
-            <h3 className="text-lg font-black tracking-tight uppercase">
-              แก้ไขข้อมูล Pack Size (Edit Pack Size)
+            <h3 className="text-lg font-black tracking-tight">
+              แก้ไขข้อมูล Pack Size
             </h3>
           </div>
           <button
@@ -724,12 +759,12 @@ export default function PackSizeContent() {
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>รหัส Pack Size</label>
+            <label className={form.label}>รหัส Pack Size*</label>
             <input
               type="text"
               value={editForm.packSizeCode ?? ""}
               onChange={(e) => setEditForm({ ...editForm, packSizeCode: e.target.value })}
-              placeholder="ตัวอย่าง: 12-PKG"
+              placeholder="ตัวอย่าง : 12-PKG"
               className={form.input}
               autoFocus
             />
@@ -741,13 +776,13 @@ export default function PackSizeContent() {
               type="text"
               value={editForm.packSizeDesc ?? ""}
               onChange={(e) => setEditForm({ ...editForm, packSizeDesc: e.target.value })}
-              placeholder="ตัวอย่าง: กล่อง 500ml 12ชิ้น/แพ็ค"
+              placeholder="ตัวอย่าง : กล่อง 500ml 12ชิ้น/แพ็ค"
               className={form.input}
             />
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>จำนวนชิ้น/แพ็ค (Amount)</label>
+            <label className={form.label}>จำนวนชิ้น/แพ็ค (Amount)*</label>
             <input
               type="number"
               min={1}
@@ -773,13 +808,13 @@ export default function PackSizeContent() {
         <div className="flex space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
           <button
             onClick={() => setShowEditModal(false)}
-            className="flex-1 py-3.5 text-xs font-black tracking-widest text-slate-400 uppercase transition-all hover:text-slate-600"
+            className={`${btn.base} ${btn.md} ${btn.secondary} flex-1 uppercase`}
           >
             ยกเลิก
           </button>
           <button
             onClick={handleEditSave}
-            disabled={editLoading}
+            disabled={editLoading || !(editForm.packSizeCode ?? "").trim() || editForm.amount == null || editForm.amount <= 0}
             className={`${btn.base} ${btn.md} ${btn.primary} flex-1 uppercase`}
           >
             <span>{editLoading ? "กำลังบันทึก..." : "บันทึกข้อมูล"}</span>

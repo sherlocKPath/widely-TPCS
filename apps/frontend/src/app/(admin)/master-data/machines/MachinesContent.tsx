@@ -34,6 +34,34 @@ const EMPTY_FORM: CreateMachineRequest = {
   isActive: true,
 };
 
+// ---- Validation Helpers ----
+const THAI_CHAR_REGEX = /[\u0E00-\u0E7F]/;
+const ONLY_DIGITS_REGEX = /^\d+$/;
+
+/** รหัสเครื่องจักรต้องไม่มีภาษาไทยและไม่ใช่ตัวเลขล้วน */
+function validateMachineCode(code: string): string | null {
+  const trimmed = code.trim();
+  if (!trimmed) return "กรุณากรอกรหัสเครื่องจักร";
+  if (THAI_CHAR_REGEX.test(trimmed)) return "รหัสเครื่องจักรห้ามมีภาษาไทย";
+  if (ONLY_DIGITS_REGEX.test(trimmed)) return "รหัสเครื่องจักรห้ามเป็นตัวเลขล้วน (ตัวอย่าง: MC-1-A, MC-VF-01)";
+  return null;
+}
+
+/** ตรวจสอบว่าชื่อเครื่องจักรซ้ำกับข้อมูลที่มีอยู่แล้วหรือไม่ */
+function isDuplicateName(
+  name: string,
+  existingMachines: MachineListItem[],
+  excludeId?: number,
+): boolean {
+  const normalised = name.trim().toLowerCase();
+  if (!normalised) return false;
+  return existingMachines.some(
+    (m) =>
+      m.id !== excludeId &&
+      (m.machineName ?? "").trim().toLowerCase() === normalised,
+  );
+}
+
 export default function MachinesContent() {
   const { canCreate, canEdit, canDelete } = usePermission("/master-data/machines");
   const [machineTypes, setMachineTypes] = useState<MachineTypeOption[]>([]);
@@ -135,10 +163,28 @@ export default function MachinesContent() {
 
   // ---- Create Handler ----
   const handleCreate = async () => {
-    if (!newMachine.machineCode.trim()) {
-      setCreateError("กรุณากรอกรหัสเครื่องจักร");
+    // Validate machine code
+    const codeErr = validateMachineCode(newMachine.machineCode);
+    if (codeErr) { setCreateError(codeErr); return; }
+
+    // Validate machine name (required)
+    if (!newMachine.machineName.trim()) {
+      setCreateError("กรุณากรอกชื่อเครื่องจักร");
       return;
     }
+
+    // Validate machine type (required)
+    if (!newMachine.machineType) {
+      setCreateError("กรุณาเลือกประเภทเครื่องจักร");
+      return;
+    }
+
+    // Check duplicate machine name
+    if (isDuplicateName(newMachine.machineName, machineList)) {
+      setCreateError(`ชื่อเครื่องจักร "${newMachine.machineName.trim()}" ซ้ำกับข้อมูลที่มีอยู่แล้ว`);
+      return;
+    }
+
     try {
       setCreateLoading(true);
       setCreateError("");
@@ -175,6 +221,29 @@ export default function MachinesContent() {
 
   const handleEditSave = async () => {
     if (!editTarget) return;
+
+    // Validate machine code
+    const codeErr = validateMachineCode(editForm.machineCode ?? "");
+    if (codeErr) { setEditError(codeErr); return; }
+
+    // Validate machine name (required)
+    if (!(editForm.machineName ?? "").trim()) {
+      setEditError("กรุณากรอกชื่อเครื่องจักร");
+      return;
+    }
+
+    // Validate machine type (required)
+    if (!editForm.machineType) {
+      setEditError("กรุณาเลือกประเภทเครื่องจักร");
+      return;
+    }
+
+    // Check duplicate machine name (exclude current machine)
+    if (isDuplicateName(editForm.machineName ?? "", machineList, editTarget.id)) {
+      setEditError(`ชื่อเครื่องจักร "${(editForm.machineName ?? "").trim()}" ซ้ำกับข้อมูลที่มีอยู่แล้ว`);
+      return;
+    }
+
     try {
       setEditLoading(true);
       setEditError("");
@@ -231,7 +300,7 @@ export default function MachinesContent() {
         <div className="flex items-center space-x-2">
           <Cpu className="h-8 w-8 text-brand-500 shrink-0" strokeWidth={3} />
           <h1 className="text-xl font-semibold text-slate-700 dark:text-white/90">
-            จัดการข้อมูลเครื่องจักร (Master Machines)
+            จัดการข้อมูลเครื่องจักร
           </h1>
         </div>
         {canCreate && (
@@ -322,7 +391,7 @@ export default function MachinesContent() {
           <table className={dt.table}>
             <thead className={dt.thead}>
               <tr>
-                <th className={`${dt.thCenter} w-16`}>#</th>
+                <th className={`${dt.thCenter} w-16`}>ลำดับ</th>
                 <th className={dt.th}>รหัสเครื่องจักร</th>
                 <th className={dt.th}>ชื่อเครื่องจักร</th>
                 <th className={dt.th}>ประเภท</th>
@@ -348,7 +417,7 @@ export default function MachinesContent() {
                   <tr key={machine.id} className={dt.tr}>
                     <td className={dt.tdCenter}>
                       <span className="font-bold text-gray-400">
-                        #{(currentPage - 1) * ITEMS_PER_PAGE + index + 1}
+                        {(currentPage - 1) * ITEMS_PER_PAGE + index + 1}
                       </span>
                     </td>
                     <td className={dt.td}>
@@ -420,7 +489,7 @@ export default function MachinesContent() {
           <div className="flex items-center space-x-3">
             <Settings className="h-5 w-5" />
             <h3 className="text-lg font-black tracking-tight uppercase">
-              เพิ่มเครื่องจักรใหม่ (Add Machine)
+              เพิ่มเครื่องจักรใหม่
             </h3>
           </div>
           <button
@@ -439,14 +508,14 @@ export default function MachinesContent() {
               type="text"
               value={newMachine.machineCode}
               onChange={(e) => setNewMachine({ ...newMachine, machineCode: e.target.value })}
-              placeholder="ตัวอย่าง: MC-VF-01"
+              placeholder="ตัวอย่าง : MC-VF-01"
               className={form.input}
               autoFocus
             />
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>ชื่อเครื่องจักร (Machine Name)</label>
+            <label className={form.label}>ชื่อเครื่องจักร (Machine Name)*</label>
             <input
               type="text"
               value={newMachine.machineName}
@@ -457,7 +526,7 @@ export default function MachinesContent() {
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>ประเภทเครื่องจักร (Machine Type)</label>
+            <label className={form.label}>ประเภทเครื่องจักร (Machine Type)*</label>
             <select
               value={newMachine.machineType}
               onChange={(e) => setNewMachine({ ...newMachine, machineType: e.target.value })}
@@ -518,13 +587,13 @@ export default function MachinesContent() {
         <div className="flex space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
           <button
             onClick={() => setShowCreateModal(false)}
-            className="flex-1 py-3.5 text-xs font-black tracking-widest text-slate-400 uppercase transition-all hover:text-slate-600"
+            className={`${btn.base} ${btn.md} ${btn.secondary} flex-1 uppercase`}
           >
             ยกเลิก
           </button>
           <button
             onClick={handleCreate}
-            disabled={createLoading || !newMachine.machineCode.trim()}
+            disabled={createLoading || !newMachine.machineCode.trim() || !newMachine.machineName.trim() || !newMachine.machineType}
             className={`${btn.base} ${btn.md} ${btn.primary} flex-1 uppercase`}
           >
             <span>{createLoading ? "กำลังบันทึก..." : "บันทึกข้อมูล"}</span>
@@ -544,7 +613,7 @@ export default function MachinesContent() {
           <div className="flex items-center space-x-3">
             <Settings className="h-5 w-5" />
             <h3 className="text-lg font-black tracking-tight uppercase">
-              แก้ไขข้อมูลเครื่องจักร (Edit Machine)
+              แก้ไขข้อมูลเครื่องจักร
             </h3>
           </div>
           <button
@@ -641,13 +710,13 @@ export default function MachinesContent() {
         <div className="flex space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
           <button
             onClick={() => setShowEditModal(false)}
-            className="flex-1 py-3.5 text-xs font-black tracking-widest text-slate-400 uppercase transition-all hover:text-slate-600"
+            className={`${btn.base} ${btn.md} ${btn.secondary} flex-1 uppercase`}
           >
             ยกเลิก
           </button>
           <button
             onClick={handleEditSave}
-            disabled={editLoading}
+            disabled={editLoading || !(editForm.machineCode ?? "").trim() || !(editForm.machineName ?? "").trim() || !editForm.machineType}
             className={`${btn.base} ${btn.md} ${btn.primary} flex-1 uppercase`}
           >
             <span>{editLoading ? "กำลังบันทึก..." : "บันทึกข้อมูล"}</span>

@@ -132,7 +132,7 @@ export default function RolesContent() {
             <LockIcon />
           </span>
           <h2 className="text-xl font-semibold text-gray-700 dark:text-white/90">
-            จัดการบทบาท (Roles Management)
+            จัดการข้อมูลบทบาท
           </h2>
         </div>
         {canCreate && (
@@ -296,7 +296,7 @@ export default function RolesContent() {
           <div className="flex items-center space-x-3">
             <LockIcon />
             <h3 className="text-lg font-black uppercase tracking-tight">
-              เพิ่มบทบาทใหม่ (Add Role)
+              เพิ่มบทบาทใหม่
             </h3>
           </div>
           <button
@@ -315,9 +315,12 @@ export default function RolesContent() {
             <Input
               type="text"
               value={newRole.code}
-              onChange={(e) =>
-                setNewRole({ ...newRole, code: e.target.value.toUpperCase() })
-              }
+              onChange={(e) => {
+                const filtered = e.target.value
+                  .toUpperCase()
+                  .replace(/[^A-Z_]/g, "");
+                setNewRole({ ...newRole, code: filtered });
+              }}
               placeholder="เช่น WAREHOUSE_MGR"
             />
           </div>
@@ -356,6 +359,12 @@ export default function RolesContent() {
             onClick={() => {
               if (!newRole.code || !newRole.code.trim()) {
                 toast.error("กรุณาระบุ Role Code");
+                return;
+              }
+              if (!/^[A-Z][A-Z_]*$/.test(newRole.code.trim())) {
+                toast.error(
+                  "Role Code ต้องเป็นภาษาอังกฤษตัวพิมพ์ใหญ่ (A-Z) และ _ เท่านั้น"
+                );
                 return;
               }
               handleAddRole();
