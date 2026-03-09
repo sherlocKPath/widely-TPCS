@@ -46,6 +46,13 @@ public class MasterController : ControllerBase
         return Ok(ApiResponse<List<InventoryLotLookupDto>>.Ok(result));
     }
     
+    [HttpGet("inventory-locations/lookup")]
+    public async Task<IActionResult> GetInventoryLocationLookup([FromQuery] string itemCode)
+    {
+        var result = await _masterService.GetInventoryLocationLookupAsync(itemCode);
+        return Ok(ApiResponse<List<InventoryLocationLookupDto>>.Ok(result));
+    }
+
     [HttpGet("locations")]
     public async Task<IActionResult> GetLocations()
     {

@@ -4,6 +4,7 @@ import type {
   JobStatusOption,
   ProductLookupDto,
   StockLocationLookupDto,
+  InventoryLocationLookupDto,
   InventoryLotLookupDto,
   LocationOption,
   ShiftLookupItem,
@@ -25,6 +26,14 @@ export const masterService = {
       "/master/stock-locations/lookup",
       {
         params: search ? { search } : undefined,
+      }
+    ),
+
+  getInventoryLocationLookup: (itemCode: string) =>
+    api.get<ApiResponse<InventoryLocationLookupDto[]>>(
+      "/master/inventory-locations/lookup",
+      {
+        params: { itemCode },
       }
     ),
 
