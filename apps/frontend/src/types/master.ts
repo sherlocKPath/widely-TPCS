@@ -16,6 +16,12 @@ export interface StockLocationLookupDto {
   locationName: string | null;
 }
 
+export interface InventoryLocationLookupDto {
+  locationCode: string;
+  locationName: string | null;
+  totalStockQty: number;
+}
+
 export interface InventoryLotLookupDto {
   lotNo: string;
   seqNo: string | null;

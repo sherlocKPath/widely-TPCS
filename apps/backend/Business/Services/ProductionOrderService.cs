@@ -116,7 +116,11 @@ public class ProductionOrderService : IProductionOrderService
             query = query.Where(j => !j.ProductionOrders.Any() || j.ProductionOrders.Any(p => p.ProductionDate <= endDate));
         }
 
-        query = query.OrderByDescending(j => j.CreatedAt);
+        // JobNo format: J{NNN}/{MMYY} e.g. J017/0369
+        // Sort by YYMM desc, then running number desc
+        query = query
+            .OrderByDescending(j => j.JobNo.Substring(7, 2) + j.JobNo.Substring(5, 2))
+            .ThenByDescending(j => j.JobNo.Substring(1, 3));
 
         var totalCount = await query.CountAsync();
 
@@ -125,11 +129,15 @@ public class ProductionOrderService : IProductionOrderService
             .Take(filter.PageSize)
             .ToListAsync();
 
+        var productLookup = await _thepvimolDb.VwProducts
+            .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
+
         var items = jobOrders.Select(j => new ProductionOrderGroupDto
         {
             JobOrderId = j.Id,
             JobNo = j.JobNo,
             ProductCode = j.ProductCode,
+            ShortCode = productLookup.TryGetValue(j.ProductCode, out var sc) ? sc : j.ProductCode,
             StatusCode = j.JobStatus,
             StatusName = j.JobStatusNavigation?.StatusName ?? j.JobStatus,
             OrderCount = j.ProductionOrders.Count,
@@ -453,7 +461,18 @@ public class ProductionOrderService : IProductionOrderService
 
     public async Task<Guid?> CreateAsync(CreateProductionOrderRequest request)
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var productionDate = request.ProductionDate ?? DateOnly.FromDateTime(DateTime.Today);
+
+        // ตรวจสอบข้อมูลซ้ำ: วันที่ผลิต + กะผลิต + เครื่องจักร
+        var duplicate = await _unitOfWork.Repository<ProductionOrder>().Query()
+            .AnyAsync(p =>
+                p.ProductionDate == productionDate &&
+                p.ShiftId == request.ShiftId &&
+                p.MachineId == request.MachineId);
+
+        if (duplicate)
+            throw new InvalidOperationException("มีข้อมูลบันทึกขึ้นรูปของ วันที่ + กะผลิต + เครื่องจักร นี้อยู่แล้ว");
+
         var startTime = new TimeOnly(7, 0);
         var endTime = new TimeOnly(19, 0);
 
@@ -494,8 +513,8 @@ public class ProductionOrderService : IProductionOrderService
         {
             Id             = Guid.NewGuid(),
             JobOrderId     = request.JobOrderId,
-            ProductionDate = today,
-            KeyDate        = today,
+            ProductionDate = productionDate,
+            KeyDate        = productionDate,
             StartTime      = startTime,
             EndTime        = endTime,
             ShiftId        = request.ShiftId,

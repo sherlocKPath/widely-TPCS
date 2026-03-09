@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { Edit2, Plus, Save, ChevronsUpDown, Check } from "lucide-react";
+import { Edit2, Plus, Save, ChevronsUpDown, Check, ClipboardList } from "lucide-react";
 import { toast } from "sonner";
 import { Modal } from "@/components/ui/modal";
-import ModalInput from "./ModalInput";
+import { Input } from "@/components/ui/input";
+import FlatpickrDateInput from "@/components/ui/datepicker/FlatpickrDateInput";
 import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm";
 import { productionService } from "@/services/productionService";
@@ -31,11 +32,13 @@ import {
   PopoverPortal,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import MaterialListModal from "./MaterialListModal";
 
 interface AddRollModalProps {
   productionOrderId: string;
   productCode: string;
   jobOrderId: string;
+  jobNo?: string;
   rollNumber: number;
   onClose: () => void;
   onSaved: () => void;
@@ -95,6 +98,7 @@ export default function AddRollModal({
   productionOrderId,
   productCode,
   jobOrderId,
+  jobNo,
   rollNumber,
   onClose,
   onSaved,
@@ -120,6 +124,9 @@ export default function AddRollModal({
   const [selectedMaterialCode, setSelectedMaterialCode] = useState("");
   const [selectedLocationCode, setSelectedLocationCode] = useState("");
   const [materialPopoverOpen, setMaterialPopoverOpen] = useState(false);
+
+  // Material list modal state
+  const [showMaterialModal, setShowMaterialModal] = useState(false);
 
   // Lot No. combobox state
   const [lots, setLots] = useState<InventoryLotLookupDto[]>([]);
@@ -254,6 +261,13 @@ export default function AddRollModal({
             {isEditMode ? `แก้ไขข้อมูลม้วนที่ ${rollNumber}` : `บันทึกข้อมูลม้วนที่ ${rollNumber}`}
           </h3>
         </div>
+        <button
+          onClick={() => setShowMaterialModal(true)}
+          className="flex items-center gap-1.5 rounded-lg bg-white/20 px-3 py-1.5 text-xs font-bold transition hover:bg-white/30"
+        >
+          <ClipboardList size={14} />
+          <span>รายการเบิก</span>
+        </button>
       </div>
 
       {/* Body */}
@@ -406,37 +420,52 @@ export default function AddRollModal({
             </Popover>
           </div>
 
-          <ModalInput
-            label="SEQ (ลำดับ)"
-            type="number"
-            value={seq}
-            onChange={(e) => setSeq(e.target.value)}
-          />
-          <ModalInput
-            label="วันที่ผลิต"
-            type="date"
-            value={productionDate}
-            onChange={(e) => setProductionDate(e.target.value)}
-          />
-          <ModalInput
-            label="น้ำหนักม้วน (KG)"
-            type="number"
-            value={weight}
-            onChange={(e) => setWeight(e.target.value)}
-          />
+          <div className={form.field}>
+            <label className={form.label}>SEQ (ลำดับ)</label>
+            <Input
+              type="number"
+              value={seq}
+              onChange={(e) => setSeq(e.target.value)}
+              placeholder="ลำดับ"
+            />
+          </div>
+          <div className={form.field}>
+            <label className={form.label}>วันที่ผลิต</label>
+            <FlatpickrDateInput
+              name="productionDate"
+              value={productionDate}
+              onChange={(_name, value) => setProductionDate(value)}
+              maxDate={new Date().toISOString().split("T")[0]}
+            />
+          </div>
+          <div className={form.field}>
+            <label className={form.label}>น้ำหนักม้วน (KG)</label>
+            <Input
+              type="number"
+              value={weight}
+              onChange={(e) => setWeight(e.target.value)}
+              placeholder="0.00"
+            />
+          </div>
           <div className="grid grid-cols-2 gap-3">
-            <ModalInput
-              label="ความหนาก่อน VAC"
-              type="number"
-              value={thicknessBeforeVac}
-              onChange={(e) => setThicknessBeforeVac(e.target.value)}
-            />
-            <ModalInput
-              label="ความหนาหลัง VAC"
-              type="number"
-              value={thicknessAfterVac}
-              onChange={(e) => setThicknessAfterVac(e.target.value)}
-            />
+            <div className={form.field}>
+              <label className={form.label}>ความหนาก่อน VAC</label>
+              <Input
+                type="number"
+                value={thicknessBeforeVac}
+                onChange={(e) => setThicknessBeforeVac(e.target.value)}
+                placeholder="0.00"
+              />
+            </div>
+            <div className={form.field}>
+              <label className={form.label}>ความหนาหลัง VAC</label>
+              <Input
+                type="number"
+                value={thicknessAfterVac}
+                onChange={(e) => setThicknessAfterVac(e.target.value)}
+                placeholder="0.00"
+              />
+            </div>
           </div>
         </div>
 
@@ -480,29 +509,29 @@ export default function AddRollModal({
           <div className="space-y-4">
             <div className={form.field}>
               <label className={form.label}>ผลผลิต A</label>
-              <input
+              <Input
                 type="number"
-                className={form.input}
                 value={qtyA}
                 onChange={(e) => setQtyA(e.target.value)}
+                placeholder="0"
               />
             </div>
             <div className={form.field}>
               <label className={form.label}>ผลผลิต B</label>
-              <input
+              <Input
                 type="number"
-                className={form.input}
                 value={qtyB}
                 onChange={(e) => setQtyB(e.target.value)}
+                placeholder="0"
               />
             </div>
             <div className={form.field}>
-              <label className={form.label}>เสีย (QtyDefect)</label>
-              <input
+              <label className={form.label}>เสีย</label>
+              <Input
                 type="number"
-                className={form.input}
                 value={qtyDefect}
                 onChange={(e) => setQtyDefect(e.target.value)}
+                placeholder="0"
               />
             </div>
           </div>
@@ -510,7 +539,7 @@ export default function AddRollModal({
           {/* ผลรวมอัตโนมัติ */}
           <div className="border-t border-slate-200 pt-6">
             <label className="ml-1 text-[10px] font-black uppercase tracking-[0.15em] text-indigo-500">
-              ผลผลิตรวม TOTAL (A+B)
+              ผลผลิตรวม
             </label>
             <div className="group relative mt-2">
               <input
@@ -520,9 +549,6 @@ export default function AddRollModal({
                 value={totalQty.toLocaleString()}
               />
             </div>
-            <p className="mt-3 text-center text-[9px] font-bold uppercase italic tracking-tighter text-slate-400">
-              * ระบบจะคำนวณยอดรวมชิ้นงานให้อัตโนมัติ
-            </p>
           </div>
         </div>
       </div>
@@ -543,6 +569,15 @@ export default function AddRollModal({
           <Save size={18} /> <span>{isSaving ? "กำลังบันทึก..." : "บันทึก"}</span>
         </button>
       </div>
+
+      {/* Material List Modal */}
+      {showMaterialModal && jobOrderId && (
+        <MaterialListModal
+          jobOrderId={jobOrderId}
+          jobNo={jobNo || ""}
+          onClose={() => setShowMaterialModal(false)}
+        />
+      )}
     </Modal>
   );
 }

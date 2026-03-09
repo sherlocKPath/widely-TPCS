@@ -167,27 +167,27 @@ export default function ProductionReportContent() {
     };
 
     const EXPORT_HEADERS = [
-        "วันที่เบิกม้วน",
+        "Job No",
         "รหัสสินค้า",
-        "lot no",
-        "จำนวนเบิก",
+        "รหัสวัตถุดิบ",
+        "Lot No",
+        "วันที่เบิก",
+        "จำนวนเบิก(ม้วน)",
         "วันที่ผลิต",
-        "รหัสสินค้า",
-        "lot no",
-        "จำนวนผลิต",
+        "จำนวนผลิต(ม้วน)",
         "ผลต่าง",
     ];
 
     const itemsToRows = (items: MoldingVsMaterialItem[]) =>
         items.map((item) => [
+            item.jobNo || "-",
+            item.productCode || "-",
+            item.materialCode || "-",
+            item.lotNo || "-",
             item.materialDate || "-",
-            item.materialProductCode || "-",
-            item.materialLotNo || "-",
-            item.materialTotalAmount > 0 ? item.materialTotalAmount : "-",
-            item.demoldDate || "-",
-            item.demoldProductCode || "-",
-            item.demoldLotNo || "-",
-            item.demoldTotalQty > 0 ? item.demoldTotalQty : "-",
+            item.materialAmount > 0 ? item.materialAmount : "-",
+            item.moldingDate || "-",
+            item.moldingRolls > 0 ? item.moldingRolls : "-",
             item.difference,
         ]);
 
@@ -213,7 +213,7 @@ export default function ProductionReportContent() {
             const ws = XLSX.utils.aoa_to_sheet([EXPORT_HEADERS, ...rows]);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Report");
-            XLSX.writeFile(wb, "Report_Material_Vs_Demold.xlsx");
+            XLSX.writeFile(wb, "Report_Material_Vs_Molding.xlsx");
         } catch {
             alert("เกิดข้อผิดพลาดในการ Export");
         } finally {
@@ -240,7 +240,7 @@ export default function ProductionReportContent() {
                 headStyles: { fillColor: [52, 114, 247] },
             });
 
-            doc.save("Report_Material_Vs_Demold.pdf");
+            doc.save("Report_Material_Vs_Molding.pdf");
         } catch {
             alert("เกิดข้อผิดพลาดในการ Export");
         } finally {
@@ -375,22 +375,25 @@ export default function ProductionReportContent() {
                     <table className={dt.table}>
                         <thead className={dt.thead}>
                             <tr>
-                                <th colSpan={4} className="border-b border-r border-gray-200 bg-blue-50 px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-blue-700 dark:border-gray-700 dark:bg-blue-900/20 dark:text-blue-400">
+                                <th colSpan={4} className="border-b border-r border-gray-200 bg-gray-50 px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                                    ข้อมูลร่วม
+                                </th>
+                                <th colSpan={2} className="border-b border-r border-gray-200 bg-blue-50 px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-blue-700 dark:border-gray-700 dark:bg-blue-900/20 dark:text-blue-400">
                                     ข้อมูลการเบิกวัตถุดิบ
                                 </th>
-                                <th colSpan={5} className="border-b border-gray-200 bg-emerald-50 px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-emerald-700 dark:border-gray-700 dark:bg-emerald-900/20 dark:text-emerald-400">
-                                    ข้อมูลการผลิต (แกะสินค้า)
+                                <th colSpan={3} className="border-b border-gray-200 bg-emerald-50 px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-emerald-700 dark:border-gray-700 dark:bg-emerald-900/20 dark:text-emerald-400">
+                                    ข้อมูลการขึ้นรูป
                                 </th>
                             </tr>
                             <tr>
-                                <SortableTh field="materialDate" label="วันที่เบิกม้วน" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="materialProductCode" label="รหัสสินค้า" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="materialLotNo" label="lot no" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="materialTotalAmount" label="จน.เบิกออก" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="demoldDate" label="วันที่ผลิต" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="demoldProductCode" label="รหัสสินค้า" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="demoldLotNo" label="lot no" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="demoldTotalQty" label="จำนวนผลิต" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="jobNo" label="Job No" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="productCode" label="รหัสสินค้า" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="materialCode" label="รหัสวัตถุดิบ" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="lotNo" label="Lot No" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="materialDate" label="วันที่เบิก" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="materialAmount" label="จน.เบิก(ม้วน)" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="moldingDate" label="วันที่ผลิต" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="moldingRolls" label="จน.ผลิต(ม้วน)" current={sortField} dir={sortDir} onSort={handleSort} center />
                                 <SortableTh field="difference" label="ผลต่าง" current={sortField} dir={sortDir} onSort={handleSort} center />
                             </tr>
                         </thead>
@@ -413,17 +416,17 @@ export default function ProductionReportContent() {
                             ) : items.length > 0 ? (
                                 items.map((item, idx) => (
                                     <tr key={idx} className={dt.tr}>
+                                        <td className={dt.tdCenter}>{item.jobNo || "-"}</td>
+                                        <td className={dt.tdCenter}>{item.productCode || "-"}</td>
+                                        <td className={dt.tdCenter}>{item.materialCode || "-"}</td>
+                                        <td className={dt.tdCenter}>{item.lotNo || "-"}</td>
                                         <td className={dt.tdCenter}>{item.materialDate || "-"}</td>
-                                        <td className={dt.tdCenter}>{item.materialProductCode || "-"}</td>
-                                        <td className={dt.tdCenter}>{item.materialLotNo || "-"}</td>
                                         <td className={dt.tdCenter}>
-                                            {item.materialTotalAmount > 0 ? formatNumber(item.materialTotalAmount) : "-"}
+                                            {item.materialAmount > 0 ? formatNumber(item.materialAmount) : "-"}
                                         </td>
-                                        <td className={dt.tdCenter}>{item.demoldDate || "-"}</td>
-                                        <td className={dt.tdCenter}>{item.demoldProductCode || "-"}</td>
-                                        <td className={dt.tdCenter}>{item.demoldLotNo || "-"}</td>
+                                        <td className={dt.tdCenter}>{item.moldingDate || "-"}</td>
                                         <td className={dt.tdCenter}>
-                                            {item.demoldTotalQty > 0 ? formatNumber(item.demoldTotalQty) : "-"}
+                                            {item.moldingRolls > 0 ? formatNumber(item.moldingRolls) : "-"}
                                         </td>
                                         <td className={dt.tdCenter}>
                                             <span className={

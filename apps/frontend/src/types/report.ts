@@ -21,17 +21,19 @@ export interface MoldingVsMaterialReport {
 }
 
 export interface MoldingVsMaterialItem {
+  // ข้อมูลร่วม (matching key)
+  jobNo: string | null;
+  productCode: string | null;
+  materialCode: string | null;
+  lotNo: string | null;
+
   // เบิกวัตถุดิบ (Material)
   materialDate: string | null;
-  materialProductCode: string | null;
-  materialLotNo: string | null;
-  materialTotalAmount: number;
+  materialAmount: number;
 
-  // การผลิต — แกะสินค้า (Demold)
-  demoldDate: string | null;
-  demoldProductCode: string | null;
-  demoldLotNo: string | null;
-  demoldTotalQty: number;
+  // ขึ้นรูป (Molding)
+  moldingDate: string | null;
+  moldingRolls: number;
 
   // ผลต่าง
   difference: number;
@@ -39,7 +41,7 @@ export interface MoldingVsMaterialItem {
 
 export interface MoldingVsMaterialSummary {
   totalMaterialAmount: number;
-  totalDemoldQty: number;
+  totalMoldingRolls: number;
 }
 
 // ── Report 2: แกะสินค้า vs เข้าคลัง ──
