@@ -203,26 +203,30 @@ export default function ReportsContent() {
         let title = "";
 
         if (reportType === "molding-vs-material" && moldingReport) {
-            title = "Report_Material_Vs_Demold";
+            title = "Report_Material_Vs_Molding";
             headers = [
+                "Job No",
                 "Product Code",
+                "Material Code",
                 "Lot No",
                 "Material Amount",
-                "Demold Qty",
+                "Molding Rolls",
                 "Difference",
                 "Completeness",
             ];
             rows = moldingReport.items.map((item) => {
                 let statusStr = "-";
-                if (item.materialTotalAmount > 0 && item.demoldTotalQty > 0) statusStr = "Complete";
-                else if (item.materialTotalAmount > 0 && item.demoldTotalQty === 0) statusStr = "Waiting Demold";
-                else if (item.materialTotalAmount === 0 && item.demoldTotalQty > 0) statusStr = "Demolded";
+                if (item.materialAmount > 0 && item.moldingRolls > 0) statusStr = "Complete";
+                else if (item.materialAmount > 0 && item.moldingRolls === 0) statusStr = "Waiting Molding";
+                else if (item.materialAmount === 0 && item.moldingRolls > 0) statusStr = "Molded";
 
                 return [
-                    item.materialProductCode || item.demoldProductCode || "-",
-                    item.materialLotNo || item.demoldLotNo || "-",
-                    item.materialTotalAmount,
-                    item.demoldTotalQty,
+                    item.jobNo || "-",
+                    item.productCode || "-",
+                    item.materialCode || "-",
+                    item.lotNo || "-",
+                    item.materialAmount,
+                    item.moldingRolls,
                     item.difference,
                     statusStr,
                 ];
@@ -287,19 +291,19 @@ export default function ReportsContent() {
     // ── render helpers ──
 
     const getMoldingStatusBadge = (item: MoldingVsMaterialItem) => {
-        if (item.materialTotalAmount > 0 && item.demoldTotalQty > 0) {
+        if (item.materialAmount > 0 && item.moldingRolls > 0) {
             return (
                 <Badge variant="light" color="success" size="sm">ครบถ้วน</Badge>
             );
         }
-        if (item.materialTotalAmount > 0 && item.demoldTotalQty === 0) {
+        if (item.materialAmount > 0 && item.moldingRolls === 0) {
             return (
-                <Badge variant="light" color="warning" size="sm">รอแกะสินค้า</Badge>
+                <Badge variant="light" color="warning" size="sm">รอขึ้นรูป</Badge>
             );
         }
-        if (item.materialTotalAmount === 0 && item.demoldTotalQty > 0) {
+        if (item.materialAmount === 0 && item.moldingRolls > 0) {
             return (
-                <Badge variant="light" color="info" size="sm">แกะสินค้าแล้ว</Badge>
+                <Badge variant="light" color="info" size="sm">ขึ้นรูปแล้ว</Badge>
             );
         }
         return <Badge variant="light" color="light" size="sm">–</Badge>;
@@ -427,16 +431,16 @@ export default function ReportsContent() {
                         />
                         <SummaryCard
                             icon={<TrendingUp size={22} />}
-                            label="ยอดแกะสินค้ารวม (ชิ้น)"
-                            value={moldingReport.summary.totalDemoldQty}
-                            sub="จำนวนแกะสินค้าสะสมทั้งหมด"
+                            label="ยอดขึ้นรูปรวม (ม้วน)"
+                            value={moldingReport.summary.totalMoldingRolls}
+                            sub="จำนวนขึ้นรูปสะสมทั้งหมด"
                             accent="bg-emerald-600 shadow-emerald-200/50"
                         />
                         <SummaryCard
                             icon={<AlertCircle size={22} />}
                             label="ผลต่างรวม"
-                            value={moldingReport.summary.totalMaterialAmount - moldingReport.summary.totalDemoldQty}
-                            sub="เบิกวัตถุดิบ - แกะสินค้า"
+                            value={moldingReport.summary.totalMaterialAmount - moldingReport.summary.totalMoldingRolls}
+                            sub="เบิกวัตถุดิบ - ขึ้นรูป"
                             accent="bg-amber-500 shadow-amber-200/50"
                         />
                     </>
@@ -586,8 +590,10 @@ export default function ReportsContent() {
                         <thead className={dt.thead}>
                             {reportType === "molding-vs-material" && (
                                 <tr>
-                                    <SortableTh field="materialProductCode" label="รหัสสินค้า" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                    <SortableTh field="materialLotNo" label="Lot No." current={sortField} dir={sortDir} onSort={handleSort} center />
+                                    <SortableTh field="jobNo" label="Job No" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                    <SortableTh field="productCode" label="รหัสสินค้า" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                    <SortableTh field="materialCode" label="รหัสวัตถุดิบ" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                    <SortableTh field="lotNo" label="Lot No." current={sortField} dir={sortDir} onSort={handleSort} center />
                                     <th className={dt.thCenter}>
                                         <div className="flex flex-col items-center">
                                             <span className="text-blue-600 dark:text-blue-400">เบิกวัตถุดิบ</span>
@@ -596,8 +602,8 @@ export default function ReportsContent() {
                                     </th>
                                     <th className={dt.thCenter}>
                                         <div className="flex flex-col items-center">
-                                            <span className="text-emerald-600 dark:text-emerald-400">แกะสินค้า</span>
-                                            <span className="text-[9px] font-semibold text-gray-400">(ชิ้น)</span>
+                                            <span className="text-emerald-600 dark:text-emerald-400">ขึ้นรูป</span>
+                                            <span className="text-[9px] font-semibold text-gray-400">(ม้วน)</span>
                                         </div>
                                     </th>
                                     <SortableTh field="difference" label="ผลต่าง" current={sortField} dir={sortDir} onSort={handleSort} center />
@@ -632,7 +638,7 @@ export default function ReportsContent() {
                         <tbody className={dt.tbody}>
                             {isLoading ? (
                                 <tr>
-                                    <td colSpan={reportType === "demold-vs-warehouse" ? 9 : 6} className={dt.empty}>
+                                    <td colSpan={reportType === "demold-vs-warehouse" ? 9 : 8} className={dt.empty}>
                                         <div className="flex flex-col items-center gap-3">
                                             <div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-blue-500" />
                                             <span>กำลังโหลดข้อมูลรายงาน...</span>
@@ -641,27 +647,25 @@ export default function ReportsContent() {
                                 </tr>
                             ) : error ? (
                                 <tr>
-                                    <td colSpan={reportType === "demold-vs-warehouse" ? 9 : 6} className={dt.empty}>
+                                    <td colSpan={reportType === "demold-vs-warehouse" ? 9 : 8} className={dt.empty}>
                                         <span className="text-error-500">{error}</span>
                                     </td>
                                 </tr>
                             ) : reportType === "molding-vs-material" && sortedMoldingItems.length > 0 ? (
                                 sortedMoldingItems.map((item, idx) => (
                                     <tr key={idx} className={dt.tr}>
-                                        <td className={`${dt.tdCenter} font-bold`}>
-                                            {item.materialProductCode || item.demoldProductCode || "-"}
-                                        </td>
+                                        <td className={dt.tdCenter}>{item.jobNo || "-"}</td>
+                                        <td className={`${dt.tdCenter} font-bold`}>{item.productCode || "-"}</td>
+                                        <td className={dt.tdCenter}>{item.materialCode || "-"}</td>
+                                        <td className={dt.tdCenter}>{item.lotNo || "-"}</td>
                                         <td className={dt.tdCenter}>
-                                            {item.materialLotNo || item.demoldLotNo || "-"}
-                                        </td>
-                                        <td className={dt.tdCenter}>
-                                            {item.materialTotalAmount > 0 ? (
-                                                <span className="inline-flex min-w-[3rem] items-center justify-center rounded-full border border-blue-100 bg-blue-50 px-3 py-1 font-bold text-blue-700">{formatNumber(item.materialTotalAmount)}</span>
+                                            {item.materialAmount > 0 ? (
+                                                <span className="inline-flex min-w-[3rem] items-center justify-center rounded-full border border-blue-100 bg-blue-50 px-3 py-1 font-bold text-blue-700">{formatNumber(item.materialAmount)}</span>
                                             ) : <span className="text-xs text-gray-400">–</span>}
                                         </td>
                                         <td className={dt.tdCenter}>
-                                            {item.demoldTotalQty > 0 ? (
-                                                <span className="inline-flex min-w-[3rem] items-center justify-center rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1 font-bold text-emerald-700">{formatNumber(item.demoldTotalQty)}</span>
+                                            {item.moldingRolls > 0 ? (
+                                                <span className="inline-flex min-w-[3rem] items-center justify-center rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1 font-bold text-emerald-700">{formatNumber(item.moldingRolls)}</span>
                                             ) : <span className="text-xs text-gray-400">–</span>}
                                         </td>
                                         <td className={dt.tdCenter}>
@@ -725,7 +729,7 @@ export default function ReportsContent() {
                                 ))
                             ) : (
                                 <tr>
-                                    <td colSpan={reportType === "demold-vs-warehouse" ? 9 : 6} className={dt.empty}>ไม่พบข้อมูลที่ค้นหา...</td>
+                                    <td colSpan={reportType === "demold-vs-warehouse" ? 9 : 8} className={dt.empty}>ไม่พบข้อมูลที่ค้นหา...</td>
                                 </tr>
                             )}
                         </tbody>
