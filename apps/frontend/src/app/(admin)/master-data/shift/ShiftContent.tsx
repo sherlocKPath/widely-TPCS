@@ -144,7 +144,8 @@ export default function ShiftContent() {
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: ApiResponse<object> } };
-      const msg = axiosErr.response?.data?.message || "เกิดข้อผิดพลาดในการบันทึกข้อมูล";
+      let msg = axiosErr.response?.data?.message || "เกิดข้อผิดพลาดในการบันทึกข้อมูล";
+      if (msg.includes("TimeOnly")) msg = "รูปแบบเวลาไม่ถูกต้อง กรุณาระบุเวลาให้ครบทั้งเวลาเริ่มและเวลาสิ้นสุด (ตัวอย่าง: 08:00)";
       setCreateError(msg);
       toast.error(msg);
     } finally {
@@ -168,6 +169,23 @@ export default function ShiftContent() {
 
   const handleEditSave = async () => {
     if (!editTarget) return;
+
+    // Validate shift name (required)
+    if (!(editForm.name ?? "").trim()) {
+      setEditError("กรุณาระบุชื่อกะ");
+      return;
+    }
+    // Validate start time (required)
+    if (!(editForm.startTime ?? "").trim()) {
+      setEditError("กรุณาระบุเวลาเริ่มกะ");
+      return;
+    }
+    // Validate end time (required)
+    if (!(editForm.endTime ?? "").trim()) {
+      setEditError("กรุณาระบุเวลาสิ้นสุดกะ");
+      return;
+    }
+
     try {
       setEditLoading(true);
       setEditError("");
@@ -180,7 +198,8 @@ export default function ShiftContent() {
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: ApiResponse<object> } };
-      const msg = axiosErr.response?.data?.message || "เกิดข้อผิดพลาดในการแก้ไขข้อมูล";
+      let msg = axiosErr.response?.data?.message || "เกิดข้อผิดพลาดในการแก้ไขข้อมูล";
+      if (msg.includes("TimeOnly")) msg = "รูปแบบเวลาไม่ถูกต้อง กรุณาระบุเวลาให้ครบทั้งเวลาเริ่มและเวลาสิ้นสุด (ตัวอย่าง: 08:00)";
       setEditError(msg);
       toast.error(msg);
     } finally {
@@ -222,9 +241,9 @@ export default function ShiftContent() {
       {/* Header */}
       <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
         <div className="flex items-center space-x-2">
-          <Clock  className="h-7 w-7 text-brand-500 shrink-0"  strokeWidth={2.5}/>
+          <Clock className="h-7 w-7 text-brand-500 shrink-0" strokeWidth={2.5} />
           <h1 className="text-xl font-semibold text-slate-700 dark:text-white/90">
-            จัดการข้อมูลกะผลิต (Shift)
+            จัดการข้อมูลกะผลิต
           </h1>
         </div>
         {canCreate && (
@@ -279,14 +298,14 @@ export default function ShiftContent() {
               <button
                 type="button"
                 onClick={handleClearSearch}
-                className="flex items-center gap-1.5 rounded bg-gray-200 px-6 py-2 text-sm font-bold text-gray-700 transition hover:bg-gray-300 active:scale-95 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
+                className={`${btn.base} ${btn.md} ${btn.secondary}`}
               >
                 <RotateCcw className="h-4 w-4" />
                 ล้างค่า
               </button>
               <button
                 type="submit"
-                className="flex items-center gap-2 rounded-lg bg-brand-500 px-8 py-2 text-sm font-bold text-white shadow-md transition hover:bg-blue-800 active:scale-95"
+                className={`${btn.base} ${btn.md} ${btn.primary}`}
               >
                 <Search className="h-4 w-4" />
                 ค้นหา
@@ -412,7 +431,7 @@ export default function ShiftContent() {
           <div className="flex items-center space-x-3">
             <Clock className="h-5 w-5" />
             <h3 className="text-lg font-black tracking-tight uppercase">
-              เพิ่มกะผลิตใหม่ (Add Shift)
+              เพิ่มกะผลิตใหม่
             </h3>
           </div>
           <button
@@ -431,7 +450,7 @@ export default function ShiftContent() {
               type="text"
               value={newShift.name}
               onChange={(e) => setNewShift({ ...newShift, name: e.target.value })}
-              placeholder="ตัวอย่าง: กะเช้า"
+              placeholder="ตัวอย่าง : A (กะเช้า)"
               className={form.input}
               autoFocus
             />
@@ -468,7 +487,7 @@ export default function ShiftContent() {
               type="text"
               value={newShift.description}
               onChange={(e) => setNewShift({ ...newShift, description: e.target.value })}
-              placeholder="ตัวอย่าง: กะเช้า 08:00-16:00"
+              placeholder="ตัวอย่าง : A (กะเช้า 08:00-16:00)"
               className={form.input}
             />
           </div>
@@ -499,13 +518,13 @@ export default function ShiftContent() {
         <div className="flex space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
           <button
             onClick={() => setShowCreateModal(false)}
-            className="flex-1 py-3.5 text-xs font-black tracking-widest text-slate-400 uppercase transition-all hover:text-slate-600"
+            className={`${btn.base} ${btn.md} ${btn.secondary} flex-1 uppercase`}
           >
             ยกเลิก
           </button>
           <button
             onClick={handleCreate}
-            disabled={createLoading}
+            disabled={createLoading || !newShift.name.trim() || !newShift.startTime || !newShift.endTime}
             className={`${btn.base} ${btn.md} ${btn.primary} flex-1 uppercase`}
           >
             <span>{createLoading ? "กำลังบันทึก..." : "บันทึกข้อมูล"}</span>
@@ -525,7 +544,7 @@ export default function ShiftContent() {
           <div className="flex items-center space-x-3">
             <Clock className="h-5 w-5" />
             <h3 className="text-lg font-black tracking-tight uppercase">
-              แก้ไขข้อมูลกะผลิต (Edit Shift)
+              แก้ไขข้อมูลกะผลิต
             </h3>
           </div>
           <button
@@ -612,13 +631,13 @@ export default function ShiftContent() {
         <div className="flex space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
           <button
             onClick={() => setShowEditModal(false)}
-            className="flex-1 py-3.5 text-xs font-black tracking-widest text-slate-400 uppercase transition-all hover:text-slate-600"
+            className={`${btn.base} ${btn.md} ${btn.secondary} flex-1 uppercase`}
           >
             ยกเลิก
           </button>
           <button
             onClick={handleEditSave}
-            disabled={editLoading}
+            disabled={editLoading || !(editForm.name ?? "").trim() || !(editForm.startTime ?? "") || !(editForm.endTime ?? "")}
             className={`${btn.base} ${btn.md} ${btn.primary} flex-1 uppercase`}
           >
             <span>{editLoading ? "กำลังบันทึก..." : "บันทึกข้อมูล"}</span>

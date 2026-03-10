@@ -117,6 +117,23 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
     setSaveMessage(null);
 
     if (activeTab === "profile") {
+      // Validate required fields
+      if (!formFname.trim()) {
+        setSaveMessage({ type: "error", text: "กรุณาระบุชื่อ (First Name)" });
+        return;
+      }
+      if (!formLname.trim()) {
+        setSaveMessage({ type: "error", text: "กรุณาระบุนามสกุล (Last Name)" });
+        return;
+      }
+      if (!formEmail.trim()) {
+        setSaveMessage({ type: "error", text: "กรุณาระบุอีเมล (Email)" });
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formEmail.trim())) {
+        setSaveMessage({ type: "error", text: "รูปแบบอีเมลไม่ถูกต้อง (ตัวอย่าง: user@example.com)" });
+        return;
+      }
       try {
         setSaving(true);
         const payload: UpdateUserRequest = {
@@ -254,11 +271,10 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
                   setActiveTab("profile");
                   setSaveMessage(null);
                 }}
-                className={`mb-2 flex w-full items-center space-x-3 rounded-xl px-4 py-3 text-sm font-bold transition-all ${
-                  activeTab === "profile"
-                    ? "text-brand-500 bg-blue-50 dark:bg-blue-900/30 dark:text-blue-400"
-                    : "text-slate-500 hover:bg-slate-50 dark:text-gray-400 dark:hover:bg-gray-800"
-                }`}
+                className={`mb-2 flex w-full items-center space-x-3 rounded-xl px-4 py-3 text-sm font-bold transition-all ${activeTab === "profile"
+                  ? "text-brand-500 bg-blue-50 dark:bg-blue-900/30 dark:text-blue-400"
+                  : "text-slate-500 hover:bg-slate-50 dark:text-gray-400 dark:hover:bg-gray-800"
+                  }`}
               >
                 <UserCircleIcon />
                 <span>Profile</span>
@@ -268,11 +284,10 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
                   setActiveTab("password");
                   setSaveMessage(null);
                 }}
-                className={`flex w-full items-center space-x-3 rounded-xl px-4 py-3 text-sm font-bold transition-all ${
-                  activeTab === "password"
-                    ? "text-brand-500 bg-blue-50 dark:bg-blue-900/30 dark:text-blue-400"
-                    : "text-slate-500 hover:bg-slate-50 dark:text-gray-400 dark:hover:bg-gray-800"
-                }`}
+                className={`flex w-full items-center space-x-3 rounded-xl px-4 py-3 text-sm font-bold transition-all ${activeTab === "password"
+                  ? "text-brand-500 bg-blue-50 dark:bg-blue-900/30 dark:text-blue-400"
+                  : "text-slate-500 hover:bg-slate-50 dark:text-gray-400 dark:hover:bg-gray-800"
+                  }`}
               >
                 <LockIcon />
                 <span>Change Password</span>
@@ -289,7 +304,7 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
                 {/* Email + Role */}
                 <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2">
                   <div className={form.field}>
-                    <label className={form.label}>Email</label>
+                    <label className={form.label}>Email*</label>
                     <div className="relative">
                       <span className="absolute top-1/2 left-4 -translate-y-1/2 text-slate-400">
                         <EnvelopeIcon />
@@ -331,7 +346,7 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
                   </h4>
                   <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                     <div className={form.field}>
-                      <label className={form.label}>First Name</label>
+                      <label className={form.label}>First Name*</label>
                       <input
                         type="text"
                         value={formFname}
@@ -341,7 +356,7 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
                       />
                     </div>
                     <div className={form.field}>
-                      <label className={form.label}>Last Name</label>
+                      <label className={form.label}>Last Name*</label>
                       <input
                         type="text"
                         value={formLname}
@@ -370,11 +385,10 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
                   </h4>
                   <div
                     onClick={() => setFormIsActive(!formIsActive)}
-                    className={`flex cursor-pointer items-center justify-between rounded-2xl border px-6 py-4 transition-all ${
-                      formIsActive
-                        ? "border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-900/20"
-                        : "border-slate-200 bg-slate-50 dark:border-gray-700 dark:bg-gray-800"
-                    }`}
+                    className={`flex cursor-pointer items-center justify-between rounded-2xl border px-6 py-4 transition-all ${formIsActive
+                      ? "border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-900/20"
+                      : "border-slate-200 bg-slate-50 dark:border-gray-700 dark:bg-gray-800"
+                      }`}
                   >
                     <div>
                       <p
@@ -389,16 +403,14 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
                       </p>
                     </div>
                     <div
-                      className={`relative h-7 w-12 rounded-full transition-colors ${
-                        formIsActive
-                          ? "bg-emerald-500"
-                          : "bg-slate-300 dark:bg-gray-600"
-                      }`}
+                      className={`relative h-7 w-12 rounded-full transition-colors ${formIsActive
+                        ? "bg-emerald-500"
+                        : "bg-slate-300 dark:bg-gray-600"
+                        }`}
                     >
                       <span
-                        className={`absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow-md transition-transform ${
-                          formIsActive ? "translate-x-5" : "translate-x-0"
-                        }`}
+                        className={`absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow-md transition-transform ${formIsActive ? "translate-x-5" : "translate-x-0"
+                          }`}
                       />
                     </div>
                   </div>
@@ -470,11 +482,10 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
               <div>
                 {saveMessage && (
                   <span
-                    className={`text-sm font-bold ${
-                      saveMessage.type === "success"
-                        ? "text-emerald-600"
-                        : "text-red-600"
-                    }`}
+                    className={`text-sm font-bold ${saveMessage.type === "success"
+                      ? "text-emerald-600"
+                      : "text-red-600"
+                      }`}
                   >
                     {saveMessage.text}
                   </span>

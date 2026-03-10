@@ -33,6 +33,17 @@ const EMPTY_FORM: CreateStaffRequest = {
   isActive: true,
 };
 
+// ---- Validation Helpers ----
+const HAS_DIGIT_REGEX = /\d/;
+
+/** ชื่อพนักงานต้องไม่มีตัวเลข */
+function validateStaffName(name: string): string | null {
+  const trimmed = name.trim();
+  if (!trimmed) return "กรุณากรอกชื่อพนักงาน";
+  if (HAS_DIGIT_REGEX.test(trimmed)) return "ชื่อพนักงานไม่ควรมีตัวเลข";
+  return null;
+}
+
 export default function StaffContent() {
   const { canCreate, canEdit, canDelete } = usePermission("/permission/staff");
   const [staffList, setStaffList] = useState<StaffListItem[]>([]);
@@ -126,8 +137,9 @@ export default function StaffContent() {
 
   // ---- Create Handler ----
   const handleCreate = async () => {
-    if (!newStaff.staffName.trim()) {
-      setCreateError("กรุณากรอกชื่อพนักงาน");
+    const nameErr = validateStaffName(newStaff.staffName);
+    if (nameErr) {
+      setCreateError(nameErr);
       return;
     }
     try {
@@ -159,8 +171,10 @@ export default function StaffContent() {
   };
 
   const handleEditSave = async () => {
-    if (!editTarget || !editForm.staffName?.trim()) {
-      setEditError("กรุณากรอกชื่อพนักงาน");
+    if (!editTarget) return;
+    const nameErr = validateStaffName(editForm.staffName ?? "");
+    if (nameErr) {
+      setEditError(nameErr);
       return;
     }
     try {
@@ -221,8 +235,8 @@ export default function StaffContent() {
             <GroupIcon />
           </span>
           <h1 className="text-sm font-black tracking-tight text-slate-700 uppercase sm:text-lg md:text-xl dark:text-white/90">
-            <span className="hidden sm:inline">จัดการพนักงาน (Staff Management)</span>
-            <span className="sm:hidden">จัดการพนักงาน</span>
+            <span className="hidden sm:inline">จัดการข้อมูลพนักงาน</span>
+            <span className="sm:hidden">จัดการข้อมูลพนักงาน</span>
           </h1>
         </div>
         {canCreate && (
@@ -409,7 +423,7 @@ export default function StaffContent() {
           <div className="flex items-center space-x-3">
             <UserIcon />
             <h3 className="text-lg font-black tracking-tight uppercase">
-              เพิ่มพนักงานใหม่ (Add Staff)
+              เพิ่มพนักงานใหม่
             </h3>
           </div>
           <button
@@ -473,7 +487,7 @@ export default function StaffContent() {
         <div className="flex space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
           <button
             onClick={() => setShowCreateModal(false)}
-            className="flex-1 py-3.5 text-xs font-black tracking-widest text-slate-400 uppercase transition-all hover:text-slate-600"
+            className={`${btn.base} ${btn.md} ${btn.secondary} flex-1 uppercase`}
           >
             ยกเลิก
           </button>
@@ -499,7 +513,7 @@ export default function StaffContent() {
           <div className="flex items-center space-x-3">
             <UserIcon />
             <h3 className="text-lg font-black tracking-tight uppercase">
-              แก้ไขข้อมูลพนักงาน (Edit Staff)
+              แก้ไขข้อมูลพนักงาน
             </h3>
           </div>
           <button
@@ -563,7 +577,7 @@ export default function StaffContent() {
         <div className="flex space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
           <button
             onClick={() => setShowEditModal(false)}
-            className="flex-1 py-3.5 text-xs font-black tracking-widest text-slate-400 uppercase transition-all hover:text-slate-600"
+            className={`${btn.base} ${btn.md} ${btn.secondary} flex-1 uppercase`}
           >
             ยกเลิก
           </button>
