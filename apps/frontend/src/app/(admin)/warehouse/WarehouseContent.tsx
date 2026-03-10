@@ -443,6 +443,7 @@ export default function WarehouseContent() {
                 type="date"
                 value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
+                max={new Date().toISOString().split("T")[0]}
                 className={`${form.input} text-center font-bold text-slate-700 w-full`}
               />
             </div>

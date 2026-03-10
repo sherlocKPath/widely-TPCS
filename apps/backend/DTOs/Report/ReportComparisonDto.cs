@@ -30,22 +30,20 @@ public class MoldingVsMaterialReportDto
 
 public class MoldingVsMaterialItemDto
 {
-    // ข้อมูลร่วม (matching key)
-    public string? JobNo { get; set; }
-    public string? ProductCode { get; set; }
-    public string? MaterialCode { get; set; }
-    public string? LotNo { get; set; }
-
     // เบิกวัตถุดิบ (Material)
     public string? MaterialDate { get; set; }
+    public string? MaterialProductCode { get; set; }
+    public string? MaterialLotNo { get; set; }
     public int MaterialAmount { get; set; }
 
     // ขึ้นรูป (Molding)
     public string? MoldingDate { get; set; }
+    public string? MoldingProductCode { get; set; }
+    public string? MoldingLotNo { get; set; }
     public int MoldingRolls { get; set; }
 
-    // ผลต่าง
-    public int Difference { get; set; }
+    // ผลต่าง (null = ข้อมูลไม่ครบทั้ง 2 ด้าน)
+    public int? Difference { get; set; }
 }
 
 public class MoldingVsMaterialSummaryDto
@@ -80,8 +78,8 @@ public class DemoldVsWarehouseItemDto
     public string? DemoldJobNo { get; set; }
     public int DemoldTotalQty { get; set; }
 
-    // ผลต่าง
-    public int Difference { get; set; }
+    // ผลต่าง (null = ข้อมูลไม่ครบทั้ง 2 ด้าน)
+    public int? Difference { get; set; }
 }
 
 public class DemoldVsWarehouseSummaryDto

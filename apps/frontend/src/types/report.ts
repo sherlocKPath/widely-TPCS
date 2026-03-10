@@ -21,22 +21,20 @@ export interface MoldingVsMaterialReport {
 }
 
 export interface MoldingVsMaterialItem {
-  // ข้อมูลร่วม (matching key)
-  jobNo: string | null;
-  productCode: string | null;
-  materialCode: string | null;
-  lotNo: string | null;
-
   // เบิกวัตถุดิบ (Material)
   materialDate: string | null;
+  materialProductCode: string | null;
+  materialLotNo: string | null;
   materialAmount: number;
 
   // ขึ้นรูป (Molding)
   moldingDate: string | null;
+  moldingProductCode: string | null;
+  moldingLotNo: string | null;
   moldingRolls: number;
 
-  // ผลต่าง
-  difference: number;
+  // ผลต่าง (null = ข้อมูลไม่ครบทั้ง 2 ด้าน)
+  difference: number | null;
 }
 
 export interface MoldingVsMaterialSummary {
@@ -68,8 +66,8 @@ export interface DemoldVsWarehouseItem {
   demoldJobNo: string | null;
   demoldTotalQty: number;
 
-  // ผลต่าง
-  difference: number;
+  // ผลต่าง (null = ข้อมูลไม่ครบทั้ง 2 ด้าน)
+  difference: number | null;
 }
 
 export interface DemoldVsWarehouseSummary {
