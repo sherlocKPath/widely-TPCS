@@ -169,12 +169,12 @@ export default function ProductionReportContent() {
     const EXPORT_HEADERS = [
         "วันที่เบิกม้วน",
         "รหัสสินค้า",
-        "lot no",
-        "จำนวนเบิก",
+        "Lot No",
+        "จำนวนเบิก(ม้วน)",
         "วันที่ผลิต",
         "รหัสสินค้า",
-        "lot no",
-        "จำนวนผลิต",
+        "Lot No",
+        "จำนวนผลิต(ม้วน)",
         "ผลต่าง",
     ];
 
@@ -183,12 +183,12 @@ export default function ProductionReportContent() {
             item.materialDate || "-",
             item.materialProductCode || "-",
             item.materialLotNo || "-",
-            item.materialTotalAmount > 0 ? item.materialTotalAmount : "-",
-            item.demoldDate || "-",
-            item.demoldProductCode || "-",
-            item.demoldLotNo || "-",
-            item.demoldTotalQty > 0 ? item.demoldTotalQty : "-",
-            item.difference,
+            item.materialAmount > 0 ? item.materialAmount : "-",
+            item.moldingDate || "-",
+            item.moldingProductCode || "-",
+            item.moldingLotNo || "-",
+            item.moldingRolls > 0 ? item.moldingRolls : "-",
+            item.difference != null ? item.difference : "-",
         ]);
 
     /** ดึงข้อมูลทั้งหมด (ไม่ paginate) สำหรับ export */
@@ -213,7 +213,7 @@ export default function ProductionReportContent() {
             const ws = XLSX.utils.aoa_to_sheet([EXPORT_HEADERS, ...rows]);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Report");
-            XLSX.writeFile(wb, "Report_Material_Vs_Demold.xlsx");
+            XLSX.writeFile(wb, "Report_Material_Vs_Molding.xlsx");
         } catch {
             alert("เกิดข้อผิดพลาดในการ Export");
         } finally {
@@ -240,7 +240,7 @@ export default function ProductionReportContent() {
                 headStyles: { fillColor: [52, 114, 247] },
             });
 
-            doc.save("Report_Material_Vs_Demold.pdf");
+            doc.save("Report_Material_Vs_Molding.pdf");
         } catch {
             alert("เกิดข้อผิดพลาดในการ Export");
         } finally {
@@ -271,14 +271,14 @@ export default function ProductionReportContent() {
                         <FileText className="h-4 w-4 text-emerald-600" />
                         {isExporting ? "กำลัง Export..." : "Export Excel"}
                     </button>
-                    <button
+                    {/* <button
                         onClick={handleExportPDF}
                         disabled={isExporting}
                         className={`${btn.base} ${btn.secondary} ${btn.md}`}
                     >
                         <Download className="h-4 w-4 text-red-500" />
                         {isExporting ? "กำลัง Export..." : "Export PDF"}
-                    </button>
+                    </button> */}
                 </div>
             </div>
 
@@ -378,19 +378,22 @@ export default function ProductionReportContent() {
                                 <th colSpan={4} className="border-b border-r border-gray-200 bg-blue-50 px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-blue-700 dark:border-gray-700 dark:bg-blue-900/20 dark:text-blue-400">
                                     ข้อมูลการเบิกวัตถุดิบ
                                 </th>
-                                <th colSpan={5} className="border-b border-gray-200 bg-emerald-50 px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-emerald-700 dark:border-gray-700 dark:bg-emerald-900/20 dark:text-emerald-400">
-                                    ข้อมูลการผลิต (แกะสินค้า)
+                                <th colSpan={4} className="border-b border-r border-gray-200 bg-emerald-50 px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-emerald-700 dark:border-gray-700 dark:bg-emerald-900/20 dark:text-emerald-400">
+                                    ข้อมูลการผลิต
+                                </th>
+                                <th colSpan={1} className="border-b border-gray-200 bg-amber-50 px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-amber-700 dark:border-gray-700 dark:bg-amber-900/20 dark:text-amber-400">
+                                    ผลต่าง
                                 </th>
                             </tr>
                             <tr>
                                 <SortableTh field="materialDate" label="วันที่เบิกม้วน" current={sortField} dir={sortDir} onSort={handleSort} center />
                                 <SortableTh field="materialProductCode" label="รหัสสินค้า" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="materialLotNo" label="lot no" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="materialTotalAmount" label="จน.เบิกออก" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="demoldDate" label="วันที่ผลิต" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="demoldProductCode" label="รหัสสินค้า" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="demoldLotNo" label="lot no" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="demoldTotalQty" label="จำนวนผลิต" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="materialLotNo" label="Lot No" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="materialAmount" label="จน.เบิกออก" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="moldingDate" label="วันที่ผลิต" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="moldingProductCode" label="รหัสสินค้า" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="moldingLotNo" label="Lot No" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="moldingRolls" label="จำนวนผลิต" current={sortField} dir={sortDir} onSort={handleSort} center />
                                 <SortableTh field="difference" label="ผลต่าง" current={sortField} dir={sortDir} onSort={handleSort} center />
                             </tr>
                         </thead>
@@ -413,26 +416,49 @@ export default function ProductionReportContent() {
                             ) : items.length > 0 ? (
                                 items.map((item, idx) => (
                                     <tr key={idx} className={dt.tr}>
-                                        <td className={dt.tdCenter}>{item.materialDate || "-"}</td>
-                                        <td className={dt.tdCenter}>{item.materialProductCode || "-"}</td>
-                                        <td className={dt.tdCenter}>{item.materialLotNo || "-"}</td>
+                                        {/* ── ฝั่งเบิกวัตถุดิบ ── */}
                                         <td className={dt.tdCenter}>
-                                            {item.materialTotalAmount > 0 ? formatNumber(item.materialTotalAmount) : "-"}
+                                            {item.materialDate || <span className="text-xs text-gray-400">–</span>}
                                         </td>
-                                        <td className={dt.tdCenter}>{item.demoldDate || "-"}</td>
-                                        <td className={dt.tdCenter}>{item.demoldProductCode || "-"}</td>
-                                        <td className={dt.tdCenter}>{item.demoldLotNo || "-"}</td>
-                                        <td className={dt.tdCenter}>
-                                            {item.demoldTotalQty > 0 ? formatNumber(item.demoldTotalQty) : "-"}
+                                        <td className={`${dt.tdCenter} font-bold`}>
+                                            {item.materialProductCode || <span className="text-xs text-gray-400">–</span>}
                                         </td>
                                         <td className={dt.tdCenter}>
-                                            <span className={
-                                                item.difference > 0 ? "text-success-600 dark:text-success-500 font-bold" :
-                                                    item.difference < 0 ? "text-error-600 dark:text-error-500 font-bold" :
-                                                        "font-bold text-gray-700 dark:text-gray-300"
-                                            }>
-                                                {item.difference > 0 ? "+" : ""}{formatNumber(item.difference)}
-                                            </span>
+                                            {item.materialLotNo || <span className="text-xs text-gray-400">–</span>}
+                                        </td>
+                                        <td className={dt.tdCenter}>
+                                            {item.materialAmount > 0 ? (
+                                                <span className="inline-flex min-w-[3rem] items-center justify-center rounded-full border border-blue-100 bg-blue-50 px-3 py-1 font-bold text-blue-700">{formatNumber(item.materialAmount)}</span>
+                                            ) : <span className="text-xs text-gray-400">–</span>}
+                                        </td>
+
+                                        {/* ── ฝั่งขึ้นรูป ── */}
+                                        <td className={dt.tdCenter}>
+                                            {item.moldingDate || <span className="text-xs text-gray-400">–</span>}
+                                        </td>
+                                        <td className={`${dt.tdCenter} font-bold`}>
+                                            {item.moldingProductCode || <span className="text-xs text-gray-400">–</span>}
+                                        </td>
+                                        <td className={dt.tdCenter}>
+                                            {item.moldingLotNo || <span className="text-xs text-gray-400">–</span>}
+                                        </td>
+                                        <td className={dt.tdCenter}>
+                                            {item.moldingRolls > 0 ? (
+                                                <span className="inline-flex min-w-[3rem] items-center justify-center rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1 font-bold text-emerald-700">{formatNumber(item.moldingRolls)}</span>
+                                            ) : <span className="text-xs text-gray-400">–</span>}
+                                        </td>
+
+                                        {/* ── ผลต่าง ── */}
+                                        <td className={dt.tdCenter}>
+                                            {item.difference != null ? (
+                                                <span className={
+                                                    item.difference > 0 ? "text-success-600 dark:text-success-500 font-bold" :
+                                                        item.difference < 0 ? "text-error-600 dark:text-error-500 font-bold" :
+                                                            "font-bold text-gray-700 dark:text-gray-300"
+                                                }>
+                                                    {item.difference > 0 ? "+" : ""}{formatNumber(item.difference)}
+                                                </span>
+                                            ) : <span className="text-xs text-gray-400">–</span>}
                                         </td>
                                     </tr>
                                 ))

@@ -171,10 +171,10 @@ export default function WarehouseReportContent() {
         "รหัสสินค้า",
         "Job No.",
         "จำนวนรับเข้า",
-        "วันที่ผลิต",
+        "วันที่แกะสินค้า",
         "รหัสสินค้า",
         "Job No.",
-        "จำนวนผลิต",
+        "จำนวนแกะสินค้า",
         "ผลต่าง",
     ];
 
@@ -188,7 +188,7 @@ export default function WarehouseReportContent() {
             item.demoldProductCode || "-",
             item.demoldJobNo || "-",
             item.demoldTotalQty > 0 ? item.demoldTotalQty : "-",
-            item.difference,
+            item.difference != null ? item.difference : "-",
         ]);
 
     /** ดึงข้อมูลทั้งหมด (ไม่ paginate) สำหรับ export */
@@ -213,7 +213,7 @@ export default function WarehouseReportContent() {
             const ws = XLSX.utils.aoa_to_sheet([EXPORT_HEADERS, ...rows]);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Report");
-            XLSX.writeFile(wb, "Report_Demold_Vs_Warehouse.xlsx");
+            XLSX.writeFile(wb, "Report_Warehouse_Vs_Demold.xlsx");
         } catch {
             alert("เกิดข้อผิดพลาดในการ Export");
         } finally {
@@ -230,7 +230,7 @@ export default function WarehouseReportContent() {
             const rows = itemsToRows(allItems);
             const doc = new jsPDF("landscape", "pt", "a4");
             doc.setFontSize(16);
-            doc.text("Warehouse Vs Demold Report", 40, 40);
+            doc.text("Warehouse Vs Demold Report (เข้าคลัง vs แกะสินค้า)", 40, 40);
 
             autoTable(doc, {
                 startY: 60,
@@ -240,7 +240,7 @@ export default function WarehouseReportContent() {
                 headStyles: { fillColor: [52, 114, 247] },
             });
 
-            doc.save("Report_Demold_Vs_Warehouse.pdf");
+            doc.save("Report_Warehouse_Vs_Demold.pdf");
         } catch {
             alert("เกิดข้อผิดพลาดในการ Export");
         } finally {
@@ -258,7 +258,7 @@ export default function WarehouseReportContent() {
                         <BarChart3 className="h-6 w-6" />
                     </span>
                     <h2 className="text-xl font-semibold text-gray-800 dark:text-white/90">
-                        เปรียบเทียบข้อมูล แกะสินค้า - ส่งเข้าคลัง
+                        เปรียบเทียบข้อมูล เข้าคลัง - แกะสินค้า
                     </h2>
                 </div>
 
@@ -271,14 +271,14 @@ export default function WarehouseReportContent() {
                         <FileText className="h-4 w-4 text-emerald-600" />
                         {isExporting ? "กำลัง Export..." : "Export Excel"}
                     </button>
-                    <button
+                    {/* <button
                         onClick={handleExportPDF}
                         disabled={isExporting}
                         className={`${btn.base} ${btn.secondary} ${btn.md}`}
                     >
                         <Download className="h-4 w-4 text-red-500" />
                         {isExporting ? "กำลัง Export..." : "Export PDF"}
-                    </button>
+                    </button> */}
                 </div>
             </div>
 
@@ -378,8 +378,11 @@ export default function WarehouseReportContent() {
                                 <th colSpan={4} className="border-b border-r border-gray-200 bg-emerald-50 px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-emerald-700 dark:border-gray-700 dark:bg-emerald-900/20 dark:text-emerald-400">
                                     ข้อมูลเข้าคลัง (Warehouse)
                                 </th>
-                                <th colSpan={5} className="border-b border-gray-200 bg-blue-50 px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-blue-700 dark:border-gray-700 dark:bg-blue-900/20 dark:text-blue-400">
-                                    ข้อมูลแกะสินค้า (Demold)
+                                <th colSpan={4} className="border-b border-r border-gray-200 bg-blue-50 px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-blue-700 dark:border-gray-700 dark:bg-blue-900/20 dark:text-blue-400">
+                                    ข้อมูลการแกะสินค้า (Demold)
+                                </th>
+                                <th colSpan={1} className="border-b border-gray-200 bg-amber-50 px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-amber-700 dark:border-gray-700 dark:bg-amber-900/20 dark:text-amber-400">
+                                    ผลต่าง
                                 </th>
                             </tr>
                             <tr>
@@ -387,10 +390,10 @@ export default function WarehouseReportContent() {
                                 <SortableTh field="warehouseProductCode" label="รหัสสินค้า" current={sortField} dir={sortDir} onSort={handleSort} center />
                                 <SortableTh field="warehouseJobNo" label="Job No." current={sortField} dir={sortDir} onSort={handleSort} center />
                                 <SortableTh field="warehouseTotalPcs" label="จำนวนรับเข้า" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="demoldDate" label="วันที่ผลิต" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="demoldDate" label="วันที่แกะสินค้า" current={sortField} dir={sortDir} onSort={handleSort} center />
                                 <SortableTh field="demoldProductCode" label="รหัสสินค้า" current={sortField} dir={sortDir} onSort={handleSort} center />
                                 <SortableTh field="demoldJobNo" label="Job No." current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="demoldTotalQty" label="จำนวนผลิต" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="demoldTotalQty" label="จำนวนแกะสินค้า" current={sortField} dir={sortDir} onSort={handleSort} center />
                                 <SortableTh field="difference" label="ผลต่าง" current={sortField} dir={sortDir} onSort={handleSort} center />
                             </tr>
                         </thead>
@@ -426,13 +429,15 @@ export default function WarehouseReportContent() {
                                             {item.demoldTotalQty > 0 ? formatNumber(item.demoldTotalQty) : "-"}
                                         </td>
                                         <td className={dt.tdCenter}>
-                                            <span className={
-                                                item.difference > 0 ? "text-success-600 dark:text-success-500 font-bold" :
-                                                    item.difference < 0 ? "text-error-600 dark:text-error-500 font-bold" :
-                                                        "font-bold text-gray-700 dark:text-gray-300"
-                                            }>
-                                                {item.difference > 0 ? "+" : ""}{formatNumber(item.difference)}
-                                            </span>
+                                            {item.difference != null ? (
+                                                <span className={
+                                                    item.difference > 0 ? "text-success-600 dark:text-success-500 font-bold" :
+                                                        item.difference < 0 ? "text-error-600 dark:text-error-500 font-bold" :
+                                                            "font-bold text-gray-700 dark:text-gray-300"
+                                                }>
+                                                    {item.difference > 0 ? "+" : ""}{formatNumber(item.difference)}
+                                                </span>
+                                            ) : <span className="text-xs text-gray-400">–</span>}
                                         </td>
                                     </tr>
                                 ))

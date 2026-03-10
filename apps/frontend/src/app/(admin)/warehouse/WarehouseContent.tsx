@@ -14,6 +14,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import Pagination from "@/components/ui/pagination/Pagination";
+import FlatpickrDateInput from "@/components/ui/datepicker/FlatpickrDateInput";
 import { Modal } from "@/components/ui/modal";
 import { toast } from "sonner";
 import { dt } from "@/styles/dataTable";
@@ -124,6 +125,10 @@ export default function WarehouseContent() {
     setTempSearch((prev) => ({ ...prev, [name]: value }));
   };
 
+  const handleDateChange = (name: string, value: string) => {
+    setTempSearch((prev) => ({ ...prev, [name]: value }));
+  };
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setSearchParams(tempSearch);
@@ -158,7 +163,7 @@ export default function WarehouseContent() {
         setIsLoading(true); // แสดงสถานะกำลังโหลด
         // เรียก API เพื่อสร้างใบรับของว่างๆ
         const res = await warehouseService.createEmptyInbound(selectedDate);
-        
+
         if (res.data.success && res.data.data) {
           toast.success("สร้างรายการสำเร็จ");
           const newId = res.data.data; // ID ใหม่ที่ได้จาก Backend
@@ -197,9 +202,9 @@ export default function WarehouseContent() {
       setIsLoading(true);
       const idToUse = (itemToDelete as any).id || itemToDelete.date;
       const finalId = idToUse.includes("T") ? idToUse.split("T")[0] : idToUse;
-      
+
       const res = await warehouseService.deleteInbound(finalId);
-      
+
       if (res.data.success) {
         // Refresh data
         await fetchSummary(searchParams, currentPage);
@@ -258,25 +263,24 @@ export default function WarehouseContent() {
         {isSearchExpanded && (
           <form onSubmit={handleSearchSubmit} className={dt.searchForm}>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className={form.field}>
-                <label className={form.label}>
+              {/* วันที่ส่งเข้าคลัง (จาก - ถึง) */}
+              <div className="space-y-2 sm:col-span-2 lg:col-span-2">
+                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
                   วันที่ส่งเข้าคลัง (จาก – ถึง)
                 </label>
                 <div className="flex items-center gap-2">
-                  <input
+                  <FlatpickrDateInput
                     name="startDate"
                     value={tempSearch.startDate}
-                    onChange={handleInputChange}
-                    type="date"
-                    className={form.input}
+                    onChange={handleDateChange}
+                    maxDate={tempSearch.endDate || undefined}
                   />
-                  <span className="text-xs text-gray-400">–</span>
-                  <input
+                  <span className="shrink-0 text-xs text-gray-400">-</span>
+                  <FlatpickrDateInput
                     name="endDate"
                     value={tempSearch.endDate}
-                    onChange={handleInputChange}
-                    type="date"
-                    className={form.input}
+                    onChange={handleDateChange}
+                    minDate={tempSearch.startDate || undefined}
                   />
                 </div>
               </div>
@@ -443,6 +447,7 @@ export default function WarehouseContent() {
                 type="date"
                 value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
+                max={new Date().toISOString().split("T")[0]}
                 className={`${form.input} text-center font-bold text-slate-700 w-full`}
               />
             </div>

@@ -181,7 +181,7 @@ export default function AddInboundItemModal({
         setIsLoadingJobs(true);
       }
       jobOrderService
-        .getJobOrders({ search: jobSearch, pageSize: 20, status: "COMPLETED" }) // ส่งคำค้นหาและกรองเอาเฉพาะ COMPLETED
+        .getJobOrders({ search: jobSearch, pageSize: 20, status: "COMPLETED,IN_PRODUCTION" }) // ส่งคำค้นหาและกรองเอาเฉพาะ COMPLETED และ IN_PRODUCTION
         .then((res) => {
           // [FIX-1] เพิ่ม isMounted check ก่อนอัปเดต state ของ jobOrders
           if (isMounted && res.data.success && res.data.data) {
@@ -446,7 +446,7 @@ export default function AddInboundItemModal({
 
             {/* Location Combobox */}
             <div className={form.field}>
-              <label className={form.label}>โลเคชั่น (Location)</label>
+              <label className={form.label}>Location</label>
               <Popover open={locationPopoverOpen} onOpenChange={setLocationPopoverOpen}>
                 <PopoverTrigger asChild>
                   <Button

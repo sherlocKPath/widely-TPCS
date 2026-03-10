@@ -34,22 +34,22 @@ public class MoldingVsMaterialItemDto
     public string? MaterialDate { get; set; }
     public string? MaterialProductCode { get; set; }
     public string? MaterialLotNo { get; set; }
-    public int MaterialTotalAmount { get; set; }
+    public int MaterialAmount { get; set; }
 
-    // การผลิต — ข้อมูลจากแกะสินค้า (Demold)
-    public string? DemoldDate { get; set; }
-    public string? DemoldProductCode { get; set; }
-    public string? DemoldLotNo { get; set; }
-    public int DemoldTotalQty { get; set; }
+    // ขึ้นรูป (Molding)
+    public string? MoldingDate { get; set; }
+    public string? MoldingProductCode { get; set; }
+    public string? MoldingLotNo { get; set; }
+    public int MoldingRolls { get; set; }
 
-    // ผลต่าง
-    public int Difference { get; set; }
+    // ผลต่าง (null = ข้อมูลไม่ครบทั้ง 2 ด้าน)
+    public int? Difference { get; set; }
 }
 
 public class MoldingVsMaterialSummaryDto
 {
     public int TotalMaterialAmount { get; set; }
-    public int TotalDemoldQty { get; set; }
+    public int TotalMoldingRolls { get; set; }
 }
 
 // ── Report 2: แกะสินค้า vs เข้าคลัง ──
@@ -78,8 +78,8 @@ public class DemoldVsWarehouseItemDto
     public string? DemoldJobNo { get; set; }
     public int DemoldTotalQty { get; set; }
 
-    // ผลต่าง
-    public int Difference { get; set; }
+    // ผลต่าง (null = ข้อมูลไม่ครบทั้ง 2 ด้าน)
+    public int? Difference { get; set; }
 }
 
 public class DemoldVsWarehouseSummaryDto
