@@ -32,44 +32,47 @@ import {
 import {
   Package, ClipboardList, Layers, Scissors, PackageOpen, Warehouse,
   Users, UserCog, Shield, LayoutDashboard, Cpu, Truck, Box, Tags,
+  FileSpreadsheet, BarChart
 } from "lucide-react";
 import type { ModuleItem } from "@/types/auth";
 
 // ─── Icon registry ───────────────────────────────────────────────────────────
 // Key = value stored in DB icon column → add here when new icons are needed
 const iconMap: Record<string, React.ReactNode> = {
-  GridIcon:        <GridIcon />,
-  BoxCubeIcon:     <BoxCubeIcon />,
-  BoxIcon:         <BoxIcon />,
-  PageIcon:        <PageIcon />,
-  DocsIcon:        <DocsIcon />,
-  LockIcon:        <LockIcon />,
-  UserCircleIcon:  <UserCircleIcon />,
-  ListIcon:        <ListIcon />,
-  TableIcon:       <TableIcon />,
-  TaskIcon:        <TaskIcon />,
-  GroupIcon:       <GroupIcon />,
-  FolderIcon:      <FolderIcon />,
-  FileIcon:        <FileIcon />,
-  BoltIcon:        <BoltIcon />,
-  PlugInIcon:      <PlugInIcon />,
-  PieChartIcon:    <PieChartIcon />,
-  BoxIconLine:     <BoxIconLine />,
-  TimeIcon:        <TimeIcon />,
-  Package:         <Package />,
-  ClipboardList:   <ClipboardList />,
-  Layers:          <Layers />,
-  Scissors:        <Scissors />,
-  PackageOpen:     <PackageOpen />,
-  Warehouse:       <Warehouse />,
-  Users:           <Users />,
-  UserCog:         <UserCog />,
-  Shield:          <Shield />,
+  GridIcon: <GridIcon />,
+  BoxCubeIcon: <BoxCubeIcon />,
+  BoxIcon: <BoxIcon />,
+  PageIcon: <PageIcon />,
+  DocsIcon: <DocsIcon />,
+  LockIcon: <LockIcon />,
+  UserCircleIcon: <UserCircleIcon />,
+  ListIcon: <ListIcon />,
+  TableIcon: <TableIcon />,
+  TaskIcon: <TaskIcon />,
+  GroupIcon: <GroupIcon />,
+  FolderIcon: <FolderIcon />,
+  FileIcon: <FileIcon />,
+  BoltIcon: <BoltIcon />,
+  PlugInIcon: <PlugInIcon />,
+  PieChartIcon: <PieChartIcon />,
+  BoxIconLine: <BoxIconLine />,
+  TimeIcon: <TimeIcon />,
+  Package: <Package />,
+  ClipboardList: <ClipboardList />,
+  Layers: <Layers />,
+  Scissors: <Scissors />,
+  PackageOpen: <PackageOpen />,
+  Warehouse: <Warehouse />,
+  Users: <Users />,
+  UserCog: <UserCog />,
+  Shield: <Shield />,
   LayoutDashboard: <LayoutDashboard />,
-  Cpu:             <Cpu />,
-  Truck:           <Truck />,
-  Box:             <Box />,
-  Tags:            <Tags />,
+  Cpu: <Cpu />,
+  Truck: <Truck />,
+  Box: <Box />,
+  Tags: <Tags />,
+  FileSpreadsheet: <FileSpreadsheet />,
+  BarChart: <BarChart />,
 };
 
 
@@ -94,27 +97,68 @@ type NavItem = {
 const DEFAULT_ICON = <GridIcon />;
 
 // ─── Tree → NavItem converter ─────────────────────────────────────────────────
+// Helper to override icons based on code/path to avoid duplications from DB
+function getIconOverride(item: { code: string; title?: string | null; path?: string | null; icon?: string | null }): string {
+  const code = item.code.toUpperCase();
+  const path = item.path || "";
+  const title = (item.title || "").toUpperCase();
+  const defaultIcon = item.icon || "";
+
+  // 1. Reports
+  if (code.includes("REPORT") || path.includes("/report") || title.includes("REPORT") || title.includes("รายงาน")) {
+    if (code.includes("WAREHOUSE") || path.includes("warehouse") || title.includes("คลัง") || title.includes("WAREHOUSE")) {
+      return "FileSpreadsheet";
+    }
+    if (code.includes("PRODUCTION") || path.includes("production") || title.includes("ผลิต")) {
+      return "PieChartIcon"; // แยก Production Report ให้ต่างออกไป
+    }
+    return "BarChart"; // Report หลัก
+  }
+
+  // 2. Warehouse
+  if (code === "WAREHOUSE" || code === "WH" || code.startsWith("WH_") || path.includes("/warehouse") || title.includes("คลัง") || title.includes("WAREHOUSE")) {
+    return "Warehouse";
+  }
+
+  // 3. Job Orders
+  if (code.includes("JOB") || path.includes("job-order") || title.includes("JOB") || title.includes("สั่งผลิต")) {
+    return "BoxIcon";
+  }
+
+  // 4. Production Main
+  if (code === "PRODUCTION" || title === "PRODUCTION" || title === "ฝ่ายผลิต") {
+    return "Package";
+  }
+
+  return defaultIcon;
+}
+
 // Backend already builds the tree via parentId (BuildModuleTree)
 // Root modules (parentId=null) → head nav items
 // Children (parentId!=null)    → sub nav items
 function modulesToNavItems(modules: ModuleItem[]): NavItem[] {
   return modules.map((mod) => {
+    const parentIconKey = getIconOverride(mod);
+
     const nav: NavItem = {
-      code:     mod.code,
-      name:     mod.title    ?? mod.code,
+      code: mod.code,
+      name: mod.title ?? mod.code,
       subTitle: mod.subTitle ?? undefined,
-      icon:     iconMap[mod.icon ?? ""] ?? DEFAULT_ICON,
+      icon: iconMap[parentIconKey] ?? DEFAULT_ICON,
     };
 
     if (mod.children.length > 0) {
       const sortedChildren = [...mod.children].sort((a, b) => (a.sort ?? 999) - (b.sort ?? 999));
-      nav.subItems = sortedChildren.map((child) => ({
-        code:     child.code,
-        name:     child.title    ?? child.code,
-        subTitle: child.subTitle ?? undefined,
-        path:     child.path     ?? "/",
-        icon:     iconMap[child.icon ?? ""] ?? DEFAULT_ICON,
-      }));
+      nav.subItems = sortedChildren.map((child) => {
+        const childIconKey = getIconOverride(child);
+        return {
+          code: child.code,
+          name: child.title ?? child.code,
+          subTitle: child.subTitle ?? undefined,
+          path: child.path ?? "/",
+          icon: iconMap[childIconKey] ?? DEFAULT_ICON,
+        };
+      });
     } else {
       nav.path = mod.path ?? "/";
     }
@@ -225,7 +269,7 @@ const AppSidebar: React.FC = () => {
         {!sidebarVisible && <HorizontaLDots className="mx-auto mb-4 text-gray-500" />}
 
         {navItems.map((nav: NavItem) => {
-          const isOpen       = openCodes.has(nav.code);
+          const isOpen = openCodes.has(nav.code);
           const isLeafActive = nav.path ? isActive(nav.path) : false;
 
           return (

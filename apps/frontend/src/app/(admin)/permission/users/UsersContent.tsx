@@ -173,12 +173,34 @@ export default function UsersContent() {
   };
 
   const handleCreateUser = async () => {
-    if (
-      !newUser.username.trim() ||
-      !newUser.password.trim() ||
-      !newUser.roleCode
-    )
+    if (!newUser.username.trim()) {
+      setCreateError("กรุณาระบุ Username");
       return;
+    }
+    if (!newUser.password.trim()) {
+      setCreateError("กรุณาระบุรหัสผ่าน");
+      return;
+    }
+    if (!newUser.fname.trim()) {
+      setCreateError("กรุณาระบุชื่อ (First Name)");
+      return;
+    }
+    if (!newUser.lname.trim()) {
+      setCreateError("กรุณาระบุนามสกุล (Last Name)");
+      return;
+    }
+    if (!newUser.email.trim()) {
+      setCreateError("กรุณาระบุอีเมล (Email)");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newUser.email.trim())) {
+      setCreateError("รูปแบบอีเมลไม่ถูกต้อง (ตัวอย่าง: user@example.com)");
+      return;
+    }
+    if (!newUser.roleCode) {
+      setCreateError("กรุณาเลือกบทบาท (Role)");
+      return;
+    }
     try {
       setCreateLoading(true);
       setCreateError("");
@@ -245,8 +267,8 @@ export default function UsersContent() {
             <UserIcon />
           </span>
           <h1 className="text-sm font-black tracking-tight text-slate-700 uppercase sm:text-lg md:text-xl dark:text-white/90">
-            <span className="hidden sm:inline">จัดการผู้ใช้งาน (Users Management)</span>
-            <span className="sm:hidden">จัดการผู้ใช้งาน</span>
+            <span className="hidden sm:inline">จัดการข้อมูลผู้ใช้งาน</span>
+            <span className="sm:hidden">จัดการข้อมูลผู้ใช้งาน</span>
           </h1>
         </div>
         {canCreate && (
@@ -474,7 +496,7 @@ export default function UsersContent() {
           <div className="flex items-center space-x-3">
             <UserIcon />
             <h3 className="text-lg font-black tracking-tight uppercase">
-              สร้างผู้ใช้ใหม่ (Create User)
+              สร้างผู้ใช้ใหม่
             </h3>
           </div>
           <button
@@ -542,20 +564,34 @@ export default function UsersContent() {
               Profile & Permissions
             </h4>
             <div className="space-y-4">
-              <div className={form.field}>
-                <label className={form.label}>Display Name</label>
-                <input
-                  type="text"
-                  value={newUser.fname}
-                  onChange={(e) =>
-                    setNewUser({ ...newUser, fname: e.target.value })
-                  }
-                  placeholder="ระบุชื่อ"
-                  className={form.input}
-                />
+              <div className="grid grid-cols-2 gap-4">
+                <div className={form.field}>
+                  <label className={form.label}>First Name*</label>
+                  <input
+                    type="text"
+                    value={newUser.fname}
+                    onChange={(e) =>
+                      setNewUser({ ...newUser, fname: e.target.value })
+                    }
+                    placeholder="ระบุชื่อ"
+                    className={form.input}
+                  />
+                </div>
+                <div className={form.field}>
+                  <label className={form.label}>Last Name*</label>
+                  <input
+                    type="text"
+                    value={newUser.lname}
+                    onChange={(e) =>
+                      setNewUser({ ...newUser, lname: e.target.value })
+                    }
+                    placeholder="ระบุนามสกุล"
+                    className={form.input}
+                  />
+                </div>
               </div>
               <div className={form.field}>
-                <label className={form.label}>Email</label>
+                <label className={form.label}>Email*</label>
                 <div className="relative">
                   <span className="absolute top-1/2 left-4 -translate-y-1/2 text-slate-400">
                     <EnvelopeIcon />
@@ -630,7 +666,7 @@ export default function UsersContent() {
         <div className="flex space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
           <button
             onClick={() => setShowCreateModal(false)}
-            className="flex-1 py-3.5 text-xs font-black tracking-widest text-slate-400 uppercase transition-all hover:text-slate-600"
+            className={`${btn.base} ${btn.md} ${btn.secondary} flex-1 uppercase`}
           >
             ยกเลิก
           </button>
@@ -640,6 +676,9 @@ export default function UsersContent() {
               createLoading ||
               !newUser.username.trim() ||
               !newUser.password.trim() ||
+              !newUser.fname.trim() ||
+              !newUser.lname.trim() ||
+              !newUser.email.trim() ||
               !newUser.roleCode
             }
             className={`${btn.base} ${btn.md} ${btn.primary} flex-1 uppercase`}
