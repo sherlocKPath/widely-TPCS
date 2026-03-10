@@ -189,11 +189,7 @@ export default function UsersContent() {
       setCreateError("กรุณาระบุนามสกุล (Last Name)");
       return;
     }
-    if (!newUser.email.trim()) {
-      setCreateError("กรุณาระบุอีเมล (Email)");
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newUser.email.trim())) {
+    if (newUser.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newUser.email.trim())) {
       setCreateError("รูปแบบอีเมลไม่ถูกต้อง (ตัวอย่าง: user@example.com)");
       return;
     }
@@ -489,6 +485,7 @@ export default function UsersContent() {
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
         showCloseButton={false}
+        disableClickOutside={true}
         className="max-w-lg"
       >
         {/* Modal Header */}
@@ -591,7 +588,7 @@ export default function UsersContent() {
                 </div>
               </div>
               <div className={form.field}>
-                <label className={form.label}>Email*</label>
+                <label className={form.label}>Email</label>
                 <div className="relative">
                   <span className="absolute top-1/2 left-4 -translate-y-1/2 text-slate-400">
                     <EnvelopeIcon />
@@ -678,7 +675,6 @@ export default function UsersContent() {
               !newUser.password.trim() ||
               !newUser.fname.trim() ||
               !newUser.lname.trim() ||
-              !newUser.email.trim() ||
               !newUser.roleCode
             }
             className={`${btn.base} ${btn.md} ${btn.primary} flex-1 uppercase`}
@@ -693,6 +689,7 @@ export default function UsersContent() {
         isOpen={showDeleteModal}
         onClose={() => setShowDeleteModal(false)}
         showCloseButton={false}
+        disableClickOutside={true}
         className="max-w-sm"
       >
         {/* ... (Delete modal content remains same, structure is simple enough) ... */}

@@ -9,7 +9,7 @@ import {
   CloseIcon,
 } from "@/icons";
 import Pagination from "@/components/ui/pagination/Pagination";
-import { Package, RotateCcw, Search, ChevronUp, ChevronsUpDown, ChevronDown } from "lucide-react";
+import { Package, RotateCcw, Search, ChevronUp, ChevronsUpDown, ChevronDown, Info } from "lucide-react";
 import { usePermission } from "@/hooks/usePermission";
 import { Button } from "@/components/ui/button";
 import {
@@ -37,6 +37,7 @@ import type {
   UpdatePackSizeRequest,
 } from "@/types/packSize";
 import { toast } from "sonner";
+import { validatePackSizeCode } from "@/lib/validationForm";
 
 const ITEMS_PER_PAGE = 8;
 
@@ -46,19 +47,6 @@ const EMPTY_FORM: CreatePackSizeRequest = {
   packSizeDesc: "",
   amount: null,
 };
-
-// ---- Validation Helpers ----
-const THAI_CHAR_REGEX = /[\u0E00-\u0E7F]/;
-const ONLY_DIGITS_REGEX = /^\d+$/;
-
-/** รหัส Pack Size ต้องไม่มีภาษาไทยและไม่ใช่ตัวเลขล้วน */
-function validatePackSizeCode(code: string): string | null {
-  const trimmed = code.trim();
-  if (!trimmed) return "กรุณากรอกรหัส Pack Size";
-  if (THAI_CHAR_REGEX.test(trimmed)) return "รหัส Pack Size ห้ามมีภาษาไทย";
-  if (ONLY_DIGITS_REGEX.test(trimmed)) return "รหัส Pack Size ห้ามเป็นตัวเลขล้วน (ตัวอย่าง : BOX-50, 12-PKG)";
-  return null;
-}
 
 export default function PackSizeContent() {
   const { canCreate, canEdit, canDelete } = usePermission("/master-data/pack-size");
@@ -561,6 +549,7 @@ export default function PackSizeContent() {
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
         showCloseButton={false}
+        disableClickOutside={true}
         className="max-w-lg"
       >
         {/* Header */}
@@ -651,10 +640,19 @@ export default function PackSizeContent() {
             <input
               type="text"
               value={newPackSize.packSizeCode}
-              onChange={(e) => setNewPackSize({ ...newPackSize, packSizeCode: e.target.value })}
+              onChange={(e) => {
+                const filtered = e.target.value.toUpperCase().replace(/[^A-Z0-9!@#$%^&*()_+\-=\[\]{};':"\\|,.<>/? ]/g, "");
+                setNewPackSize({ ...newPackSize, packSizeCode: filtered });
+              }}
               placeholder="ตัวอย่าง : 12-PKG"
               className={form.input}
             />
+            <div className="mt-1.5 flex items-center gap-1.5 text-blue-500 dark:text-blue-400">
+              <Info className="h-4 w-4 shrink-0" />
+              <span className="text-[11px] font-medium sm:text-xs">
+                อนุญาตเฉพาะตัวอักษรภาษาอังกฤษพิมพ์ใหญ่ ตัวเลข และเครื่องหมายพิเศษ
+              </span>
+            </div>
           </div>
 
           <div className={form.field}>
@@ -715,6 +713,7 @@ export default function PackSizeContent() {
         isOpen={showEditModal}
         onClose={() => setShowEditModal(false)}
         showCloseButton={false}
+        disableClickOutside={true}
         className="max-w-lg"
       >
         {/* Header */}
@@ -763,11 +762,20 @@ export default function PackSizeContent() {
             <input
               type="text"
               value={editForm.packSizeCode ?? ""}
-              onChange={(e) => setEditForm({ ...editForm, packSizeCode: e.target.value })}
+              onChange={(e) => {
+                const filtered = e.target.value.toUpperCase().replace(/[^A-Z0-9!@#$%^&*()_+\-=\[\]{};':"\\|,.<>/? ]/g, "");
+                setEditForm({ ...editForm, packSizeCode: filtered });
+              }}
               placeholder="ตัวอย่าง : 12-PKG"
               className={form.input}
               autoFocus
             />
+            <div className="mt-1.5 flex items-center gap-1.5 text-blue-500 dark:text-blue-400">
+              <Info className="h-4 w-4 shrink-0" />
+              <span className="text-[11px] font-medium sm:text-xs">
+                อนุญาตเฉพาะตัวอักษรภาษาอังกฤษพิมพ์ใหญ่ ตัวเลข และเครื่องหมายพิเศษ
+              </span>
+            </div>
           </div>
 
           <div className={form.field}>
@@ -827,6 +835,7 @@ export default function PackSizeContent() {
         isOpen={showDeleteModal}
         onClose={() => setShowDeleteModal(false)}
         showCloseButton={false}
+        disableClickOutside={true}
         className="max-w-sm"
       >
         <div className="p-6">

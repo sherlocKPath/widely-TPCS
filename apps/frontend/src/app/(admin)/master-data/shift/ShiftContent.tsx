@@ -424,6 +424,7 @@ export default function ShiftContent() {
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
         showCloseButton={false}
+        disableClickOutside={true}
         className="max-w-lg"
       >
         {/* Header */}
@@ -492,19 +493,30 @@ export default function ShiftContent() {
             />
           </div>
 
-          <div className="flex items-center gap-3">
-            <label className="relative inline-flex cursor-pointer items-center">
-              <input
-                type="checkbox"
-                checked={newShift.isActive}
-                onChange={(e) => setNewShift({ ...newShift, isActive: e.target.checked })}
-                className="peer sr-only"
-              />
-              <div className="peer h-6 w-11 rounded-full bg-gray-200 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all after:content-[''] peer-checked:bg-brand-500 peer-checked:after:translate-x-full dark:bg-gray-700" />
-            </label>
-            <span className={form.label}>
-              {newShift.isActive ? "ใช้งาน (Active)" : "ปิดใช้ (Inactive)"}
-            </span>
+          <div className={form.field}>
+            <label className={form.label}>สถานะ</label>
+            <div
+              onClick={() =>
+                setNewShift({ ...newShift, isActive: !newShift.isActive })
+              }
+              className={`flex h-[42px] w-full cursor-pointer items-center justify-between rounded-xl border px-4 transition-all ${newShift.isActive
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                : "border-slate-200 bg-slate-50 text-slate-500"
+                }`}
+            >
+              <span className="text-sm font-bold">
+                {newShift.isActive ? "Active" : "In Active"}
+              </span>
+              <div
+                className={`relative h-6 w-11 rounded-full transition-colors ${newShift.isActive ? "bg-emerald-500" : "bg-slate-300"
+                  }`}
+              >
+                <span
+                  className={`absolute top-1 left-1 h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${newShift.isActive ? "translate-x-5" : "translate-x-0"
+                    }`}
+                />
+              </div>
+            </div>
           </div>
 
           {createError && (
@@ -537,6 +549,7 @@ export default function ShiftContent() {
         isOpen={showEditModal}
         onClose={() => setShowEditModal(false)}
         showCloseButton={false}
+        disableClickOutside={true}
         className="max-w-lg"
       >
         {/* Header */}
@@ -605,19 +618,30 @@ export default function ShiftContent() {
             />
           </div>
 
-          <div className="flex items-center gap-3">
-            <label className="relative inline-flex cursor-pointer items-center">
-              <input
-                type="checkbox"
-                checked={editForm.isActive ?? true}
-                onChange={(e) => setEditForm({ ...editForm, isActive: e.target.checked })}
-                className="peer sr-only"
-              />
-              <div className="peer h-6 w-11 rounded-full bg-gray-200 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all after:content-[''] peer-checked:bg-brand-500 peer-checked:after:translate-x-full dark:bg-gray-700" />
-            </label>
-            <span className={form.label}>
-              {editForm.isActive ? "ใช้งาน (Active)" : "ปิดใช้ (Inactive)"}
-            </span>
+          <div className={form.field}>
+            <label className={form.label}>สถานะ</label>
+            <div
+              onClick={() =>
+                setEditForm({ ...editForm, isActive: !(editForm.isActive ?? true) })
+              }
+              className={`flex h-[42px] w-full cursor-pointer items-center justify-between rounded-xl border px-4 transition-all ${(editForm.isActive ?? true)
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                : "border-slate-200 bg-slate-50 text-slate-500"
+                }`}
+            >
+              <span className="text-sm font-bold">
+                {(editForm.isActive ?? true) ? "Active" : "In Active"}
+              </span>
+              <div
+                className={`relative h-6 w-11 rounded-full transition-colors ${(editForm.isActive ?? true) ? "bg-emerald-500" : "bg-slate-300"
+                  }`}
+              >
+                <span
+                  className={`absolute top-1 left-1 h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${(editForm.isActive ?? true) ? "translate-x-5" : "translate-x-0"
+                    }`}
+                />
+              </div>
+            </div>
           </div>
 
           {editError && (
@@ -650,6 +674,7 @@ export default function ShiftContent() {
         isOpen={showDeleteModal}
         onClose={() => setShowDeleteModal(false)}
         showCloseButton={false}
+        disableClickOutside={true}
         className="max-w-sm"
       >
         <div className="p-6">
