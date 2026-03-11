@@ -1,11 +1,11 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { Edit2, Plus, Save, ChevronsUpDown, Check, ClipboardList } from "lucide-react";
+import { Edit2, Plus, Save, ClipboardList } from "lucide-react";
 import { toast } from "sonner";
 import { Modal } from "@/components/ui/modal";
 import { Input } from "@/components/ui/input";
-import FlatpickrDateInput from "@/components/ui/datepicker/FlatpickrDateInput";
+import DatePickerModal from "@/components/ui/datepicker/DatePickerModal";
 import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm";
 import { productionService } from "@/services/productionService";
@@ -14,24 +14,13 @@ import { materialService } from "@/services/materialService";
 import type { ProductionRecordItem } from "@/types/molding";
 import type { InventoryLotLookupDto } from "@/types/master";
 import type { MaterialRequisitionItemDto } from "@/types/production";
-
-// --- shadcn/ui components ---
-import { Button } from "@/components/ui/button";
 import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  PopoverPortal,
-} from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import MaterialListModal from "./MaterialListModal";
 
 interface AddRollModalProps {
@@ -123,14 +112,12 @@ export default function AddRollModal({
   const [materialItems, setMaterialItems] = useState<MaterialRequisitionItemDto[]>([]);
   const [selectedMaterialCode, setSelectedMaterialCode] = useState("");
   const [selectedLocationCode, setSelectedLocationCode] = useState("");
-  const [materialPopoverOpen, setMaterialPopoverOpen] = useState(false);
 
   // Material list modal state
   const [showMaterialModal, setShowMaterialModal] = useState(false);
 
-  // Lot No. combobox state
+  // Lot No. state
   const [lots, setLots] = useState<InventoryLotLookupDto[]>([]);
-  const [lotPopoverOpen, setLotPopoverOpen] = useState(false);
 
   // Unique material + location combinations from material requisition items
   const uniqueMaterials = useMemo(() => {
@@ -244,13 +231,12 @@ export default function AddRollModal({
     }
   };
 
-  const selectedLot = lots.find((l) => l.lotNo === lotNo);
   const totalQty = (Number(qtyA) || 0) + (Number(qtyB) || 0);
 
   return (
-    <Modal isOpen={true} onClose={onClose} showCloseButton={false} className="max-w-4xl border-none !p-0">
+    <Modal isOpen={true} onClose={onClose} showCloseButton={true} disableClickOutside={true} className="max-w-4xl border-none !p-0">
       {/* Header */}
-      <div className="flex items-center justify-between bg-brand-500 p-6 text-white rounded-t-[20px]">
+      <div className="flex items-center justify-between bg-brand-500 p-6 pr-14 text-white rounded-t-[20px]">
         <div className="flex items-center space-x-3">
           {isEditMode ? (
             <Edit2 className="rounded-lg bg-white/20 p-1.5" />
@@ -278,150 +264,66 @@ export default function AddRollModal({
             วัตถุดิบและสเปค
           </h4>
 
-          {/* รหัสวัตถุดิบ — Combobox */}
+          {/* รหัสวัตถุดิบ — Select */}
           <div className={form.field}>
             <label className={form.label}>รหัสวัตถุดิบ</label>
-            <Popover open={materialPopoverOpen} onOpenChange={setMaterialPopoverOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  role="combobox"
-                  aria-expanded={materialPopoverOpen}
-                  className="w-full justify-between font-normal text-slate-800"
-                >
-                  {selectedMaterialCode ? (
-                    <span>
-                      {selectedMaterialCode}
-                      {selectedLocationCode && (
-                        <span className="ml-1 text-gray-400">({selectedLocationCode})</span>
-                      )}
-                    </span>
-                  ) : (
-                    "เลือกรหัสวัตถุดิบ..."
-                  )}
-                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverPortal>
-                <PopoverContent className="w-80 p-0" side="bottom">
-                  <Command>
-                    <CommandInput placeholder="ค้นหารหัสวัตถุดิบ..." />
-                    <CommandList>
-                      <CommandEmpty>ไม่พบข้อมูลวัตถุดิบ</CommandEmpty>
-                      <CommandGroup>
-                        {uniqueMaterials.map((mat, idx) => {
-                          const isSelected =
-                            selectedMaterialCode === mat.materialCode &&
-                            selectedLocationCode === (mat.locationCode ?? "");
-                          return (
-                            <CommandItem
-                              key={`${mat.materialCode}-${mat.locationCode ?? ""}-${idx}`}
-                              value={`${mat.materialCode} ${mat.locationCode ?? ""}`}
-                              onSelect={() => {
-                                if (isSelected) {
-                                  setSelectedMaterialCode("");
-                                  setSelectedLocationCode("");
-                                } else {
-                                  setSelectedMaterialCode(mat.materialCode);
-                                  setSelectedLocationCode(mat.locationCode ?? "");
-                                }
-                                setMaterialPopoverOpen(false);
-                                // Reset lot when material changes
-                                setLotNo("");
-                                setLots([]);
-                              }}
-                            >
-                              <Check
-                                className={cn(
-                                  "mr-2 h-4 w-4",
-                                  isSelected ? "opacity-100" : "opacity-0"
-                                )}
-                              />
-                              <span className="font-bold">{mat.materialCode}</span>
-                              {mat.locationCode && (
-                                <span className="ml-auto text-xs text-emerald-600">
-                                  {mat.locationCode}
-                                </span>
-                              )}
-                            </CommandItem>
-                          );
-                        })}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </PopoverPortal>
-            </Popover>
+            <Select
+              value={selectedMaterialCode ? `${selectedMaterialCode}|${selectedLocationCode}` : undefined}
+              onValueChange={(v) => {
+                const [matCode, locCode] = v.split("|");
+                setSelectedMaterialCode(matCode);
+                setSelectedLocationCode(locCode ?? "");
+                // Reset lot when material changes
+                setLotNo("");
+                setLots([]);
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="เลือกรหัสวัตถุดิบ..." />
+              </SelectTrigger>
+              <SelectContent>
+                {uniqueMaterials.map((mat, idx) => (
+                  <SelectItem
+                    key={`${mat.materialCode}-${mat.locationCode ?? ""}-${idx}`}
+                    value={`${mat.materialCode}|${mat.locationCode ?? ""}`}
+                  >
+                    {mat.materialCode}
+                    {mat.locationCode && (
+                      <span className="ml-1 text-muted-foreground">({mat.locationCode})</span>
+                    )}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
-          {/* Lot No. — Combobox (Popover + Command) */}
+          {/* Lot No. — Select */}
           <div className={form.field}>
             <label className={form.label}>Lot No.</label>
-            <Popover open={lotPopoverOpen} onOpenChange={setLotPopoverOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  role="combobox"
-                  aria-expanded={lotPopoverOpen}
-                  className="w-full justify-between font-normal text-slate-800"
-                >
-                  {selectedLot ? (
-                    <span>
-                      {selectedLot.lotNo}
-                      {selectedLot.currentStockQty != null && (
-                        <span className="ml-1 text-gray-400">
-                          (คงเหลือ {selectedLot.currentStockQty})
-                        </span>
-                      )}
-                    </span>
-                  ) : lotNo ? (
-                    <span>{lotNo}</span>
-                  ) : (
-                    "เลือก Lot No...."
-                  )}
-                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverPortal>
-                <PopoverContent className="w-80 p-0" side="bottom">
-                  <Command>
-                    <CommandInput placeholder="ค้นหา Lot No...." />
-                    <CommandList>
-                      <CommandEmpty>ไม่พบข้อมูล Lot</CommandEmpty>
-                      <CommandGroup>
-                        {lots.map((lot, idx) => (
-                          <CommandItem
-                            key={`${lot.lotNo}-${idx}`}
-                            value={`${lot.lotNo} ${idx}`}
-                            onSelect={() => {
-                              setLotNo(lotNo === lot.lotNo ? "" : lot.lotNo);
-                              setLotPopoverOpen(false);
-                            }}
-                          >
-                            <Check
-                              className={cn(
-                                "mr-2 h-4 w-4",
-                                lotNo === lot.lotNo ? "opacity-100" : "opacity-0"
-                              )}
-                            />
-                            <span className="font-bold">{lot.lotNo}</span>
-                            {lot.currentStockQty != null && (
-                              <span className="ml-auto text-xs text-emerald-600">
-                                คงเหลือ {lot.currentStockQty}
-                              </span>
-                            )}
-                          </CommandItem>
-                        ))}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </PopoverPortal>
-            </Popover>
+            <Select
+              value={lotNo || undefined}
+              onValueChange={(v) => setLotNo(v)}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="เลือก Lot No...." />
+              </SelectTrigger>
+              <SelectContent>
+                {lots.map((lot, idx) => (
+                  <SelectItem key={`${lot.lotNo}-${idx}`} value={lot.lotNo}>
+                    {lot.lotNo}
+                    {lot.currentStockQty != null && (
+                      <span className="ml-1 text-muted-foreground">
+                        (คงเหลือ {lot.currentStockQty})
+                      </span>
+                    )}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>SEQ (ลำดับ)</label>
+            <label className={form.label}>SEQ</label>
             <Input
               type="number"
               value={seq}
@@ -431,11 +333,11 @@ export default function AddRollModal({
           </div>
           <div className={form.field}>
             <label className={form.label}>วันที่ผลิต</label>
-            <FlatpickrDateInput
-              name="productionDate"
+            <DatePickerModal
               value={productionDate}
-              onChange={(_name, value) => setProductionDate(value)}
-              maxDate={new Date().toISOString().split("T")[0]}
+              onSelect={(v) => setProductionDate(v)}
+              placeholder="เลือกวันที่ผลิต"
+              maxDate={new Date()}
             />
           </div>
           <div className={form.field}>

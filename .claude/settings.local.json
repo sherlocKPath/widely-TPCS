@@ -63,7 +63,9 @@
       "Bash(ls -la /d/WidelyNext/Thepvimol/Code/tpcs/apps/frontend/src/app/\\\\\\(admin\\\\\\)/production/cutting/)",
       "Bash(find \"D:\\\\WidelyNext\\\\Thepvimol\\\\Code\\\\tpcs\\\\apps\\\\frontend\\\\src\\\\app\\\\\\(admin\\)\" -maxdepth 1 -name \"page.tsx\")",
       "Bash(ls -d \"D:/WidelyNext/Thepvimol/Code/tpcs/apps/frontend/src/app/\\(admin\\)/\"*/)",
-      "Bash(find \"D:/WidelyNext/Thepvimol/Code/tpcs/apps/frontend/src/app/\\(admin\\)\" -name \"page.tsx\")"
+      "Bash(find \"D:/WidelyNext/Thepvimol/Code/tpcs/apps/frontend/src/app/\\(admin\\)\" -name \"page.tsx\")",
+      "Bash(find \"D:/WidelyNext/Thepvimol/Code/tpcs/apps/frontend/src/app/\\(admin\\)/production\" -type d -name \"*material*\")",
+      "Bash(find \"D:/WidelyNext/Thepvimol/Code/tpcs/apps/frontend/src/app/\\(admin\\)/production/molding\" -type f -name \"*.tsx\")"
     ]
   }
 }

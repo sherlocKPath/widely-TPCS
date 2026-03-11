@@ -39,6 +39,7 @@ import { materialService } from "@/services/materialService";
 import { masterService } from "@/services/masterService";
 import PageLoader from "@/components/ui/PageLoader";
 import InlineLoader from "@/components/ui/InlineLoader";
+import MobileSearchSelect from "@/components/ui/MobileSearchSelect";
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm";
@@ -633,64 +634,41 @@ export default function MaterialDetailContent({
             )}
 
             <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-              {/* Material Code — Combobox Search */}
+              {/* Material Code — Combobox Search (responsive: popover on desktop, full-screen on tablet/mobile) */}
               <div className={form.field}>
                 <label className={form.label}>รหัสวัตถุดิบ *</label>
-                <Popover open={materialPopoverOpen} onOpenChange={setMaterialPopoverOpen}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      role="combobox"
-                      aria-expanded={materialPopoverOpen}
-                      className="w-full justify-between font-normal text-slate-800 dark:text-gray-200"
+                <MobileSearchSelect
+                  open={materialPopoverOpen}
+                  onOpenChange={setMaterialPopoverOpen}
+                  value={formData.materialCode}
+                  placeholder="เลือกรหัสวัตถุดิบ..."
+                  searchPlaceholder="ค้นหารหัสหรือชื่อวัตถุดิบ..."
+                  searchValue={materialSearch}
+                  onSearchChange={setMaterialSearch}
+                  isLoading={isLoadingProducts}
+                >
+                  {productOptions.map((p) => (
+                    <CommandItem
+                      key={p.productCode}
+                      value={`${p.productCode} ${p.productName}`}
+                      onSelect={() => {
+                        setFormData((prev) => ({
+                          ...prev,
+                          materialCode: p.productCode,
+                          locationCode: "",
+                          lotNo: "",
+                        }));
+                        if (formErrors) setFormErrors(null);
+                        setMaterialPopoverOpen(false);
+                      }}
                     >
-                      {formData.materialCode
-                        ? formData.materialCode
-                        : "เลือกรหัสวัตถุดิบ..."}
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverPortal>
-                    <PopoverContent className="w-80 p-0" side="bottom" align="start">
-                      <Command>
-                        <CommandInput
-                          placeholder="ค้นหารหัสหรือชื่อวัตถุดิบ..."
-                          value={materialSearch}
-                          onValueChange={setMaterialSearch}
-                        />
-                        <CommandList>
-                          {isLoadingProducts && (
-                            <InlineLoader />
-                          )}
-                          <CommandEmpty>ไม่พบข้อมูล</CommandEmpty>
-                          <CommandGroup>
-                            {productOptions.map((p) => (
-                              <CommandItem
-                                key={p.productCode}
-                                value={`${p.productCode} ${p.productName}`}
-                                onSelect={() => {
-                                  setFormData((prev) => ({
-                                    ...prev,
-                                    materialCode: p.productCode,
-                                    locationCode: "",
-                                    lotNo: "",
-                                  }));
-                                  if (formErrors) setFormErrors(null);
-                                  setMaterialPopoverOpen(false);
-                                }}
-                              >
-                                <span className="font-semibold">{p.productCode}</span>
-                                <span className="ml-2 text-xs text-slate-400">
-                                  {p.productName}
-                                </span>
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </CommandList>
-                      </Command>
-                    </PopoverContent>
-                  </PopoverPortal>
-                </Popover>
+                      <span className="font-semibold">{p.productCode}</span>
+                      <span className="ml-2 text-xs text-slate-400">
+                        {p.productName}
+                      </span>
+                    </CommandItem>
+                  ))}
+                </MobileSearchSelect>
               </div>
 
               {/* Location — Combobox (depends on materialCode) */}
