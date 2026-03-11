@@ -252,56 +252,47 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
   }
 
   return (
-    <div className="flex h-[calc(100vh-65px)] flex-col overflow-hidden bg-[#f8fafc] font-sans text-slate-800">
-      {/* --- 1. TOP HEADER BAR (sticky within this container) --- */}
-      <div className="sticky top-0 z-30 flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-8 py-5 shadow-sm">
-        <div className="flex items-center space-x-4">
-          <div className={`rounded-xl p-2 text-white shadow-lg ${isCreateMode ? "bg-emerald-600 shadow-emerald-200" : "bg-indigo-600 shadow-indigo-200"}`}>
-            {isCreateMode ? <Plus size={20} /> : <Activity size={20} />}
-          </div>
-          <div>
-            <div className="flex items-center space-x-3">
-              <h1 className="text-xl font-black uppercase leading-none tracking-tight text-slate-800">
-                Job No :{" "}
-                <span className={isCreateMode ? "text-emerald-700" : "text-indigo-700"}>
-                  {detail?.jobNo ?? ""}
-                </span>
-              </h1>
-              <Badge
-                variant="light"
-                color={isCreateMode ? "success" : "warning"}
-                size="sm"
-              >
-                {isCreateMode ? "สร้างใหม่" : "แก้ไข"}
-              </Badge>
+    <div className="pb-20 font-sans text-slate-800 bg-[#f8fafc]">
+      <main className="mx-auto max-w-7xl px-4 pt-4 md:px-6 lg:px-8">
+        {/* --- 1. PAGE TITLE + BACK --- */}
+        <div className="mb-6 flex items-center justify-between">
+          <div className="flex items-center space-x-4">
+            <div className={`rounded-xl p-2 text-white shadow-lg ${isCreateMode ? "bg-emerald-600 shadow-emerald-200" : "bg-indigo-600 shadow-indigo-200"}`}>
+              {isCreateMode ? <Plus size={20} /> : <Activity size={20} />}
             </div>
-            <p className="mt-1 text-[10px] font-bold uppercase italic tracking-widest text-slate-400">
-              {isCreateMode
-                ? "Create New Production Record"
-                : "Forming Production Detailed Record"}
-            </p>
+            <div>
+              <div className="flex items-center space-x-3">
+                <h1 className="text-xl font-black uppercase leading-none tracking-tight text-slate-800">
+                  Job No :{" "}
+                  <span className={isCreateMode ? "text-emerald-700" : "text-indigo-700"}>
+                    {detail?.jobNo ?? ""}
+                  </span>
+                </h1>
+                <Badge
+                  variant="light"
+                  color={isCreateMode ? "success" : "warning"}
+                  size="sm"
+                >
+                  {isCreateMode ? "สร้างใหม่" : "แก้ไข"}
+                </Badge>
+              </div>
+              <p className="mt-1 text-[10px] font-bold uppercase italic tracking-widest text-slate-400">
+                {isCreateMode
+                  ? "Create New Production Record"
+                  : "Forming Production Detailed Record"}
+              </p>
+            </div>
           </div>
-        </div>
-        <div className="flex items-center space-x-3">
           <button
             onClick={handleBack}
             className={`${btn.base} ${btn.secondary} ${btn.sm} uppercase`}
           >
             <ChevronLeft size={16} /> <span>กลับ</span>
           </button>
-          {/* <button
-            onClick={handleSaveAndExit}
-            disabled={isSaving}
-            className={`${btn.base} ${btn.primary} ${btn.sm} uppercase disabled:opacity-60`}
-          >
-            <Save size={16} /> <span>{isSaving ? "กำลังบันทึก..." : "Save & Exit"}</span>
-          </button> */}
         </div>
-      </div>
 
-      <main className="mx-auto max-w-7xl flex-1 overflow-y-auto no-scrollbar p-6 pb-20 lg:p-8 lg:pb-20">
         {/* --- 2. SUMMARY CARDS --- */}
-        <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mb-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           <InfoCard
             title="รายละเอียดการผลิต"
             icon={<ClipboardList size={18} className="text-blue-600" />}
@@ -341,17 +332,17 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
 
         {/* --- 3. PRODUCTION TABLE --- */}
         <div className="mb-10">
-          <div className="mb-6 flex items-end justify-between px-2">
+          <div className="mb-6 flex flex-col gap-4 px-2 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <h3 className="flex items-center text-xl font-black uppercase text-slate-800">
-                <Activity size={24} className="mr-2 text-indigo-600" />
+                <Activity size={24} className="mr-2 shrink-0 text-indigo-600" />
                 รายละเอียดผลการขึ้นรูปรายม้วน
               </h3>
               <p className="mt-1 text-xs font-bold italic tracking-tight text-slate-400">
                 แยกแสดงผลตามล็อตการผลิต (Lot Grouping)
               </p>
             </div>
-            <div className="flex items-center space-x-3">
+            <div className="flex items-center space-x-3 shrink-0">
               <button
                 onClick={() => setShowMaterialModal(true)}
                 className={`${btn.base} ${btn.secondary} ${btn.md}`}
