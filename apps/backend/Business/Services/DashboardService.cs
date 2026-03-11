@@ -90,6 +90,36 @@ public class DashboardService : IDashboardService
         };
     }
 
+    // --- Active Production Orders (Molding currently running) ---
+    public async Task<List<ActiveProductionOrderDto>> GetActiveProductionOrdersAsync()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var now = TimeOnly.FromDateTime(DateTime.Now);
+
+        var activeOrders = await _context.ProductionOrders
+            .Include(po => po.JobOrder)
+            .Include(po => po.Machine)
+            .Include(po => po.Shift)
+            .Where(po => po.ProductionDate == today
+                         && po.StartTime <= now
+                         && po.EndTime >= now)
+            .Select(po => new ActiveProductionOrderDto
+            {
+                Id = po.Id,
+                JobNo = po.JobOrder != null ? po.JobOrder.JobNo : "",
+                ProductCode = po.JobOrder != null ? po.JobOrder.ProductCode : "",
+                MaterialCode = po.JobOrder != null ? po.JobOrder.MaterialCode : null,
+                ProductionDate = po.ProductionDate,
+                MachineCode = po.Machine.MachineCode,
+                ShiftName = po.Shift != null ? po.Shift.Name : "",
+                StartTime = po.StartTime,
+                EndTime = po.EndTime
+            })
+            .ToListAsync();
+
+        return activeOrders;
+    }
+
     // --- Demold & Cutting items for targetDate ---
     private async Task<ProductionActivitySummary> GetProductionActivitySummaryAsync(DateOnly targetDate)
     {

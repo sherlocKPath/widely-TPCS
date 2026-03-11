@@ -50,7 +50,15 @@
       "Bash(tasklist)",
       "Bash(netstat -ano)",
       "Bash(powershell -Command \"Get-NetTCPConnection -LocalPort 5002 -ErrorAction SilentlyContinue | Select-Object OwningProcess\")",
-      "Bash(# Kill old process and restart taskkill //F //IM TPCS.Api.exe sleep 2 cd /d/WidelyNext/Thepvimol/Code/tpcs/apps/backend && dotnet run 2>&1 & sleep 12 # Test the endpoint without auth curl -s \"\"http://localhost:5002/api/reports/molding-vs-material?page=1&pageSize=5\"\" 2>&1)"
+      "Bash(# Kill old process and restart taskkill //F //IM TPCS.Api.exe sleep 2 cd /d/WidelyNext/Thepvimol/Code/tpcs/apps/backend && dotnet run 2>&1 & sleep 12 # Test the endpoint without auth curl -s \"\"http://localhost:5002/api/reports/molding-vs-material?page=1&pageSize=5\"\" 2>&1)",
+      "Bash(find \"/d/WidelyNext/Thepvimol/Code/tpcs/apps/frontend/src/app/\\(admin\\)/warehouse\" -type f)",
+      "Bash(find /d/WidelyNext/Thepvimol/Code/tpcs/apps/frontend/src/app/\\\\\\(admin\\\\\\)/warehouse/[id] -name \"*.tsx\" -o -name \"*.ts\")",
+      "Bash(find /d/WidelyNext/Thepvimol/Code/tpcs/apps/frontend/src/app/\\\\\\(admin\\\\\\)/warehouse/[id] -name \"WarehouseDetailsContent*\" -type f)",
+      "Bash(ls -la /d/WidelyNext/Thepvimol/Code/tpcs/apps/frontend/src/app/\\\\\\(admin\\\\\\)/warehouse/)",
+      "Bash(head -250 \"/d/WidelyNext/Thepvimol/Code/tpcs/apps/frontend/src/app/\\(admin\\)/warehouse/WarehouseContent.tsx\")",
+      "Bash(head -300 \"/d/WidelyNext/Thepvimol/Code/tpcs/apps/frontend/src/app/\\(admin\\)/DashboardContent.tsx\")",
+      "Bash(tail -200 \"/d/WidelyNext/Thepvimol/Code/tpcs/apps/frontend/src/app/\\(admin\\)/DashboardContent.tsx\")",
+      "Bash(head -150 \"/d/WidelyNext/Thepvimol/Code/tpcs/apps/frontend/src/app/\\(admin\\)/warehouse/[id]/WarehouseDetailsContent.tsx\")"
     ]
   }
 }
