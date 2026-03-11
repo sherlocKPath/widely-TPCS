@@ -17,6 +17,15 @@ import {
 } from "@/icons";
 import Pagination from "@/components/ui/pagination/Pagination";
 import TableLoader from "@/components/ui/TableLoader";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "sonner";
 import { userService } from "@/services/userService";
 import { dt } from "@/styles/dataTable";
@@ -304,8 +313,8 @@ export default function UsersContent() {
           <form onSubmit={(e) => { e.preventDefault(); handleSearch(); }} className={dt.searchForm}>
             <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">Username</label>
-                <input
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">Username</Label>
+                <Input
                   value={searchUsername}
                   onChange={(e) => setSearchUsername(e.target.value)}
                   placeholder="ระบุ Username"
@@ -313,8 +322,8 @@ export default function UsersContent() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">ชื่อ-นามสกุล</label>
-                <input
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">ชื่อ-นามสกุล</Label>
+                <Input
                   value={searchName}
                   onChange={(e) => setSearchName(e.target.value)}
                   placeholder="ระบุชื่อหรือนามสกุล"
@@ -322,31 +331,39 @@ export default function UsersContent() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">Role</label>
-                <select
-                  value={searchRole}
-                  onChange={(e) => setSearchRole(e.target.value)}
-                  className="focus:border-brand-500 w-full cursor-pointer rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">Role</Label>
+                <Select
+                  value={searchRole || "__all__"}
+                  onValueChange={(val) => setSearchRole(val === "__all__" ? "" : val)}
                 >
-                  <option value="">ทั้งหมด</option>
-                  {roles.map((r) => (
-                    <option key={r.code} value={r.code}>
-                      {r.description || r.code}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="focus:border-brand-500 w-full cursor-pointer rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                    <SelectValue placeholder="ทั้งหมด" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__all__">ทั้งหมด</SelectItem>
+                    {roles.map((r) => (
+                      <SelectItem key={r.code} value={r.code}>
+                        {r.description || r.code}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">สถานะ</label>
-                <select
-                  value={searchStatus}
-                  onChange={(e) => setSearchStatus(e.target.value)}
-                  className="focus:border-brand-500 w-full cursor-pointer rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">สถานะ</Label>
+                <Select
+                  value={searchStatus || "__all__"}
+                  onValueChange={(val) => setSearchStatus(val === "__all__" ? "" : val)}
                 >
-                  <option value="">ทั้งหมด</option>
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
-                </select>
+                  <SelectTrigger className="focus:border-brand-500 w-full cursor-pointer rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                    <SelectValue placeholder="ทั้งหมด" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__all__">ทั้งหมด</SelectItem>
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="inactive">Inactive</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
             <div className="mt-6 flex justify-end gap-2">

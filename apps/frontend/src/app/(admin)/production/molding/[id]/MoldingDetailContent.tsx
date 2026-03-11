@@ -299,9 +299,9 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
         </div>
       </div>
 
-      <main className="mx-auto max-w-7xl flex-1 overflow-y-auto no-scrollbar p-6 pb-20 lg:p-8 lg:pb-20">
+      <main className="mx-auto max-w-7xl flex-1 overflow-y-auto overflow-x-hidden no-scrollbar p-6 pb-20 lg:p-8 lg:pb-20">
         {/* --- 2. SUMMARY CARDS --- */}
-        <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
           <InfoCard
             title="รายละเอียดการผลิต"
             icon={<ClipboardList size={18} className="text-blue-600" />}
@@ -341,17 +341,17 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
 
         {/* --- 3. PRODUCTION TABLE --- */}
         <div className="mb-10">
-          <div className="mb-6 flex items-end justify-between px-2">
+          <div className="mb-6 flex flex-col gap-4 px-2 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <h3 className="flex items-center text-xl font-black uppercase text-slate-800">
-                <Activity size={24} className="mr-2 text-indigo-600" />
+                <Activity size={24} className="mr-2 shrink-0 text-indigo-600" />
                 รายละเอียดผลการขึ้นรูปรายม้วน
               </h3>
               <p className="mt-1 text-xs font-bold italic tracking-tight text-slate-400">
                 แยกแสดงผลตามล็อตการผลิต (Lot Grouping)
               </p>
             </div>
-            <div className="flex items-center space-x-3">
+            <div className="flex items-center space-x-3 shrink-0">
               <button
                 onClick={() => setShowMaterialModal(true)}
                 className={`${btn.base} ${btn.secondary} ${btn.md}`}
