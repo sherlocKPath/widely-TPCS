@@ -9,6 +9,6 @@ public class MaterialRequisitionGroupDto
     public string StatusCode { get; set; } = null!;
     public string StatusName { get; set; } = null!;
     public int ItemCount { get; set; }
-    public int TotalAmount { get; set; }
+    public decimal TotalAmount { get; set; }
     public List<MaterialRequisitionItemDto> Items { get; set; } = [];
 }
