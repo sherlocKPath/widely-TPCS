@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/modal";
 import { LockIcon, CloseIcon, PencilIcon, TrashBinIcon } from "@/icons";
-import { Search, Plus, X, Trash2, KeyRound, ChevronDown, ChevronUp, RotateCcw, Pencil, Info } from "lucide-react";
+import { Search, Plus, X, Trash2, KeyRound, ChevronDown, ChevronUp, RotateCcw, Pencil, Info, Shield } from "lucide-react";
 import { toast } from "sonner";
 import { usePermission } from "@/hooks/usePermission";
 import { roleService } from "@/services/roleService";
@@ -13,6 +13,7 @@ import { dt } from "@/styles/dataTable";
 import type { ApiResponse } from "@/types/auth";
 import type { RoleListItem, CreateRoleRequest } from "@/types/role";
 import { Input } from "@/components/ui/input";
+import TableLoader from "@/components/ui/TableLoader";
 import { validateRoleCode } from "@/lib/validationForm";
 import { form } from "@/styles/inputForm";
 
@@ -137,7 +138,7 @@ export default function RolesContent() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <span className="text-brand-500">
-            <LockIcon />
+            <Shield />
           </span>
           <h2 className="text-xl font-semibold text-gray-700 dark:text-white/90">
             จัดการข้อมูลบทบาท
@@ -227,11 +228,7 @@ export default function RolesContent() {
             </thead>
             <tbody className={dt.tbody}>
               {loading ? (
-                <tr>
-                  <td colSpan={4} className={dt.empty}>
-                    กำลังโหลดข้อมูล...
-                  </td>
-                </tr>
+                <TableLoader colSpan={4} />
               ) : filteredRoles.length === 0 ? (
                 <tr>
                   <td colSpan={4} className={dt.empty}>
@@ -303,7 +300,7 @@ export default function RolesContent() {
       >
         <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
           <div className="flex items-center space-x-3">
-            <LockIcon />
+            <Shield />
             <h3 className="text-lg font-black uppercase tracking-tight">
               เพิ่มบทบาทใหม่
             </h3>

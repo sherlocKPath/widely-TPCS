@@ -16,6 +16,7 @@ import {
   EyeCloseIcon,
 } from "@/icons";
 import Pagination from "@/components/ui/pagination/Pagination";
+import TableLoader from "@/components/ui/TableLoader";
 import { toast } from "sonner";
 import { userService } from "@/services/userService";
 import { dt } from "@/styles/dataTable";
@@ -23,7 +24,7 @@ import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm"; // 1. Import form styles
 import type { ApiResponse } from "@/types/auth";
 import type { UserListItem, CreateUserRequest, RoleOption } from "@/types/user";
-import { RotateCcw, Search, ChevronDown, ChevronUp, Plus } from "lucide-react";
+import { RotateCcw, Search, ChevronDown, ChevronUp, Plus, UserCog } from "lucide-react";
 import { usePermission } from "@/hooks/usePermission";
 
 const ITEMS_PER_PAGE = 8;
@@ -257,15 +258,14 @@ export default function UsersContent() {
   return (
     <div className="space-y-4 p-4 md:p-6 ">
       {/* Header */}
-      <div className="flex flex-row items-center justify-between gap-2 md:gap-4 border-b border-slate-200 pb-4">
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          <span className="flex shrink-0 items-center justify-center rounded-lg bg-indigo-50 p-1.5 text-indigo-500 dark:bg-indigo-900/30 dark:text-indigo-400">
-            <UserIcon />
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <span className="text-brand-500">
+            <UserCog />
           </span>
-          <h1 className="text-sm font-black tracking-tight text-slate-700 uppercase sm:text-lg md:text-xl dark:text-white/90">
-            <span className="hidden sm:inline">จัดการข้อมูลผู้ใช้งาน</span>
-            <span className="sm:hidden">จัดการข้อมูลผู้ใช้งาน</span>
-          </h1>
+          <h2 className="text-xl font-semibold text-gray-700 dark:text-white/90">
+            จัดการข้อมูลผู้ใช้งาน
+          </h2>
         </div>
         {canCreate && (
           <button
@@ -273,7 +273,7 @@ export default function UsersContent() {
               setCreateError("");
               setShowCreateModal(true);
             }}
-            className={`${btn.base} ${btn.primary} ${btn.md}`}
+            className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
           >
             <Plus className="h-4 w-4" />
             <span>สร้างบัญชีผู้ใช้</span>
@@ -386,11 +386,7 @@ export default function UsersContent() {
             </thead>
             <tbody className={dt.tbody}>
               {loading ? (
-                <tr>
-                  <td colSpan={7} className={dt.empty}>
-                    Loading...
-                  </td>
-                </tr>
+                <TableLoader colSpan={7} />
               ) : paginatedUsers.length === 0 ? (
                 <tr>
                   <td colSpan={7} className={dt.empty}>
@@ -491,7 +487,7 @@ export default function UsersContent() {
         {/* Modal Header */}
         <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
           <div className="flex items-center space-x-3">
-            <UserIcon />
+            <UserCog />
             <h3 className="text-lg font-black tracking-tight uppercase">
               สร้างผู้ใช้ใหม่
             </h3>

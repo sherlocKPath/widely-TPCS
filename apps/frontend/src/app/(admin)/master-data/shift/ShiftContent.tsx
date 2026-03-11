@@ -9,6 +9,7 @@ import {
   CloseIcon,
 } from "@/icons";
 import Pagination from "@/components/ui/pagination/Pagination";
+import TableLoader from "@/components/ui/TableLoader";
 import { Clock, RotateCcw, Search, ChevronUp, ChevronDown } from "lucide-react";
 import { usePermission } from "@/hooks/usePermission";
 import { shiftService } from "@/services/shiftService";
@@ -239,12 +240,14 @@ export default function ShiftContent() {
   return (
     <div className="space-y-4 p-4 md:p-6">
       {/* Header */}
-      <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
-        <div className="flex items-center space-x-2">
-          <Clock className="h-7 w-7 text-brand-500 shrink-0" strokeWidth={2.5} />
-          <h1 className="text-xl font-semibold text-slate-700 dark:text-white/90">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <span className="text-brand-500">
+            <Clock className="h-8 w-8" />
+          </span>
+          <h2 className="text-xl font-semibold text-gray-700 dark:text-white/90">
             จัดการข้อมูลกะผลิต
-          </h1>
+          </h2>
         </div>
         {canCreate && (
           <button
@@ -330,11 +333,7 @@ export default function ShiftContent() {
             </thead>
             <tbody className={dt.tbody}>
               {loading ? (
-                <tr>
-                  <td colSpan={7} className={dt.empty}>
-                    Loading...
-                  </td>
-                </tr>
+                <TableLoader colSpan={7} />
               ) : paginatedList.length === 0 ? (
                 <tr>
                   <td colSpan={7} className={dt.empty}>
