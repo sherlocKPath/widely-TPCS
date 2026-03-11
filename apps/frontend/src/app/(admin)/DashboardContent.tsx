@@ -50,12 +50,44 @@ export default function DashboardContent() {
     const [warehouseInbounds, setWarehouseInbounds] = useState<WarehouseDailySummaryItem[]>([]);
     const [loadingWarehouse, setLoadingWarehouse] = useState(true);
 
-    // Dynamic Quick Link — leaf modules sorted by DB sort field, exclude Dashboard
+    // Quick Link order — กำหนดลำดับ path ที่ต้องการแสดง
+    // path ที่ไม่อยู่ใน list จะถูกเรียงไว้ท้ายสุดตาม DB sort
+    const QUICK_LINK_ORDER: string[] = [
+        // Production flow
+        "/production/job-orders",
+        "/production/materials",
+        "/production/cutting",
+        "/production/molding",
+        "/production/demold",
+        // Warehouse
+        "/warehouse",
+        "/warehouse/outbound",
+        // Reports
+        "/reports/production-report",
+        "/reports/warehouse-report",
+        // Master Data
+        "/master-data/machines",
+        "/master-data/pack-size",
+        "/master-data/shift",
+        // Permission
+        "/permission/staff",
+        "/permission/users",
+        "/permission/roles",
+    ];
+
     const quickLinkModules = useMemo(() => {
         const leaves = flattenLeafModules(modules);
         return leaves
             .filter((m) => m.code.toUpperCase() !== "DASHBOARD" && m.path !== "/")
-            .sort((a, b) => (a.sort ?? 999) - (b.sort ?? 999));
+            .sort((a, b) => {
+                const idxA = QUICK_LINK_ORDER.indexOf(a.path ?? "");
+                const idxB = QUICK_LINK_ORDER.indexOf(b.path ?? "");
+                const orderA = idxA >= 0 ? idxA : 999;
+                const orderB = idxB >= 0 ? idxB : 999;
+                return orderA !== orderB
+                    ? orderA - orderB
+                    : (a.sort ?? 999) - (b.sort ?? 999);
+            });
     }, [modules]);
 
     const currentDate = new Intl.DateTimeFormat("th-TH", {

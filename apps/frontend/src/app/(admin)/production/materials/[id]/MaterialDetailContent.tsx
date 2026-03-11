@@ -850,8 +850,9 @@ export default function MaterialDetailContent({
                 <label className={form.label}>จำนวน (ม้วน) *</label>
                 <input
                   type="number"
+                  step="0.01"
                   name="amount"
-                  placeholder="0"
+                  placeholder="0.00"
                   className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                   value={formData.amount}
                   onChange={handleInputChange}
