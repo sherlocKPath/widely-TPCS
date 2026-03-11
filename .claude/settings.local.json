@@ -58,7 +58,9 @@
       "Bash(head -250 \"/d/WidelyNext/Thepvimol/Code/tpcs/apps/frontend/src/app/\\(admin\\)/warehouse/WarehouseContent.tsx\")",
       "Bash(head -300 \"/d/WidelyNext/Thepvimol/Code/tpcs/apps/frontend/src/app/\\(admin\\)/DashboardContent.tsx\")",
       "Bash(tail -200 \"/d/WidelyNext/Thepvimol/Code/tpcs/apps/frontend/src/app/\\(admin\\)/DashboardContent.tsx\")",
-      "Bash(head -150 \"/d/WidelyNext/Thepvimol/Code/tpcs/apps/frontend/src/app/\\(admin\\)/warehouse/[id]/WarehouseDetailsContent.tsx\")"
+      "Bash(head -150 \"/d/WidelyNext/Thepvimol/Code/tpcs/apps/frontend/src/app/\\(admin\\)/warehouse/[id]/WarehouseDetailsContent.tsx\")",
+      "Bash(ls -la /d/WidelyNext/Thepvimol/Code/tpcs/apps/frontend/src/app/\\\\\\(admin\\\\\\)/production/)",
+      "Bash(ls -la /d/WidelyNext/Thepvimol/Code/tpcs/apps/frontend/src/app/\\\\\\(admin\\\\\\)/production/cutting/)"
     ]
   }
 }
