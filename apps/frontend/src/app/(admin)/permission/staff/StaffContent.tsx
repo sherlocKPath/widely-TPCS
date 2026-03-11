@@ -13,6 +13,15 @@ import {
 } from "@/icons";
 import Pagination from "@/components/ui/pagination/Pagination";
 import TableLoader from "@/components/ui/TableLoader";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { staffService } from "@/services/staffService";
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
@@ -267,8 +276,8 @@ export default function StaffContent() {
           <form onSubmit={(e) => { e.preventDefault(); handleSearch(); }} className={dt.searchForm}>
             <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2">
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">ชื่อพนักงาน</label>
-                <input
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">ชื่อพนักงาน</Label>
+                <Input
                   value={searchName}
                   onChange={(e) => setSearchName(e.target.value)}
                   placeholder="ระบุชื่อพนักงาน"
@@ -276,16 +285,20 @@ export default function StaffContent() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">สถานะ</label>
-                <select
-                  value={searchStatus}
-                  onChange={(e) => setSearchStatus(e.target.value)}
-                  className="focus:border-brand-500 w-full cursor-pointer rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">สถานะ</Label>
+                <Select
+                  value={searchStatus || "__all__"}
+                  onValueChange={(val) => setSearchStatus(val === "__all__" ? "" : val)}
                 >
-                  <option value="">ทั้งหมด</option>
-                  <option value="active">Active</option>
-                  <option value="inactive">In-Active</option>
-                </select>
+                  <SelectTrigger className="focus:border-brand-500 w-full cursor-pointer rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                    <SelectValue placeholder="ทั้งหมด" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__all__">ทั้งหมด</SelectItem>
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="inactive">In-Active</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
             <div className="mt-6 flex justify-end gap-2">

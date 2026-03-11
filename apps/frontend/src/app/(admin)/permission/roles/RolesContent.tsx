@@ -13,6 +13,7 @@ import { dt } from "@/styles/dataTable";
 import type { ApiResponse } from "@/types/auth";
 import type { RoleListItem, CreateRoleRequest } from "@/types/role";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import TableLoader from "@/components/ui/TableLoader";
 import { validateRoleCode } from "@/lib/validationForm";
 import { form } from "@/styles/inputForm";
@@ -172,11 +173,11 @@ export default function RolesContent() {
           <form onSubmit={handleSearchSubmit} className={dt.searchForm}>
             <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">
                   ชื่อบทบาท (Role)
-                </label>
+                </Label>
                 <div className="relative w-full overflow-hidden transition-all duration-300 md:w-80">
-                  <input
+                  <Input
                     type="text"
                     value={searchInput}
                     onChange={(e) => setSearchInput(e.target.value)}

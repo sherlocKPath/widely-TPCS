@@ -357,10 +357,10 @@ export default function MachinesContent() {
                   onValueChange={(val) => setSearchType(val === "__all__" ? "" : val)}
                 >
                   <SelectTrigger className="focus:border-brand-500 w-full cursor-pointer rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition dark:border-gray-700 dark:bg-gray-900 dark:text-white">
-                    <SelectValue placeholder="-- ทั้งหมด --" />
+                    <SelectValue placeholder="ทั้งหมด" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="__all__">-- ทั้งหมด --</SelectItem>
+                    <SelectItem value="__all__">ทั้งหมด</SelectItem>
                     {machineTypes.map((t) => (
                       <SelectItem key={t.value} value={t.value}>
                         {t.label}

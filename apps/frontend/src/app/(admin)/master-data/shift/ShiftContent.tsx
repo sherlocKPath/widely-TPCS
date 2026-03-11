@@ -10,6 +10,8 @@ import {
 } from "@/icons";
 import Pagination from "@/components/ui/pagination/Pagination";
 import TableLoader from "@/components/ui/TableLoader";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Clock, RotateCcw, Search, ChevronUp, ChevronDown } from "lucide-react";
 import { usePermission } from "@/hooks/usePermission";
 import { shiftService } from "@/services/shiftService";
@@ -287,8 +289,8 @@ export default function ShiftContent() {
           <form onSubmit={(e) => { e.preventDefault(); handleSearch(); }} className={dt.searchForm}>
             <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">ชื่อกะ / คำอธิบาย</label>
-                <input
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">ชื่อกะ / คำอธิบาย</Label>
+                <Input
                   value={searchText}
                   onChange={(e) => setSearchText(e.target.value)}
                   type="text"
