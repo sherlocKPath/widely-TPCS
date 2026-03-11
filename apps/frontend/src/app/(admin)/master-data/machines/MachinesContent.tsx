@@ -10,6 +10,15 @@ import {
 } from "@/icons";
 import Pagination from "@/components/ui/pagination/Pagination";
 import TableLoader from "@/components/ui/TableLoader";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Settings, RotateCcw, Search, ChevronUp, ChevronDown, Cpu, Info } from "lucide-react";
 import { usePermission } from "@/hooks/usePermission";
 import { machineService } from "@/services/machineService";
@@ -332,8 +341,8 @@ export default function MachinesContent() {
           <form onSubmit={(e) => { e.preventDefault(); handleSearch(); }} className={dt.searchForm}>
             <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">รหัส / ชื่อเครื่องจักร</label>
-                <input
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">รหัส / ชื่อเครื่องจักร</Label>
+                <Input
                   value={searchCode}
                   onChange={(e) => setSearchCode(e.target.value)}
                   type="text"
@@ -342,19 +351,23 @@ export default function MachinesContent() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">ประเภทเครื่องจักร</label>
-                <select
-                  value={searchType}
-                  onChange={(e) => setSearchType(e.target.value)}
-                  className="focus:border-brand-500 w-full cursor-pointer rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">ประเภทเครื่องจักร</Label>
+                <Select
+                  value={searchType || "__all__"}
+                  onValueChange={(val) => setSearchType(val === "__all__" ? "" : val)}
                 >
-                  <option value="">-- ทั้งหมด --</option>
-                  {machineTypes.map((t) => (
-                    <option key={t.value} value={t.value}>
-                      {t.label}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="focus:border-brand-500 w-full cursor-pointer rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                    <SelectValue placeholder="-- ทั้งหมด --" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__all__">-- ทั้งหมด --</SelectItem>
+                    {machineTypes.map((t) => (
+                      <SelectItem key={t.value} value={t.value}>
+                        {t.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
             <div className="mt-6 flex justify-end gap-2">
