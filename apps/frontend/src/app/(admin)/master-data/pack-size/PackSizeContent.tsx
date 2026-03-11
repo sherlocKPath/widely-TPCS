@@ -9,6 +9,7 @@ import {
   CloseIcon,
 } from "@/icons";
 import Pagination from "@/components/ui/pagination/Pagination";
+import TableLoader from "@/components/ui/TableLoader";
 import { Package, RotateCcw, Search, ChevronUp, ChevronsUpDown, ChevronDown, Info } from "lucide-react";
 import { usePermission } from "@/hooks/usePermission";
 import { Button } from "@/components/ui/button";
@@ -301,12 +302,14 @@ export default function PackSizeContent() {
   return (
     <div className="space-y-4 p-4 md:p-6">
       {/* Header */}
-      <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
-        <div className="flex items-center space-x-2">
-          <Package className="h-7 w-7 text-brand-500" fill="currentColor" stroke="white" />
-          <h1 className="text-xl font-semibold text-slate-700 dark:text-white/90">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <span className="text-brand-500">
+            <Package className="h-8 w-8" fill="currentColor" stroke="white" strokeWidth={1.5} />
+          </span>
+          <h2 className="text-xl font-semibold text-gray-700 dark:text-white/90">
             จัดการข้อมูล Pack Size
-          </h1>
+          </h2>
         </div>
         {canCreate && (
           <button
@@ -400,11 +403,7 @@ export default function PackSizeContent() {
             </thead>
             <tbody className={dt.tbody}>
               {loading ? (
-                <tr>
-                  <td colSpan={4} className={dt.empty}>
-                    Loading...
-                  </td>
-                </tr>
+                <TableLoader colSpan={4} />
               ) : paginatedGroups.length === 0 ? (
                 <tr>
                   <td colSpan={4} className={dt.empty}>
@@ -451,7 +450,7 @@ export default function PackSizeContent() {
                         </td>
                         <td className={dt.tdCenter}>
                           <span className="rounded-full border border-blue-100 bg-blue-50 px-3 py-1 font-bold text-blue-600 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-400">
-                            {group.items.length} รายการ
+                            {group.items.length}
                           </span>
                         </td>
                       </tr>

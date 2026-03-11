@@ -10,6 +10,7 @@ import {
   EyeCloseIcon,
 } from "@/icons";
 import { userService } from "@/services/userService";
+import PageLoader from "@/components/ui/PageLoader";
 import type { UserDetail, UpdateUserRequest, RoleOption } from "@/types/user";
 import { btn } from "@/styles/button"; // Import button styles
 import { form } from "@/styles/inputForm"; // Import form styles
@@ -194,11 +195,7 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-20 text-slate-400">
-        Loading...
-      </div>
-    );
+    return <PageLoader />;
   }
 
   if (!user) {

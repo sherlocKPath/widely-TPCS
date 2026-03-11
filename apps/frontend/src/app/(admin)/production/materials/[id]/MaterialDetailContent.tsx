@@ -42,7 +42,7 @@ import InlineLoader from "@/components/ui/InlineLoader";
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm";
-import FlatpickrDateInput from "@/components/ui/datepicker/FlatpickrDateInput";
+import DatePickerModal from "@/components/ui/datepicker/DatePickerModal";
 import type {
   MaterialRequisitionDetailDto,
   MaterialRequisitionItemDto,
@@ -832,16 +832,13 @@ export default function MaterialDetailContent({
               {/* Production Date — exact styling like CuttingContent */}
               <div className={form.field}>
                 <label className={form.label}>วันที่ผลิตวัตถุดิบ</label>
-                <FlatpickrDateInput
-                  name="productionDate"
+                <DatePickerModal
                   value={formData.productionDate}
-                  onChange={(name, value) => {
-                    handleInputChange({
-                      target: { name, value },
-                    } as React.ChangeEvent<HTMLInputElement>);
-                  }}
+                  onSelect={(v) =>
+                    setFormData((prev) => ({ ...prev, productionDate: v }))
+                  }
                   placeholder="ระบุวันที่ผลิตวัตถุดิบ"
-                  maxDate={new Date().toISOString().split("T")[0]}
+                  maxDate={new Date()}
                 />
               </div>
 

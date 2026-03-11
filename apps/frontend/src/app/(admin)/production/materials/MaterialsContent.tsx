@@ -27,6 +27,13 @@ import DatePickerModal from "@/components/ui/datepicker/DatePickerModal";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const PAGE_SIZE = 10;
 
@@ -339,25 +346,33 @@ export default function MaterialsContent() {
                 <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">
                   สถานะ
                 </Label>
-                <select
-                  name="status"
-                  value={tempSearch.status}
-                  onChange={handleInputChange}
-                  className="border-input dark:bg-input/30 flex h-9 w-full cursor-pointer rounded-md border bg-transparent px-3 py-1 text-sm shadow-xs transition-colors outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+                <Select
+                  value={tempSearch.status || "ALL"}
+                  onValueChange={(v) =>
+                    setTempSearch((prev) => ({
+                      ...prev,
+                      status: v === "ALL" ? "" : v,
+                    }))
+                  }
                 >
-                  <option value="">ทั้งหมด</option>
-                  {jobStatuses
-                    .filter(
-                      (s) =>
-                        s.statusCode === "PENDING_MAT" ||
-                        s.statusCode === "MAT_ISSUED",
-                    )
-                    .map((s) => (
-                      <option key={s.statusCode} value={s.statusCode}>
-                        {s.statusName}
-                      </option>
-                    ))}
-                </select>
+                  <SelectTrigger>
+                    <SelectValue placeholder="ทั้งหมด" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">ทั้งหมด</SelectItem>
+                    {jobStatuses
+                      .filter(
+                        (s) =>
+                          s.statusCode === "PENDING_MAT" ||
+                          s.statusCode === "MAT_ISSUED",
+                      )
+                      .map((s) => (
+                        <SelectItem key={s.statusCode} value={s.statusCode}>
+                          {s.statusName}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 

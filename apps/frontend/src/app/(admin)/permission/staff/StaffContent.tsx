@@ -12,6 +12,7 @@ import {
   GroupIcon,
 } from "@/icons";
 import Pagination from "@/components/ui/pagination/Pagination";
+import TableLoader from "@/components/ui/TableLoader";
 import { staffService } from "@/services/staffService";
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
@@ -22,7 +23,7 @@ import type {
   CreateStaffRequest,
   UpdateStaffRequest,
 } from "@/types/staff";
-import { RotateCcw, Search, ChevronDown, ChevronUp, Plus } from "lucide-react";
+import { RotateCcw, Search, ChevronDown, ChevronUp, Plus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { usePermission } from "@/hooks/usePermission";
 import { validateStaffName } from "@/lib/validationForm";
@@ -219,15 +220,14 @@ export default function StaffContent() {
   return (
     <div className="space-y-4 p-4 md:p-6">
       {/* Header */}
-      <div className="flex flex-row items-center justify-between gap-2 md:gap-4 border-b border-slate-200 pb-4">
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          <span className="flex shrink-0 items-center justify-center rounded-lg bg-indigo-50 p-1.5 text-brand-500 dark:bg-indigo-900/30 dark:text-brand-400">
-            <GroupIcon />
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <span className="text-brand-500">
+            <Users />
           </span>
-          <h1 className="text-sm font-black tracking-tight text-slate-700 uppercase sm:text-lg md:text-xl dark:text-white/90">
-            <span className="hidden sm:inline">จัดการข้อมูลพนักงาน</span>
-            <span className="sm:hidden">จัดการข้อมูลพนักงาน</span>
-          </h1>
+          <h2 className="text-xl font-semibold text-gray-700 dark:text-white/90">
+            จัดการข้อมูลพนักงาน
+          </h2>
         </div>
         {canCreate && (
           <button
@@ -236,7 +236,7 @@ export default function StaffContent() {
               setNewStaff(EMPTY_FORM);
               setShowCreateModal(true);
             }}
-            className={`${btn.base} ${btn.primary} ${btn.md}`}
+            className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
           >
             <Plus className="h-4 w-4" />
             <span>เพิ่มพนักงาน</span>
@@ -324,11 +324,7 @@ export default function StaffContent() {
             </thead>
             <tbody className={dt.tbody}>
               {loading ? (
-                <tr>
-                  <td colSpan={4} className={dt.empty}>
-                    Loading...
-                  </td>
-                </tr>
+                <TableLoader colSpan={4} />
               ) : paginatedStaff.length === 0 ? (
                 <tr>
                   <td colSpan={4} className={dt.empty}>
@@ -412,7 +408,7 @@ export default function StaffContent() {
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
           <div className="flex items-center space-x-3">
-            <UserIcon />
+            <Users />
             <h3 className="text-lg font-black tracking-tight uppercase">
               เพิ่มพนักงานใหม่
             </h3>
@@ -504,7 +500,7 @@ export default function StaffContent() {
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
           <div className="flex items-center space-x-3">
-            <UserIcon />
+            <Users />
             <h3 className="text-lg font-black tracking-tight uppercase">
               แก้ไขข้อมูลพนักงาน
             </h3>
