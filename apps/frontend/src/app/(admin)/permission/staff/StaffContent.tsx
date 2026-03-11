@@ -25,6 +25,7 @@ import type {
 import { RotateCcw, Search, ChevronDown, ChevronUp, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { usePermission } from "@/hooks/usePermission";
+import { validateStaffName } from "@/lib/validationForm";
 
 const ITEMS_PER_PAGE = 8;
 
@@ -32,17 +33,6 @@ const EMPTY_FORM: CreateStaffRequest = {
   staffName: "",
   isActive: true,
 };
-
-// ---- Validation Helpers ----
-const HAS_DIGIT_REGEX = /\d/;
-
-/** ชื่อพนักงานต้องไม่มีตัวเลข */
-function validateStaffName(name: string): string | null {
-  const trimmed = name.trim();
-  if (!trimmed) return "กรุณากรอกชื่อพนักงาน";
-  if (HAS_DIGIT_REGEX.test(trimmed)) return "ชื่อพนักงานไม่ควรมีตัวเลข";
-  return null;
-}
 
 export default function StaffContent() {
   const { canCreate, canEdit, canDelete } = usePermission("/permission/staff");
@@ -416,6 +406,7 @@ export default function StaffContent() {
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
         showCloseButton={false}
+        disableClickOutside={true}
         className="max-w-md"
       >
         {/* Header */}
@@ -441,9 +432,10 @@ export default function StaffContent() {
             <input
               type="text"
               value={newStaff.staffName}
-              onChange={(e) =>
-                setNewStaff({ ...newStaff, staffName: e.target.value })
-              }
+              onChange={(e) => {
+                const filtered = e.target.value.replace(/[^a-zA-Zก-๙\s]/g, "");
+                setNewStaff({ ...newStaff, staffName: filtered });
+              }}
               placeholder="ระบุชื่อพนักงาน"
               className={form.input}
               autoFocus
@@ -506,6 +498,7 @@ export default function StaffContent() {
         isOpen={showEditModal}
         onClose={() => setShowEditModal(false)}
         showCloseButton={false}
+        disableClickOutside={true}
         className="max-w-md"
       >
         {/* Header */}
@@ -531,9 +524,10 @@ export default function StaffContent() {
             <input
               type="text"
               value={editForm.staffName ?? ""}
-              onChange={(e) =>
-                setEditForm({ ...editForm, staffName: e.target.value })
-              }
+              onChange={(e) => {
+                const filtered = e.target.value.replace(/[^a-zA-Zก-๙\s]/g, "");
+                setEditForm({ ...editForm, staffName: filtered });
+              }}
               placeholder="ระบุชื่อพนักงาน"
               className={form.input}
               autoFocus
@@ -596,6 +590,7 @@ export default function StaffContent() {
         isOpen={showDeleteModal}
         onClose={() => setShowDeleteModal(false)}
         showCloseButton={false}
+        disableClickOutside={true}
         className="max-w-sm"
       >
         <div className="p-6">

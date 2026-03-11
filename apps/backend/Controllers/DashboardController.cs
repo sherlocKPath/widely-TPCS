@@ -28,4 +28,14 @@ public class DashboardController : ControllerBase
         var result = await _dashboardService.GetSummaryAsync(date);
         return Ok(ApiResponse<DashboardSummaryDto>.Ok(result));
     }
+
+    /// <summary>
+    /// Returns production orders that are currently active (today + current time within start/end).
+    /// </summary>
+    [HttpGet("active-productions")]
+    public async Task<IActionResult> GetActiveProductions()
+    {
+        var result = await _dashboardService.GetActiveProductionOrdersAsync();
+        return Ok(ApiResponse<List<ActiveProductionOrderDto>>.Ok(result));
+    }
 }

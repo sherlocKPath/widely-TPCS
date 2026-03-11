@@ -28,3 +28,15 @@ export interface ProductionActivitySummary {
   demoldJobCount: number;
   cuttingJobCount: number;
 }
+
+export interface ActiveProductionOrder {
+  id: string;
+  jobNo: string;
+  productCode: string;
+  materialCode?: string;
+  productionDate: string;
+  machineCode: string;
+  shiftName: string;
+  startTime: string;
+  endTime: string;
+}

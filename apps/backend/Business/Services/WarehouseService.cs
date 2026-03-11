@@ -112,6 +112,7 @@ public class WarehouseService : IWarehouseService
                 {
                     Id = item.Id,
                     ProductCode = item.ProductCode,
+                    ProductName = item.JobOrder?.ProductName,
                     JobOrderId = item.JobOrderId,
                     JobNo = item.JobOrder != null ? item.JobOrder.JobNo : "",
                     Location = item.Location ?? string.Empty,

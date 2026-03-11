@@ -9,7 +9,7 @@ import {
   CloseIcon,
 } from "@/icons";
 import Pagination from "@/components/ui/pagination/Pagination";
-import { Settings, RotateCcw, Search, ChevronUp, ChevronDown, Cpu } from "lucide-react";
+import { Settings, RotateCcw, Search, ChevronUp, ChevronDown, Cpu, Info } from "lucide-react";
 import { usePermission } from "@/hooks/usePermission";
 import { machineService } from "@/services/machineService";
 import { dt } from "@/styles/dataTable";
@@ -23,6 +23,7 @@ import type {
   UpdateMachineRequest,
 } from "@/types/machine";
 import { toast } from "sonner";
+import { validateMachineCode } from "@/lib/validationForm";
 
 const ITEMS_PER_PAGE = 8;
 
@@ -33,19 +34,6 @@ const EMPTY_FORM: CreateMachineRequest = {
   description: "",
   isActive: true,
 };
-
-// ---- Validation Helpers ----
-const THAI_CHAR_REGEX = /[\u0E00-\u0E7F]/;
-const ONLY_DIGITS_REGEX = /^\d+$/;
-
-/** รหัสเครื่องจักรต้องไม่มีภาษาไทยและไม่ใช่ตัวเลขล้วน */
-function validateMachineCode(code: string): string | null {
-  const trimmed = code.trim();
-  if (!trimmed) return "กรุณากรอกรหัสเครื่องจักร";
-  if (THAI_CHAR_REGEX.test(trimmed)) return "รหัสเครื่องจักรห้ามมีภาษาไทย";
-  if (ONLY_DIGITS_REGEX.test(trimmed)) return "รหัสเครื่องจักรห้ามเป็นตัวเลขล้วน (ตัวอย่าง: MC-1-A, MC-VF-01)";
-  return null;
-}
 
 /** ตรวจสอบว่าชื่อเครื่องจักรซ้ำกับข้อมูลที่มีอยู่แล้วหรือไม่ */
 function isDuplicateName(
@@ -482,6 +470,7 @@ export default function MachinesContent() {
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
         showCloseButton={false}
+        disableClickOutside={true}
         className="max-w-xl"
       >
         {/* Header */}
@@ -507,11 +496,20 @@ export default function MachinesContent() {
             <input
               type="text"
               value={newMachine.machineCode}
-              onChange={(e) => setNewMachine({ ...newMachine, machineCode: e.target.value })}
+              onChange={(e) => {
+                const filtered = e.target.value.toUpperCase().replace(/[^A-Z0-9!@#$%^&*()_+\-=\[\]{};':"\\|,.<>/? ]/g, "");
+                setNewMachine({ ...newMachine, machineCode: filtered });
+              }}
               placeholder="ตัวอย่าง : MC-VF-01"
               className={form.input}
               autoFocus
             />
+            <div className="mt-1.5 flex items-center gap-1.5 text-blue-500 dark:text-blue-400">
+              <Info className="h-4 w-4 shrink-0" />
+              <span className="text-[11px] font-medium sm:text-xs">
+                อนุญาตเฉพาะตัวอักษรภาษาอังกฤษพิมพ์ใหญ่ ตัวเลข และเครื่องหมายพิเศษ
+              </span>
+            </div>
           </div>
 
           <div className={form.field}>
@@ -606,6 +604,7 @@ export default function MachinesContent() {
         isOpen={showEditModal}
         onClose={() => setShowEditModal(false)}
         showCloseButton={false}
+        disableClickOutside={true}
         className="max-w-xl"
       >
         {/* Header */}
@@ -631,10 +630,19 @@ export default function MachinesContent() {
             <input
               type="text"
               value={editForm.machineCode ?? ""}
-              onChange={(e) => setEditForm({ ...editForm, machineCode: e.target.value })}
+              onChange={(e) => {
+                const filtered = e.target.value.toUpperCase().replace(/[^A-Z0-9!@#$%^&*()_+\-=\[\]{};':"\\|,.<>/? ]/g, "");
+                setEditForm({ ...editForm, machineCode: filtered });
+              }}
               placeholder="ระบุรหัสเครื่องจักร"
               className={form.input}
             />
+            <div className="mt-1.5 flex items-center gap-1.5 text-blue-500 dark:text-blue-400">
+              <Info className="h-4 w-4 shrink-0" />
+              <span className="text-[11px] font-medium sm:text-xs">
+                อนุญาตเฉพาะตัวอักษรภาษาอังกฤษพิมพ์ใหญ่ ตัวเลข และเครื่องหมายพิเศษ
+              </span>
+            </div>
           </div>
 
           <div className={form.field}>
@@ -729,6 +737,7 @@ export default function MachinesContent() {
         isOpen={showDeleteModal}
         onClose={() => setShowDeleteModal(false)}
         showCloseButton={false}
+        disableClickOutside={true}
         className="max-w-sm"
       >
         <div className="p-6">

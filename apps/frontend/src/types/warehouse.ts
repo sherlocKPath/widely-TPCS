@@ -24,6 +24,8 @@ export interface WarehouseInboundDetail {
 export interface WarehouseInboundDetailItem {
   id: string;
   productCode: string;
+  productName?: string;
+  productShortName?: string;
   jobOrderId: string;
   jobNo: string;
   location: string;
