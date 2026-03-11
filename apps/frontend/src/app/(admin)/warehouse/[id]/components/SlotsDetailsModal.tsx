@@ -29,7 +29,7 @@ export default function SlotsDetailsModal({
                 <div className="flex items-center space-x-3">
                     <Grid size={24} />
                     <h3 className="text-lg font-black tracking-tight uppercase">
-                        ข้อมูลรายช่อง (Slots)
+                        ข้อมูลรายช่อง
                     </h3>
                 </div>
                 <button
@@ -58,7 +58,7 @@ export default function SlotsDetailsModal({
                             className={`space-y-1 flex flex-col items-center justify-center rounded-xl border ${val ? 'border-brand-200 bg-brand-50' : 'border-slate-100 bg-slate-50'} p-3 text-center`}
                         >
                             <div className={`text-[10px] font-bold uppercase ${val ? 'text-brand-500' : 'text-slate-400'}`}>
-                                Slot {i + 1}
+                                ช่อง {i + 1}
                             </div>
                             <div className={`text-sm font-black ${val ? 'text-brand-700' : 'text-slate-300'}`}>
                                 {val || "-"}
@@ -67,7 +67,7 @@ export default function SlotsDetailsModal({
                     ))}
                     {(!slots || slots.length === 0) && (
                         <div className="col-span-full py-8 text-center text-sm font-bold text-slate-400">
-                            ไม่มีข้อมูล Slot
+                            ไม่มีข้อมูลช่อง
                         </div>
                     )}
                 </div>
