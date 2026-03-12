@@ -2,7 +2,9 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Database, Plus, Edit2, Trash2 } from "lucide-react";
+import { ChevronLeft, Warehouse } from "lucide-react";
+import { PencilIcon, TrashBinIcon, PlusIcon } from "@/icons";
+import TableLoader from "@/components/ui/TableLoader";
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
 import { warehouseService } from "@/services/warehouseService";
@@ -155,6 +157,7 @@ export default function WarehouseDetailsContent({
       // Call API
       const res = await warehouseService.saveInbound(payload);
 
+      const isEditing = !!editingItem;
       setShowModal(false);
       setEditingItem(undefined);
 
@@ -162,7 +165,7 @@ export default function WarehouseDetailsContent({
         // After a successful save (create or update), just refetch the data.
         // No need for router.push anymore. The fetchData function will handle the loading state.
         await fetchData(inboundId);
-        toast.success("บันทึกข้อมูลสำเร็จ");
+        toast.success(isEditing ? "แก้ไขข้อมูลสำเร็จ" : "เพิ่มรายการเข้าคลังสำเร็จ");
       } else {
         toast.error(`บันทึกไม่สำเร็จ: ${res.data.message}`);
         setLoading(false); // Manually stop loading on API-level failure
@@ -215,7 +218,7 @@ export default function WarehouseDetailsContent({
         {/* Left side: Icon & Title */}
         <div className="flex shrink-0 items-center gap-2.5">
           <div className="flex shrink-0 items-center justify-center rounded-lg bg-indigo-50 p-1.5 text-indigo-600 md:p-2 dark:bg-indigo-900/30 dark:text-indigo-400">
-            <Database size={18} className="md:h-5 md:w-5" />
+            <Warehouse size={18} className="md:h-5 md:w-5" />
           </div>
           <h1 className="text-base font-black tracking-tight text-slate-800 uppercase sm:text-lg md:text-xl dark:text-white shrink-0">
             <span className="hidden sm:inline">สินค้าส่งเข้าคลังประจำวันที่ : </span>
@@ -239,7 +242,7 @@ export default function WarehouseDetailsContent({
               onClick={handleAddClick}
               className={`${btn.base} bg-brand-500 rounded-lg px-2 py-1.5 text-[10px] font-bold text-white shadow-md transition-all hover:bg-brand-600 active:scale-95 sm:px-3 sm:py-2 sm:text-xs md:px-4 md:py-2.5 md:text-sm lg:px-5 flex items-center gap-1 uppercase whitespace-nowrap`}
             >
-              <Plus size={14} className="sm:h-[16px] sm:w-[16px]" />
+              <PlusIcon />
               <span className="hidden lg:inline">เพิ่มการส่งสินค้า</span>
               <span className="lg:hidden">เพิ่มรายการ</span>
             </button>
@@ -268,16 +271,12 @@ export default function WarehouseDetailsContent({
                   >
                     รวม (ชิ้น)
                   </th>
-                  <th className={`${dt.thCenter} w-32`}>Tool</th>
+                    <th className={`${dt.thCenter} w-32`}>จัดการ</th>
                 </tr>
               </thead>
               <tbody className={dt.tbody}>
                 {loading ? (
-                  <tr>
-                    <td colSpan={9} className={dt.empty}>
-                      Loading...
-                    </td>
-                  </tr>
+                  <TableLoader colSpan={9} />
                 ) : details.length === 0 ? (
                   <tr>
                     <td colSpan={9} className={dt.empty}>
@@ -340,24 +339,24 @@ export default function WarehouseDetailsContent({
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></svg>
                               </button>
                             )}
-                            {canEdit && (
-                              <button
-                                onClick={() => handleEditClick(row)}
-                                className={`${btn.icon} text-blue-400 hover:text-blue-600 hover:bg-blue-50`}
-                                title="Edit Item"
-                              >
-                                <Edit2 size={16} />
-                              </button>
-                            )}
-                            {canDelete && (
-                              <button
-                                onClick={() => handleDeleteClick(row)}
-                                className={`${btn.icon} text-red-400 hover:text-red-600 hover:bg-red-50`}
-                                title="Delete Item"
-                              >
-                                <Trash2 size={16} />
-                              </button>
-                            )}
+                             {canEdit && (
+                               <button
+                                 onClick={() => handleEditClick(row)}
+                                 className={`${btn.icon} text-blue-400 hover:text-blue-600 hover:bg-blue-50`}
+                                 title="Edit Item"
+                               >
+                                 <PencilIcon />
+                               </button>
+                             )}
+                             {canDelete && (
+                               <button
+                                 onClick={() => handleDeleteClick(row)}
+                                 className={`${btn.icon} text-red-400 hover:text-red-600 hover:bg-red-50`}
+                                 title="Delete Item"
+                               >
+                                 <TrashBinIcon />
+                               </button>
+                             )}
                           </div>
                         </td>
                       </tr>
@@ -427,7 +426,7 @@ export default function WarehouseDetailsContent({
           onConfirm={handleConfirmDelete}
           title="ยืนยันการลบรายการ"
           message={`คุณแน่ใจหรือไม่ว่าต้องการลบสินค้า ${itemToDelete.productCode} (Job No: ${itemToDelete.jobNo})? การกระทำนี้ไม่สามารถย้อนกลับได้`}
-          confirmText="ยืนยันการลบ"
+          confirmText="ลบ"
           cancelText="ยกเลิก"
           isLoading={loading}
         />

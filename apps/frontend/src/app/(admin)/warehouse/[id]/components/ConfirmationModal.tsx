@@ -38,43 +38,34 @@ export default function ConfirmationModal({
       isOpen={isOpen}
       onClose={onClose}
       showCloseButton={false}
-      className="max-w-md"
+      disableClickOutside={true}
+      className="max-w-sm"
     >
-      <div className="p-8">
-        <div className="flex items-start">
-          <div className={`mx-auto flex h-12 w-12 shrink-0 items-center justify-center rounded-full sm:mx-0 sm:h-10 sm:w-10 ${iconBgClass}`}>
-            <AlertTriangle
-              className={`h-6 w-6 ${iconTextClass}`}
-              aria-hidden="true"
-            />
-          </div>
-          <div className="mt-0 ml-4 text-left">
-            <h3 className="text-lg font-bold text-slate-800" id="modal-title">
-              {title}
-            </h3>
-            <div className="mt-2">
-              <p className="text-sm text-slate-500">{message}</p>
-            </div>
-          </div>
+      <div className="p-6">
+        <h3 className={`mb-2 text-lg font-bold text-slate-800 dark:text-white`}>
+          {title}
+        </h3>
+        <p className="text-sm text-slate-500 dark:text-gray-400">
+          {message}
+        </p>
+        <div className="mt-6 flex space-x-3">
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={onClose}
+            className={`${btn.base} ${btn.md} ${btn.secondary} w-full`}
+          >
+            {cancelText}
+          </button>
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={onConfirm}
+            className={`${btn.base} ${btn.md} ${confirmBtnClass} w-full`}
+          >
+            {isLoading ? "Processing..." : confirmText}
+          </button>
         </div>
-      </div>
-      <div className="flex justify-end gap-3 bg-slate-50 px-8 py-4">
-        <button
-          type="button"
-          disabled={isLoading}
-          onClick={onClose}
-          className={`${btn.base} ${btn.md} ${btn.secondary}`}
-        >
-          {cancelText}
-        </button>
-        <button
-          type="button"
-          disabled={isLoading}
-          onClick={onConfirm}
-          className={`${btn.base} ${btn.md} ${confirmBtnClass}`}
-        >
-          {isLoading ? "Processing..." : confirmText}
-        </button>
       </div>
     </Modal>
   );

@@ -27,6 +27,7 @@ interface MobileSearchSelectProps {
   searchValue: string;
   onSearchChange: (value: string) => void;
   isLoading?: boolean;
+  disabled?: boolean;
   children: React.ReactNode;
   contentClassName?: string;
 }
@@ -40,6 +41,7 @@ export default function MobileSearchSelect({
   searchValue,
   onSearchChange,
   isLoading,
+  disabled,
   children,
   contentClassName,
 }: MobileSearchSelectProps) {
@@ -67,7 +69,8 @@ export default function MobileSearchSelect({
       role="combobox"
       aria-expanded={open}
       className="w-full justify-between font-normal text-slate-800 dark:text-gray-200"
-      onClick={() => !isDesktop && onOpenChange(true)}
+      onClick={() => !disabled && !isDesktop && onOpenChange(true)}
+      disabled={disabled}
     >
       {value || placeholder}
       <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
