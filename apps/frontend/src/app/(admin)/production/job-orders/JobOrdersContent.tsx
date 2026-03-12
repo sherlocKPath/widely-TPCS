@@ -244,6 +244,7 @@ export default function JobOrdersContent() {
                   value={tempSearch.jobNo}
                   onChange={handleInputChange}
                   placeholder="ระบุเลขที่ Job"
+                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
               </div>
 
@@ -257,6 +258,7 @@ export default function JobOrdersContent() {
                   value={tempSearch.productCode}
                   onChange={handleInputChange}
                   placeholder="ระบุรหัสสินค้า"
+                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
               </div>
 
@@ -294,7 +296,7 @@ export default function JobOrdersContent() {
                     }))
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="focus:border-brand-500 w-full cursor-pointer rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition dark:border-gray-700 dark:bg-gray-900 dark:text-white">
                     <SelectValue placeholder="ทั้งหมด" />
                   </SelectTrigger>
                   <SelectContent>
