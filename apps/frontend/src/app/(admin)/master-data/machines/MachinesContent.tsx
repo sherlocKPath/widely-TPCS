@@ -542,10 +542,10 @@ export default function MachinesContent() {
               onValueChange={(val) => setNewMachine({ ...newMachine, machineType: val === "__none__" ? "" : val })}
             >
               <SelectTrigger className={form.select}>
-                <SelectValue placeholder="-- เลือกประเภท --" />
+                <SelectValue placeholder="เลือกประเภท" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="__none__">-- เลือกประเภท --</SelectItem>
+                <SelectItem value="__none__">เลือกประเภท</SelectItem>
                 {machineTypes.map((t) => (
                   <SelectItem key={t.value} value={t.value}>
                     {t.label}

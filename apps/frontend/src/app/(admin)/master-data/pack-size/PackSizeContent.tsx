@@ -12,6 +12,13 @@ import Pagination from "@/components/ui/pagination/Pagination";
 import TableLoader from "@/components/ui/TableLoader";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Package, RotateCcw, Search, ChevronUp, ChevronsUpDown, ChevronDown, Info } from "lucide-react";
 import { usePermission } from "@/hooks/usePermission";
 import { Button } from "@/components/ui/button";
@@ -28,6 +35,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import MobileSearchSelect from "@/components/ui/MobileSearchSelect";
 import { packSizeService } from "@/services/packSizeService";
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
@@ -74,6 +82,7 @@ export default function PackSizeContent() {
   const [createLoading, setCreateLoading] = useState(false);
   const [createError, setCreateError] = useState("");
   const [productPopoverOpen, setProductPopoverOpen] = useState(false);
+  const [modalProductSearch, setModalProductSearch] = useState("");
 
   // Edit
   const [showEditModal, setShowEditModal] = useState(false);
@@ -318,6 +327,7 @@ export default function PackSizeContent() {
             onClick={() => {
               setCreateError("");
               setNewPackSize(EMPTY_FORM);
+              setModalProductSearch("");
               setProductPopoverOpen(false);
               setShowCreateModal(true);
             }}
@@ -358,7 +368,7 @@ export default function PackSizeContent() {
                   onChange={(e) => setSearchProductCode(e.target.value)}
                   type="text"
                   placeholder="ระบุรหัสหรือชื่อสินค้า"
-                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                  className="w-full"
                 />
               </div>
               <div className="space-y-2">
@@ -368,7 +378,7 @@ export default function PackSizeContent() {
                   onChange={(e) => setSearchPackSizeCode(e.target.value)}
                   type="text"
                   placeholder="ระบุรหัสหรือคำอธิบาย Pack Size"
-                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                  className="w-full"
                 />
               </div>
             </div>
@@ -573,55 +583,41 @@ export default function PackSizeContent() {
         <div className="space-y-5 p-8">
           {/* Product Code — Searchable Dropdown (Popover + Command) */}
           <div className={form.field}>
-            <label className={form.label}>รหัสสินค้า (Product Code)*</label>
-            <Popover open={productPopoverOpen} onOpenChange={setProductPopoverOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  role="combobox"
-                  aria-expanded={productPopoverOpen}
-                  className="w-full justify-between font-normal text-slate-800 dark:text-slate-200"
+            <Label className={form.label}>รหัสสินค้า (Product Code)*</Label>
+            <MobileSearchSelect
+              open={productPopoverOpen}
+              onOpenChange={setProductPopoverOpen}
+              value={newPackSize.productCode}
+              placeholder="-- ค้นหาและเลือกรหัสสินค้า --"
+              searchPlaceholder="พิมพ์เพื่อค้นหารหัสหรือชื่อสินค้า..."
+              searchValue={modalProductSearch}
+              onSearchChange={setModalProductSearch}
+              isLoading={false}
+            >
+              {products.map((p) => (
+                <CommandItem
+                  key={p.productCode}
+                  value={`${p.productCode} ${p.productName} ${p.productShortName ?? ""}`}
+                  onSelect={() => {
+                    setNewPackSize({ ...newPackSize, productCode: p.productCode });
+                    setCreateError("");
+                    setProductPopoverOpen(false);
+                  }}
                 >
-                  {newPackSize.productCode || "-- ค้นหาและเลือกรหัสสินค้า --"}
-                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-[420px] p-0">
-                <Command filter={(value, search) =>
-                  value.toLowerCase().includes(search.toLowerCase()) ? 1 : 0
-                }>
-                  <CommandInput placeholder="พิมพ์เพื่อค้นหารหัสหรือชื่อสินค้า..." />
-                  <CommandList>
-                    <CommandEmpty>ไม่พบข้อมูลสินค้า</CommandEmpty>
-                    <CommandGroup>
-                      {products.map((p) => (
-                        <CommandItem
-                          key={p.productCode}
-                          value={`${p.productCode} ${p.productName} ${p.productShortName ?? ""}`}
-                          onSelect={() => {
-                            setNewPackSize({ ...newPackSize, productCode: p.productCode });
-                            setCreateError("");
-                            setProductPopoverOpen(false);
-                          }}
-                        >
-                          <span className="font-bold text-blue-700 dark:text-blue-400">
-                            {p.productCode}
-                          </span>
-                          <span className="ml-2 text-sm text-slate-500 dark:text-slate-400">
-                            {p.productName}
-                          </span>
-                          {p.productShortName && (
-                            <span className="ml-1 text-xs text-slate-400">
-                              ({p.productShortName})
-                            </span>
-                          )}
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
+                  <span className="font-bold text-blue-700 dark:text-blue-400">
+                    {p.productCode}
+                  </span>
+                  <span className="ml-2 text-sm text-slate-500 dark:text-slate-400">
+                    {p.productName}
+                  </span>
+                  {p.productShortName && (
+                    <span className="ml-1 text-xs text-slate-400">
+                      ({p.productShortName})
+                    </span>
+                  )}
+                </CommandItem>
+              ))}
+            </MobileSearchSelect>
             {selectedProduct && (
               <div className="mt-2 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 dark:border-blue-800 dark:bg-blue-900/20">
                 <p className="text-sm font-semibold text-blue-800 dark:text-blue-300">
@@ -637,8 +633,8 @@ export default function PackSizeContent() {
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>รหัส Pack Size*</label>
-            <input
+            <Label className={form.label}>รหัส Pack Size*</Label>
+            <Input
               type="text"
               value={newPackSize.packSizeCode}
               onChange={(e) => {
@@ -657,8 +653,8 @@ export default function PackSizeContent() {
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>คำอธิบาย Pack Size</label>
-            <input
+            <Label className={form.label}>คำอธิบาย Pack Size</Label>
+            <Input
               type="text"
               value={newPackSize.packSizeDesc}
               onChange={(e) => setNewPackSize({ ...newPackSize, packSizeDesc: e.target.value })}
@@ -668,8 +664,8 @@ export default function PackSizeContent() {
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>จำนวนชิ้น/แพ็ค (Amount)*</label>
-            <input
+            <Label className={form.label}>จำนวนชิ้น/แพ็ค (Amount)*</Label>
+            <Input
               type="number"
               min={1}
               value={newPackSize.amount ?? ""}
@@ -737,12 +733,12 @@ export default function PackSizeContent() {
         <div className="space-y-5 p-8">
           {/* ProductCode — read-only */}
           <div className={form.field}>
-            <label className={form.label}>รหัสสินค้า (Product Code)</label>
-            <input
+            <Label className={form.label}>รหัสสินค้า (Product Code)</Label>
+            <Input
               type="text"
               value={editTarget?.productCode ?? ""}
               disabled
-              className={`${form.input} cursor-not-allowed opacity-60`}
+              className="cursor-not-allowed opacity-60"
             />
             {editTarget?.productName && (
               <div className="mt-2 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 dark:border-blue-800 dark:bg-blue-900/20">
@@ -759,8 +755,8 @@ export default function PackSizeContent() {
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>รหัส Pack Size*</label>
-            <input
+            <Label className={form.label}>รหัส Pack Size*</Label>
+            <Input
               type="text"
               value={editForm.packSizeCode ?? ""}
               onChange={(e) => {
@@ -780,8 +776,8 @@ export default function PackSizeContent() {
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>คำอธิบาย Pack Size</label>
-            <input
+            <Label className={form.label}>คำอธิบาย Pack Size</Label>
+            <Input
               type="text"
               value={editForm.packSizeDesc ?? ""}
               onChange={(e) => setEditForm({ ...editForm, packSizeDesc: e.target.value })}
@@ -791,8 +787,8 @@ export default function PackSizeContent() {
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>จำนวนชิ้น/แพ็ค (Amount)*</label>
-            <input
+            <Label className={form.label}>จำนวนชิ้น/แพ็ค (Amount)*</Label>
+            <Input
               type="number"
               min={1}
               value={editForm.amount ?? ""}
