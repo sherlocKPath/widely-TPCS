@@ -210,7 +210,7 @@ export default function RolesContent() {
                 <th className={`${dt.th} w-48`}>ชื่อบทบาท</th>
                 <th className={dt.th}>คำอธิบาย</th>
                 <th className={`${dt.thCenter} w-32`}>จำนวนผู้ใช้</th>
-                <th className={`${dt.thCenter} w-32`}>Tool</th>
+                <th className={`${dt.thCenter} w-32`}>จัดการ</th>
               </tr>
             </thead>
             <tbody className={dt.tbody}>
@@ -326,7 +326,7 @@ export default function RolesContent() {
 
           <div className={form.field}>
             <Label className={form.label}>
-              Description
+              คำอธิบาย
             </Label>
             <textarea
               rows={4}

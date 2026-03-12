@@ -6,16 +6,18 @@ import {
   Plus,
   Search,
   Calendar,
-  Edit2,
-  Trash2,
   X,
   Box,
   ChevronDown,
   RotateCcw,
+  Warehouse,
 } from "lucide-react";
+import { PencilIcon, TrashBinIcon, PlusIcon } from "@/icons";
 import Pagination from "@/components/ui/pagination/Pagination";
-import FlatpickrDateInput from "@/components/ui/datepicker/FlatpickrDateInput";
+import TableLoader from "@/components/ui/TableLoader";
+import DatePickerModal from "@/components/ui/datepicker/DatePickerModal";
 import { Modal } from "@/components/ui/modal";
+import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
@@ -228,7 +230,9 @@ export default function WarehouseContent() {
       {/* 1. Header Section */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="text-brand-500"><Box className="h-8 w-8" fill="currentColor" stroke="white" strokeWidth={1.5} /></span>
+          <span className="text-brand-500">
+            <Warehouse className="h-8 w-8" />
+          </span>
           <h2 className="text-xl font-semibold text-gray-700 dark:text-white/90">
             รายการส่งสินค้าเข้าคลัง
           </h2>
@@ -236,9 +240,9 @@ export default function WarehouseContent() {
         {canCreate && (
           <button
             onClick={() => setShowCreateModal(true)}
-            className={`${btn.base} ${btn.md} ${btn.primary}`}
+            className="bg-brand-500 hover:bg-brand-600 flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-md transition active:scale-95"
           >
-            <Plus size={16} />
+            <PlusIcon />
             <span>ส่งสินค้าเข้าคลัง</span>
           </button>
         )}
@@ -269,39 +273,34 @@ export default function WarehouseContent() {
                   วันที่ส่งเข้าคลัง (จาก – ถึง)
                 </label>
                 <div className="flex items-center gap-2">
-                  <FlatpickrDateInput
-                    name="startDate"
+                  <DatePickerModal
                     value={tempSearch.startDate}
-                    onChange={handleDateChange}
-                    maxDate={tempSearch.endDate || undefined}
+                    onSelect={(v) => handleDateChange("startDate", v)}
+                    maxDate={new Date()}
                   />
                   <span className="shrink-0 text-xs text-gray-400">-</span>
-                  <FlatpickrDateInput
-                    name="endDate"
+                  <DatePickerModal
                     value={tempSearch.endDate}
-                    onChange={handleDateChange}
-                    minDate={tempSearch.startDate || undefined}
+                    onSelect={(v) => handleDateChange("endDate", v)}
+                    maxDate={new Date()}
                   />
                 </div>
               </div>
             </div>
 
             <div className="mt-5 flex justify-end gap-2">
-              <button
+              <Button
                 type="button"
+                variant="outline"
                 onClick={handleClearSearch}
-                className={`${btn.base} ${btn.md} ${btn.secondary}`}
               >
-                <RotateCcw size={16} />
+                <RotateCcw className="h-4 w-4" />
                 ล้างค่า
-              </button>
-              <button
-                type="submit"
-                className={`${btn.base} ${btn.md} ${btn.primary}`}
-              >
-                <Search size={16} />
+              </Button>
+              <Button type="submit">
+                <Search className="h-4 w-4" />
                 ค้นหา
-              </button>
+              </Button>
             </div>
           </form>
         )}
@@ -317,16 +316,12 @@ export default function WarehouseContent() {
                   รวมยอด (กล่อง)
                 </th>
                 <th className={`${dt.thCenter} text-blue-600`}>รวมจำนวนชิ้น</th>
-                <th className={`${dt.thCenter} w-32`}>Tool</th>
+                <th className={`${dt.thCenter} w-32`}>จัดการ</th>
               </tr>
             </thead>
             <tbody className={dt.tbody}>
               {isLoading ? (
-                <tr>
-                  <td colSpan={6} className={dt.empty}>
-                    กำลังโหลดข้อมูล...
-                  </td>
-                </tr>
+                <TableLoader colSpan={6} />
               ) : error ? (
                 <tr>
                   <td colSpan={6} className={dt.empty}>
@@ -354,12 +349,12 @@ export default function WarehouseContent() {
                     </td>
                     <td className={dt.tdCenter}>
                       <span className="font-semibold text-slate-600">
-                        {item.productCount} รายการ
+                        {item.productCount}
                       </span>
                     </td>
                     <td className={`${dt.tdCenter} font-bold text-blue-600`}>
                       <span className="font-bold text-blue-600">
-                        {item.jobCount} Jobs
+                        {item.jobCount}
                       </span>
                     </td>
                     {/* ยอดรวมกล่อง จาก item.totalBoxes */}
@@ -375,24 +370,24 @@ export default function WarehouseContent() {
                       </span>
                     </td>
                     <td className={dt.td}>
-                      <div className="flex items-center justify-center space-x-2">
+                      <div className="flex justify-center space-x-2">
                         {/* ปุ่ม Edit - ทำหน้าที่เป็น View Detail */}
                         {canEdit && (
                           <button
                             onClick={() => handleEditClick(item)}
-                            className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-500 transition-all hover:bg-blue-600 hover:text-white active:scale-90"
+                            className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-500 transition-all hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-700 dark:bg-blue-900/30"
                             title="View Details"
                           >
-                            <Edit2 size={14} />
+                            <PencilIcon />
                           </button>
                         )}
                         {canDelete && (
                           <button
                             onClick={() => handleDeleteClick(item)}
-                            className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-500 transition-all hover:bg-red-600 hover:text-white active:scale-90"
+                            className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-500 transition-all hover:bg-red-600 hover:text-white active:scale-90 dark:border-red-700 dark:bg-red-900/30"
                             title="Delete"
                           >
-                            <Trash2 size={14} />
+                            <TrashBinIcon />
                           </button>
                         )}
                       </div>
@@ -423,12 +418,12 @@ export default function WarehouseContent() {
       >
         {/* Modal Header */}
         <div className="bg-brand-500 flex items-center justify-between border-b border-slate-100 p-6 text-white">
-          <div className="flex items-center space-x-3">
-            <Plus size={24} />
-            <h3 className="text-lg font-black tracking-tight uppercase">
-              สร้างใบรับสินค้าใหม่
-            </h3>
-          </div>
+            <div className="flex items-center space-x-3">
+              <PlusIcon />
+              <h3 className="text-lg font-black tracking-tight uppercase">
+                สร้างใบรับสินค้าใหม่
+              </h3>
+            </div>
           <button
             onClick={() => setShowCreateModal(false)}
             className="rounded-full p-2 transition-colors hover:bg-white/10"
@@ -441,15 +436,14 @@ export default function WarehouseContent() {
         <form onSubmit={handleCreate} className="flex flex-col">
           <div className="space-y-6 p-8">
             <div className={form.field}>
-              <label className={form.label}>เลือกวันที่ (Date Selection)</label>
-              <input
-                required
-                type="date"
-                value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
-                max={new Date().toISOString().split("T")[0]}
-                className={`${form.input} text-center font-bold text-slate-700 w-full`}
-              />
+              <label className={form.label}>เลือกวันที่ *</label>
+              <div className="w-full">
+                <DatePickerModal
+                  value={selectedDate}
+                  onSelect={(v) => setSelectedDate(v)}
+                  maxDate={new Date()}
+                />
+              </div>
             </div>
           </div>
 
@@ -458,7 +452,7 @@ export default function WarehouseContent() {
             <button
               type="button"
               onClick={() => setShowCreateModal(false)}
-              className={`${btn.base} ${btn.md} ${btn.secondary} tracking-widest uppercase`}
+              className={`${btn.base} ${btn.md} ${btn.secondary}`}
             >
               ยกเลิก
             </button>
@@ -466,7 +460,7 @@ export default function WarehouseContent() {
               type="submit"
               className={`${btn.base} ${btn.md} ${btn.primary} px-8 uppercase`}
             >
-              <Plus size={18} />
+              <PlusIcon />
               <span>สร้างรายการ</span>
             </button>
           </div>
@@ -478,39 +472,36 @@ export default function WarehouseContent() {
         isOpen={showDeleteModal}
         onClose={() => setShowDeleteModal(false)}
         showCloseButton={false}
-        className="max-w-md"
+        disableClickOutside={true}
+        className="max-w-sm"
       >
-        <div className="p-8 pb-4 text-center">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-100 mb-4">
-            <Trash2 className="h-8 w-8 text-red-600" />
-          </div>
-          <h3 className="text-xl font-black tracking-tight text-slate-800 mb-2">
+        <div className="p-6">
+          <h3 className="mb-2 text-lg font-bold text-slate-800 dark:text-white">
             ยืนยันการลบข้อมูล
           </h3>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-500 dark:text-gray-400">
             คุณต้องการลบข้อมูลการรับเข้าของวันที่{" "}
             <span className="font-bold text-red-600">
               {itemToDelete ? formatDate(itemToDelete.date) : ""}
             </span>{" "}
             ใช่หรือไม่? ข้อมูลนี้จะไม่สามารถกู้คืนได้
           </p>
-        </div>
-
-        <div className="flex space-x-3 p-8 pt-4">
-          <button
-            onClick={() => setShowDeleteModal(false)}
-            className={`${btn.ghost} flex-1 rounded-2xl py-4 font-black tracking-widest uppercase text-slate-500`}
-            disabled={isLoading}
-          >
-            ยกเลิก
-          </button>
-          <button
-            onClick={confirmDelete}
-            disabled={isLoading}
-            className={`${btn.base} flex-1 rounded-2xl py-4 font-black uppercase text-white shadow-xl shadow-red-100 bg-red-500 hover:bg-red-600`}
-          >
-            <span>{isLoading ? "กำลังลบ..." : "ลบข้อมูล"}</span>
-          </button>
+          <div className="mt-6 flex space-x-3">
+            <button
+              onClick={() => setShowDeleteModal(false)}
+              className={`${btn.base} ${btn.md} ${btn.secondary} w-full`}
+              disabled={isLoading}
+            >
+              ยกเลิก
+            </button>
+            <button
+              onClick={confirmDelete}
+              disabled={isLoading}
+              className={`${btn.base} ${btn.md} ${btn.danger} w-full`}
+            >
+              {isLoading ? "กำลังลบ..." : "ลบ"}
+            </button>
+          </div>
         </div>
       </Modal>
     </div>

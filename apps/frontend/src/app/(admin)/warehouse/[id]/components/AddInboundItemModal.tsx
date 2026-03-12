@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { Plus, Edit2, Save, X, ChevronsUpDown } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
+import MobileSearchSelect from "@/components/ui/MobileSearchSelect";
 import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm";
 import { jobOrderService } from "@/services/jobOrderService";
@@ -321,70 +322,47 @@ export default function AddInboundItemModal({
             {/* --- Job No. Combobox --- */}
             <div className={form.field}>
               <label className={form.label}>Job No.</label>
-              <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    role="combobox"
-                    aria-expanded={popoverOpen}
-                    className="w-full justify-between font-normal text-slate-800"
-                    disabled={isEditing}
+              <MobileSearchSelect
+                open={popoverOpen}
+                onOpenChange={setPopoverOpen}
+                value={formData.jobNo}
+                placeholder="เลือก Job Order..."
+                searchPlaceholder="ค้นหา Job No. หรือ รหัสสินค้า..."
+                searchValue={jobSearch}
+                onSearchChange={setJobSearch}
+                isLoading={isLoadingJobs}
+                disabled={isEditing}
+              >
+                {jobOrders.map((job) => (
+                  <CommandItem
+                    key={job.jobNo}
+                    value={job.jobNo}
+                    onSelect={(currentValue: string) => {
+                      const selectedJob = jobOrders.find(
+                        (j) =>
+                          j.jobNo.trim().toLowerCase() ===
+                          currentValue.trim().toLowerCase(),
+                      );
+                      if (selectedJob) {
+                        setError(null);
+                        setFormData((prev) => ({
+                          ...prev,
+                          jobNo: selectedJob.jobNo,
+                          jobOrderId: selectedJob.id,
+                          productCode: selectedJob.productCode,
+                        }));
+                        handleSelectJobProduct(selectedJob.productCode);
+                      }
+                      setPopoverOpen(false);
+                    }}
                   >
-                    {formData.jobNo ? formData.jobNo : "เลือก Job Order..."}
-                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverPortal>
-                  <PopoverContent className="w-75 p-0">
-                    <Command>
-                      <CommandInput
-                        placeholder="ค้นหา Job No. หรือ รหัสสินค้า..."
-                        value={jobSearch}
-                        onValueChange={setJobSearch}
-                      />
-                      <CommandList>
-                        {isLoadingJobs && (
-                          <div className="p-2 text-center text-xs">
-                            Loading...
-                          </div>
-                        )}
-                        <CommandEmpty>ไม่พบข้อมูล</CommandEmpty>
-                        <CommandGroup>
-                          {jobOrders.map((job) => (
-                            <CommandItem
-                              key={job.jobNo}
-                              value={job.jobNo}
-                              onSelect={(currentValue: string) => {
-                                const selectedJob = jobOrders.find(
-                                  (j) =>
-                                    j.jobNo.trim().toLowerCase() ===
-                                    currentValue.trim().toLowerCase(),
-                                );
-                                if (selectedJob) {
-                                  setError(null);
-                                  setFormData((prev) => ({
-                                    ...prev,
-                                    jobNo: selectedJob.jobNo,
-                                    jobOrderId: selectedJob.id,
-                                    productCode: selectedJob.productCode,
-                                  }));
-                                  handleSelectJobProduct(selectedJob.productCode);
-                                }
-                                setPopoverOpen(false);
-                              }}
-                            >
-                              {job.jobNo}
-                              <span className="ml-2 text-xs text-slate-400">
-                                ({job.productCode})
-                              </span>
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </PopoverPortal>
-              </Popover>
+                    {job.jobNo}
+                    <span className="ml-2 text-xs text-slate-400">
+                      ({job.productCode})
+                    </span>
+                  </CommandItem>
+                ))}
+              </MobileSearchSelect>
             </div>
 
             {/* Product Code (Disabled) */}
