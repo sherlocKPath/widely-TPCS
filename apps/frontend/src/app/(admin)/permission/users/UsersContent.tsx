@@ -19,6 +19,7 @@ import Pagination from "@/components/ui/pagination/Pagination";
 import TableLoader from "@/components/ui/TableLoader";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -282,7 +283,7 @@ export default function UsersContent() {
               setCreateError("");
               setShowCreateModal(true);
             }}
-            className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
+            className="bg-brand-500 hover:bg-brand-600 flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-md transition active:scale-95"
           >
             <Plus className="h-4 w-4" />
             <span>สร้างบัญชีผู้ใช้</span>
@@ -313,11 +314,11 @@ export default function UsersContent() {
           <form onSubmit={(e) => { e.preventDefault(); handleSearch(); }} className={dt.searchForm}>
             <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
               <div className="space-y-2">
-                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">Username</Label>
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">ชื่อผู้ใช้</Label>
                 <Input
                   value={searchUsername}
                   onChange={(e) => setSearchUsername(e.target.value)}
-                  placeholder="ระบุ Username"
+                  placeholder="ระบุชื่อผู้ใช้"
                   className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
               </div>
@@ -331,7 +332,7 @@ export default function UsersContent() {
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">Role</Label>
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">บทบาท</Label>
                 <Select
                   value={searchRole || "__all__"}
                   onValueChange={(val) => setSearchRole(val === "__all__" ? "" : val)}
@@ -367,22 +368,21 @@ export default function UsersContent() {
               </div>
             </div>
             <div className="mt-6 flex justify-end gap-2">
-              <button
+              <Button
                 type="button"
+                variant="outline"
                 onClick={handleClearSearch}
-                className={`${btn.base} ${btn.md} ${btn.secondary}`}
               >
                 <RotateCcw className="h-4 w-4" />
                 ล้างค่า
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={handleSearch}
-                className={`${btn.base} ${btn.md} ${btn.primary}`}
               >
                 <Search className="h-4 w-4" />
                 ค้นหา
-              </button>
+              </Button>
             </div>
           </form>
         )}
@@ -392,13 +392,13 @@ export default function UsersContent() {
           <table className={dt.table}>
             <thead className={dt.thead}>
               <tr>
-                <th className={dt.th}>Username</th>
+                <th className={dt.th}>ชื่อผู้ใช้</th>
                 <th className={dt.th}>บทบาท</th>
                 <th className={dt.th}>ชื่อ - นามสกุล</th>
                 <th className={dt.th}>อีเมล</th>
                 <th className={`${dt.thCenter} w-28`}>สถานะ</th>
                 <th className={`${dt.thCenter} w-32`}>Login Attempt</th>
-                <th className={`${dt.thCenter} w-24`}>Tool</th>
+                <th className={`${dt.thCenter} w-24`}>จัดการ</th>
               </tr>
             </thead>
             <tbody className={dt.tbody}>
@@ -525,29 +525,29 @@ export default function UsersContent() {
             </h4>
             <div className="space-y-4">
               <div className={form.field}>
-                <label className={form.label}>Username*</label>
+                <Label className={form.label}>ชื่อผู้ใช้*</Label>
                 <div className="relative">
                   <span className="absolute top-1/2 left-4 -translate-y-1/2 text-slate-400">
                     <UserIcon />
                   </span>
-                  <input
+                  <Input
                     type="text"
                     value={newUser.username}
                     onChange={(e) =>
                       setNewUser({ ...newUser, username: e.target.value })
                     }
-                    placeholder="ระบุ Username"
+                    placeholder="ระบุชื่อผู้ใช้"
                     className={`${form.input} pr-5 pl-12`}
                   />
                 </div>
               </div>
               <div className={form.field}>
-                <label className={form.label}>Password*</label>
+                <Label className={form.label}>รหัสผ่าน*</Label>
                 <div className="relative">
                   <span className="absolute top-1/2 left-4 -translate-y-1/2 text-slate-400">
                     <LockIcon />
                   </span>
-                  <input
+                  <Input
                     type={showPassword ? "text" : "password"}
                     value={newUser.password}
                     onChange={(e) =>
@@ -576,8 +576,8 @@ export default function UsersContent() {
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className={form.field}>
-                  <label className={form.label}>First Name*</label>
-                  <input
+                  <Label className={form.label}>ชื่อ*</Label>
+                  <Input
                     type="text"
                     value={newUser.fname}
                     onChange={(e) =>
@@ -588,8 +588,8 @@ export default function UsersContent() {
                   />
                 </div>
                 <div className={form.field}>
-                  <label className={form.label}>Last Name*</label>
-                  <input
+                  <Label className={form.label}>นามสกุล*</Label>
+                  <Input
                     type="text"
                     value={newUser.lname}
                     onChange={(e) =>
@@ -601,12 +601,12 @@ export default function UsersContent() {
                 </div>
               </div>
               <div className={form.field}>
-                <label className={form.label}>Email</label>
+                <Label className={form.label}>อีเมล</Label>
                 <div className="relative">
                   <span className="absolute top-1/2 left-4 -translate-y-1/2 text-slate-400">
                     <EnvelopeIcon />
                   </span>
-                  <input
+                  <Input
                     type="email"
                     value={newUser.email}
                     onChange={(e) =>
@@ -619,26 +619,29 @@ export default function UsersContent() {
               </div>
               <div className="grid grid-cols-2 gap-6">
                 <div className={form.field}>
-                  <label className={form.label}>Role*</label>
-                  <select
+                  <Label className={form.label}>บทบาท*</Label>
+                  <Select
                     value={newUser.roleCode}
-                    onChange={(e) =>
-                      setNewUser({ ...newUser, roleCode: e.target.value })
+                    onValueChange={(val) =>
+                      setNewUser({ ...newUser, roleCode: val })
                     }
-                    className={form.select}
                   >
-                    <option value="">เลือกบทบาท</option>
-                    {roles.map((r) => (
-                      <option key={r.code} value={r.code}>
-                        {r.description || r.code}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger className={form.select}>
+                      <SelectValue placeholder="เลือกบทบาท" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {roles.map((r) => (
+                        <SelectItem key={r.code} value={r.code}>
+                          {r.description || r.code}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {/* Status Toggle Switch */}
                 <div className={form.field}>
-                  <label className={form.label}>Status</label>
+                  <Label className={form.label}>สถานะ</Label>
                   <div
                     onClick={() =>
                       setNewUser({ ...newUser, isActive: !newUser.isActive })

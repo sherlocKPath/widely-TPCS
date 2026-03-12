@@ -15,6 +15,7 @@ import Pagination from "@/components/ui/pagination/Pagination";
 import TableLoader from "@/components/ui/TableLoader";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -245,7 +246,7 @@ export default function StaffContent() {
               setNewStaff(EMPTY_FORM);
               setShowCreateModal(true);
             }}
-            className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
+            className="bg-brand-500 hover:bg-brand-600 flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-md transition active:scale-95"
           >
             <Plus className="h-4 w-4" />
             <span>เพิ่มพนักงาน</span>
@@ -293,7 +294,7 @@ export default function StaffContent() {
                   <SelectTrigger className="focus:border-brand-500 w-full cursor-pointer rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition dark:border-gray-700 dark:bg-gray-900 dark:text-white">
                     <SelectValue placeholder="ทั้งหมด" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent position="popper" side="bottom">
                     <SelectItem value="__all__">ทั้งหมด</SelectItem>
                     <SelectItem value="active">Active</SelectItem>
                     <SelectItem value="inactive">In-Active</SelectItem>
@@ -302,22 +303,21 @@ export default function StaffContent() {
               </div>
             </div>
             <div className="mt-6 flex justify-end gap-2">
-              <button
+              <Button
                 type="button"
+                variant="outline"
                 onClick={handleClearSearch}
-                className={`${btn.base} ${btn.md} ${btn.secondary}`}
               >
                 <RotateCcw className="h-4 w-4" />
                 ล้างค่า
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={handleSearch}
-                className={`${btn.base} ${btn.md} ${btn.primary}`}
               >
                 <Search className="h-4 w-4" />
                 ค้นหา
-              </button>
+              </Button>
             </div>
           </form>
         )}
@@ -350,14 +350,11 @@ export default function StaffContent() {
                     <td className={dt.td}>{staff.staffName}</td>
                     <td className={`${dt.tdMuted} hidden lg:table-cell`}>
                       {staff.createdAt
-                        ? new Date(staff.createdAt).toLocaleDateString(
-                          "th-TH",
-                          {
+                        ? new Date(staff.createdAt).toLocaleDateString("en-GB", {
+                            day: "2-digit",
+                            month: "2-digit",
                             year: "numeric",
-                            month: "short",
-                            day: "numeric",
-                          },
-                        )
+                          })
                         : "-"}
                     </td>
                     <td className={dt.tdCenter}>
@@ -437,8 +434,8 @@ export default function StaffContent() {
         {/* Body */}
         <div className="space-y-5 p-8">
           <div className={form.field}>
-            <label className={form.label}>ชื่อพนักงาน*</label>
-            <input
+            <Label className={form.label}>ชื่อพนักงาน*</Label>
+            <Input
               type="text"
               value={newStaff.staffName}
               onChange={(e) => {
@@ -452,21 +449,21 @@ export default function StaffContent() {
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>สถานะ</label>
+            <Label className={form.label}>สถานะ</Label>
             <div
               onClick={() =>
                 setNewStaff({ ...newStaff, isActive: !newStaff.isActive })
               }
               className={`flex h-[42px] w-full cursor-pointer items-center justify-between rounded-xl border px-4 transition-all ${newStaff.isActive
-                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                : "border-slate-200 bg-slate-50 text-slate-500"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400"
+                : "border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
                 }`}
             >
               <span className="text-sm font-bold">
-                {newStaff.isActive ? "Active" : "In Active"}
+                {newStaff.isActive ? "Active" : "Inactive"}
               </span>
               <div
-                className={`relative h-6 w-11 rounded-full transition-colors ${newStaff.isActive ? "bg-emerald-500" : "bg-slate-300"
+                className={`relative h-6 w-11 rounded-full transition-colors ${newStaff.isActive ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-600"
                   }`}
               >
                 <span
@@ -529,8 +526,8 @@ export default function StaffContent() {
         {/* Body */}
         <div className="space-y-5 p-8">
           <div className={form.field}>
-            <label className={form.label}>ชื่อพนักงาน*</label>
-            <input
+            <Label className={form.label}>ชื่อพนักงาน*</Label>
+            <Input
               type="text"
               value={editForm.staffName ?? ""}
               onChange={(e) => {
@@ -544,21 +541,21 @@ export default function StaffContent() {
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>สถานะ</label>
+            <Label className={form.label}>สถานะ</Label>
             <div
               onClick={() =>
                 setEditForm({ ...editForm, isActive: !(editForm.isActive ?? true) })
               }
               className={`flex h-[42px] w-full cursor-pointer items-center justify-between rounded-xl border px-4 transition-all ${(editForm.isActive ?? true)
-                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                : "border-slate-200 bg-slate-50 text-slate-500"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400"
+                : "border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
                 }`}
             >
               <span className="text-sm font-bold">
-                {(editForm.isActive ?? true) ? "Active" : "In Active"}
+                {(editForm.isActive ?? true) ? "Active" : "Inactive"}
               </span>
               <div
-                className={`relative h-6 w-11 rounded-full transition-colors ${(editForm.isActive ?? true) ? "bg-emerald-500" : "bg-slate-300"
+                className={`relative h-6 w-11 rounded-full transition-colors ${(editForm.isActive ?? true) ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-600"
                   }`}
               >
                 <span
