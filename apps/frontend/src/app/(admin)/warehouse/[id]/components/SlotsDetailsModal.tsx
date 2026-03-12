@@ -23,6 +23,7 @@ export default function SlotsDetailsModal({
             isOpen={isOpen}
             onClose={onClose}
             showCloseButton={false}
+            disableClickOutside={true}
             className="max-w-3xl"
         >
             <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">

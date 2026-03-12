@@ -13,7 +13,7 @@ import TableLoader from "@/components/ui/TableLoader";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Clock, RotateCcw, Search, ChevronUp, ChevronDown } from "lucide-react";
+import { Clock, RotateCcw, Search, ChevronUp, ChevronDown, X } from "lucide-react";
 import { usePermission } from "@/hooks/usePermission";
 import { shiftService } from "@/services/shiftService";
 import { dt } from "@/styles/dataTable";
@@ -436,9 +436,9 @@ export default function ShiftContent() {
           </div>
           <button
             onClick={() => setShowCreateModal(false)}
-            className="rounded-full p-2 transition-colors hover:bg-white/20"
+            className="rounded-full p-2 transition-colors hover:bg-white/10"
           >
-            <CloseIcon />
+            <X size={24} />
           </button>
         </div>
 
@@ -561,9 +561,9 @@ export default function ShiftContent() {
           </div>
           <button
             onClick={() => setShowEditModal(false)}
-            className="rounded-full p-2 transition-colors hover:bg-white/20"
+            className="rounded-full p-2 transition-colors hover:bg-white/10"
           >
-            <CloseIcon />
+            <X size={24} />
           </button>
         </div>
 

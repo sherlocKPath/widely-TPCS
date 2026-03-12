@@ -414,6 +414,7 @@ export default function WarehouseContent() {
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
         showCloseButton={false}
+        disableClickOutside={true}
         className="max-w-md overflow-hidden p-0"
       >
         {/* Modal Header */}

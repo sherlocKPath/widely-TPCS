@@ -290,6 +290,7 @@ export default function AddInboundItemModal({
         isOpen={isOpen}
         onClose={onClose}
         showCloseButton={false}
+        disableClickOutside={true}
         className="max-w-5xl"
       >
         {/* Modal Header */}

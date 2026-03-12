@@ -34,7 +34,7 @@ import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm"; // 1. Import form styles
 import type { ApiResponse } from "@/types/auth";
 import type { UserListItem, CreateUserRequest, RoleOption } from "@/types/user";
-import { RotateCcw, Search, ChevronDown, ChevronUp, Plus, UserCog } from "lucide-react";
+import { RotateCcw, Search, ChevronDown, ChevronUp, Plus, UserCog, X } from "lucide-react";
 import { usePermission } from "@/hooks/usePermission";
 
 const ITEMS_PER_PAGE = 8;
@@ -511,9 +511,9 @@ export default function UsersContent() {
           </div>
           <button
             onClick={() => setShowCreateModal(false)}
-            className="rounded-full p-2 transition-colors hover:bg-white/20"
+            className="rounded-full p-2 transition-colors hover:bg-white/10"
           >
-            <CloseIcon />
+            <X size={24} />
           </button>
         </div>
 

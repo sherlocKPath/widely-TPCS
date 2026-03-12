@@ -46,7 +46,7 @@ export default function DatePickerModal({
       <button
         type="button"
         onClick={handleOpen}
-        className={`flex w-full min-w-0 flex-1 items-center gap-2 rounded border border-gray-300 bg-white px-3 py-2 text-left text-sm transition outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 ${
+        className={`flex w-full min-w-0 flex-1 items-center gap-2 rounded border border-gray-300 bg-white px-3 py-2 text-left text-sm transition outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 ${
           value
             ? "font-semibold text-gray-800 dark:text-white"
             : "text-gray-400"
