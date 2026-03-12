@@ -310,6 +310,17 @@ export default function PackSizeContent() {
   // ---- Helpers ----
   const selectedProduct = products.find((p) => p.productCode === newPackSize.productCode);
 
+  const filteredProductsForSelect = useMemo(() => {
+    if (!modalProductSearch) return products;
+    const term = modalProductSearch.toLowerCase();
+    return products.filter(
+      (p) =>
+        p.productCode.toLowerCase().includes(term) ||
+        (p.productName ?? "").toLowerCase().includes(term) ||
+        (p.productShortName ?? "").toLowerCase().includes(term)
+    );
+  }, [products, modalProductSearch]);
+
   return (
     <div className="space-y-4 p-4 md:p-6">
       {/* Header */}
@@ -592,7 +603,7 @@ export default function PackSizeContent() {
               isLoading={false}
               contentClassName="w-[420px] p-0"
             >
-              {products.map((p) => (
+              {filteredProductsForSelect.map((p) => (
                 <CommandItem
                   key={p.productCode}
                   value={`${p.productCode} ${p.productName} ${p.productShortName ?? ""}`}
