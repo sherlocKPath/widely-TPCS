@@ -21,9 +21,9 @@ import {
 } from "@/components/ui/select";
 import { Settings, RotateCcw, Search, ChevronUp, ChevronDown, Cpu, Info } from "lucide-react";
 import { usePermission } from "@/hooks/usePermission";
-import { machineService } from "@/services/machineService";
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
+import { Button } from "@/components/ui/button";
 import { form } from "@/styles/inputForm";
 import type { ApiResponse } from "@/types/auth";
 import type {
@@ -34,6 +34,7 @@ import type {
 } from "@/types/machine";
 import { toast } from "sonner";
 import { validateMachineCode } from "@/lib/validationForm";
+import { machineService } from "@/services/machineService";
 
 const ITEMS_PER_PAGE = 8;
 
@@ -310,7 +311,7 @@ export default function MachinesContent() {
               setNewMachine(EMPTY_FORM);
               setShowCreateModal(true);
             }}
-            className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
+            className="bg-brand-500 hover:bg-brand-600 flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-md transition active:scale-95"
           >
             <PlusIcon />
             <span>เพิ่มเครื่องจักร</span>
@@ -371,21 +372,18 @@ export default function MachinesContent() {
               </div>
             </div>
             <div className="mt-6 flex justify-end gap-2">
-              <button
+              <Button
                 type="button"
+                variant="outline"
                 onClick={handleClearSearch}
-                className={`${btn.base} ${btn.md} ${btn.secondary}`}
               >
                 <RotateCcw className="h-4 w-4" />
                 ล้างค่า
-              </button>
-              <button
-                type="submit"
-                className={`${btn.base} ${btn.md} ${btn.primary}`}
-              >
+              </Button>
+              <Button type="submit">
                 <Search className="h-4 w-4" />
                 ค้นหา
-              </button>
+              </Button>
             </div>
           </form>
         )}
@@ -504,7 +502,7 @@ export default function MachinesContent() {
         {/* Body */}
         <div className="space-y-5 p-8">
           <div className={form.field}>
-            <Label className={form.label}>รหัสเครื่องจักร (Machine Code)*</Label>
+            <Label className={form.label}>รหัสเครื่องจักร*</Label>
             <Input
               type="text"
               value={newMachine.machineCode}
@@ -525,7 +523,7 @@ export default function MachinesContent() {
           </div>
 
           <div className={form.field}>
-            <Label className={form.label}>ชื่อเครื่องจักร (Machine Name)*</Label>
+            <Label className={form.label}>ชื่อเครื่องจักร*</Label>
             <Input
               type="text"
               value={newMachine.machineName}
@@ -536,7 +534,7 @@ export default function MachinesContent() {
           </div>
 
           <div className={form.field}>
-            <Label className={form.label}>ประเภทเครื่องจักร (Machine Type)*</Label>
+            <Label className={form.label}>ประเภทเครื่องจักร*</Label>
             <Select
               value={newMachine.machineType || "__none__"}
               onValueChange={(val) => setNewMachine({ ...newMachine, machineType: val === "__none__" ? "" : val })}
@@ -556,7 +554,7 @@ export default function MachinesContent() {
           </div>
 
           <div className={form.field}>
-            <Label className={form.label}>รายละเอียด (Description)</Label>
+            <Label className={form.label}>รายละเอียด</Label>
             <Input
               type="text"
               value={newMachine.description}

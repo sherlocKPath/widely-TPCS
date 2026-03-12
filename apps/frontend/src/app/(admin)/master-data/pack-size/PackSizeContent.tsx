@@ -331,7 +331,7 @@ export default function PackSizeContent() {
               setProductPopoverOpen(false);
               setShowCreateModal(true);
             }}
-            className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
+            className="bg-brand-500 hover:bg-brand-600 flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-md transition active:scale-95"
           >
             <PlusIcon />
             <span>เพิ่ม Pack Size</span>
@@ -368,7 +368,7 @@ export default function PackSizeContent() {
                   onChange={(e) => setSearchProductCode(e.target.value)}
                   type="text"
                   placeholder="ระบุรหัสหรือชื่อสินค้า"
-                  className="w-full"
+                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
               </div>
               <div className="space-y-2">
@@ -378,26 +378,23 @@ export default function PackSizeContent() {
                   onChange={(e) => setSearchPackSizeCode(e.target.value)}
                   type="text"
                   placeholder="ระบุรหัสหรือคำอธิบาย Pack Size"
-                  className="w-full"
+                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
               </div>
             </div>
             <div className="mt-6 flex justify-end gap-2">
-              <button
+              <Button
                 type="button"
+                variant="outline"
                 onClick={handleClearSearch}
-                className={`${btn.base} ${btn.md} ${btn.secondary}`}
               >
                 <RotateCcw className="h-4 w-4" />
                 ล้างค่า
-              </button>
-              <button
-                type="submit"
-                className={`${btn.base} ${btn.md} ${btn.primary}`}
-              >
+              </Button>
+              <Button type="submit">
                 <Search className="h-4 w-4" />
                 ค้นหา
-              </button>
+              </Button>
             </div>
           </form>
         )}
@@ -583,7 +580,7 @@ export default function PackSizeContent() {
         <div className="space-y-5 p-8">
           {/* Product Code — Searchable Dropdown (Popover + Command) */}
           <div className={form.field}>
-            <Label className={form.label}>รหัสสินค้า (Product Code)*</Label>
+            <Label className={form.label}>รหัสสินค้า*</Label>
             <MobileSearchSelect
               open={productPopoverOpen}
               onOpenChange={setProductPopoverOpen}
@@ -593,6 +590,7 @@ export default function PackSizeContent() {
               searchValue={modalProductSearch}
               onSearchChange={setModalProductSearch}
               isLoading={false}
+              contentClassName="w-[420px] p-0"
             >
               {products.map((p) => (
                 <CommandItem
@@ -664,7 +662,7 @@ export default function PackSizeContent() {
           </div>
 
           <div className={form.field}>
-            <Label className={form.label}>จำนวนชิ้น/แพ็ค (Amount)*</Label>
+            <Label className={form.label}>จำนวนชิ้น/แพ็ค*</Label>
             <Input
               type="number"
               min={1}

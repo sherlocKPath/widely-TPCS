@@ -28,7 +28,7 @@ export const dt = {
   
   // Pagination Buttons - ปรับให้ดู Modern ขึ้น
   pageBtn: "flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold text-gray-600 transition-all hover:bg-gray-200 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white",
-  pageBtnActive: "flex h-8 w-8 items-center justify-center rounded-lg bg-brand-500 text-xs font-bold text-white shadow-md hover:bg-brand-600",
+  pageBtnActive: "flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white shadow-md hover:bg-slate-800 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-200",
   navBtn: "flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-500 shadow-sm transition-all hover:border-gray-300 hover:bg-gray-50 hover:text-gray-700 disabled:opacity-40 disabled:cursor-not-allowed dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400",
 
   // Search bar - ปรับสีพื้นหลังให้เข้มขึ้นตามที่ขอ

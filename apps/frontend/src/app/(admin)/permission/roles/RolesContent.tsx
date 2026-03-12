@@ -14,6 +14,7 @@ import type { ApiResponse } from "@/types/auth";
 import type { RoleListItem, CreateRoleRequest } from "@/types/role";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import TableLoader from "@/components/ui/TableLoader";
 import { validateRoleCode } from "@/lib/validationForm";
 import { form } from "@/styles/inputForm";
@@ -148,7 +149,7 @@ export default function RolesContent() {
         {canCreate && (
           <button
             onClick={() => setShowAddModal(true)}
-            className={`${btn.base} ${btn.primary} ${btn.md}`}
+            className="bg-brand-500 hover:bg-brand-600 flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-md transition active:scale-95"
           >
             <Plus className="h-4 w-4" />
             <span>เพิ่มบทบาท</span>
@@ -176,42 +177,27 @@ export default function RolesContent() {
                 <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">
                   ชื่อบทบาท (Role)
                 </Label>
-                <div className="relative w-full overflow-hidden transition-all duration-300 md:w-80">
-                  <Input
-                    type="text"
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                    placeholder="ระบุชื่อบทบาท"
-                    className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-                  />
-                  {searchInput && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchInput("")}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  )}
-                </div>
+                <Input
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="ระบุชื่อบทบาท"
+                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                />
               </div>
             </div>
             <div className="mt-6 flex justify-end gap-2">
-              <button
+              <Button
                 type="button"
+                variant="outline"
                 onClick={handleClearSearch}
-                className={`${btn.base} ${btn.secondary} ${btn.md}`}
               >
                 <RotateCcw className="h-4 w-4" />
                 ล้างค่า
-              </button>
-              <button
-                type="submit"
-                className={`${btn.base} ${btn.primary} ${btn.md}`}
-              >
+              </Button>
+              <Button type="submit">
                 <Search className="h-4 w-4" />
                 ค้นหา
-              </button>
+              </Button>
             </div>
           </form>
         )}
@@ -316,11 +302,10 @@ export default function RolesContent() {
 
         <div className="space-y-6 p-8">
           <div className={form.field}>
-            <label className={form.label}>
+            <Label className={form.label}>
               Role Code *
-            </label>
-            <input
-              type="text"
+            </Label>
+            <Input
               value={newRole.code}
               onChange={(e) => {
                 const filtered = e.target.value
@@ -340,9 +325,9 @@ export default function RolesContent() {
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>
+            <Label className={form.label}>
               Description
-            </label>
+            </Label>
             <textarea
               rows={4}
               value={newRole.description}

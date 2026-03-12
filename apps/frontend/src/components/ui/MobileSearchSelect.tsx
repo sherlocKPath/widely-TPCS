@@ -28,6 +28,7 @@ interface MobileSearchSelectProps {
   onSearchChange: (value: string) => void;
   isLoading?: boolean;
   children: React.ReactNode;
+  contentClassName?: string;
 }
 
 export default function MobileSearchSelect({
@@ -40,6 +41,7 @@ export default function MobileSearchSelect({
   onSearchChange,
   isLoading,
   children,
+  contentClassName,
 }: MobileSearchSelectProps) {
   const [isDesktop, setIsDesktop] = useState(true);
   const mobileInputRef = useRef<HTMLInputElement>(null);
@@ -78,7 +80,7 @@ export default function MobileSearchSelect({
       <Popover open={open} onOpenChange={onOpenChange}>
         <PopoverTrigger asChild>{triggerButton}</PopoverTrigger>
         <PopoverPortal>
-          <PopoverContent className="w-80 p-0" side="bottom" align="start">
+          <PopoverContent className={contentClassName || "w-80 p-0"} side="bottom" align="start">
             <Command>
               <CommandInput
                 placeholder={searchPlaceholder}

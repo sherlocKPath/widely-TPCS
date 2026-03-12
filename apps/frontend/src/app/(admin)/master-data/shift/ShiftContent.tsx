@@ -12,6 +12,7 @@ import Pagination from "@/components/ui/pagination/Pagination";
 import TableLoader from "@/components/ui/TableLoader";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import { Clock, RotateCcw, Search, ChevronUp, ChevronDown } from "lucide-react";
 import { usePermission } from "@/hooks/usePermission";
 import { shiftService } from "@/services/shiftService";
@@ -258,7 +259,7 @@ export default function ShiftContent() {
               setNewShift(EMPTY_FORM);
               setShowCreateModal(true);
             }}
-            className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
+            className="bg-brand-500 hover:bg-brand-600 flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-md transition active:scale-95"
           >
             <PlusIcon />
             <span>เพิ่มกะผลิต</span>
@@ -300,21 +301,18 @@ export default function ShiftContent() {
               </div>
             </div>
             <div className="mt-6 flex justify-end gap-2">
-              <button
+              <Button
                 type="button"
+                variant="outline"
                 onClick={handleClearSearch}
-                className={`${btn.base} ${btn.md} ${btn.secondary}`}
               >
                 <RotateCcw className="h-4 w-4" />
                 ล้างค่า
-              </button>
-              <button
-                type="submit"
-                className={`${btn.base} ${btn.md} ${btn.primary}`}
-              >
+              </Button>
+              <Button type="submit">
                 <Search className="h-4 w-4" />
                 ค้นหา
-              </button>
+              </Button>
             </div>
           </form>
         )}
@@ -447,8 +445,8 @@ export default function ShiftContent() {
         {/* Body */}
         <div className="space-y-5 p-8">
           <div className={form.field}>
-            <label className={form.label}>ชื่อกะ (Shift Name)*</label>
-            <input
+            <Label className={form.label}>ชื่อกะ*</Label>
+            <Input
               type="text"
               value={newShift.name}
               onChange={(e) => setNewShift({ ...newShift, name: e.target.value })}
@@ -460,8 +458,8 @@ export default function ShiftContent() {
 
           <div className="grid grid-cols-2 gap-4">
             <div className={form.field}>
-              <label className={form.label}>เวลาเริ่ม*</label>
-              <input
+              <Label className={form.label}>เวลาเริ่ม*</Label>
+              <Input
                 type="text"
                 value={newShift.startTime}
                 onChange={(e) => setNewShift({ ...newShift, startTime: formatTimeInput(e.target.value) })}
@@ -471,8 +469,8 @@ export default function ShiftContent() {
               />
             </div>
             <div className={form.field}>
-              <label className={form.label}>เวลาสิ้นสุด*</label>
-              <input
+              <Label className={form.label}>เวลาสิ้นสุด*</Label>
+              <Input
                 type="text"
                 value={newShift.endTime}
                 onChange={(e) => setNewShift({ ...newShift, endTime: formatTimeInput(e.target.value) })}
@@ -484,8 +482,8 @@ export default function ShiftContent() {
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>คำอธิบาย</label>
-            <input
+            <Label className={form.label}>คำอธิบาย</Label>
+            <Input
               type="text"
               value={newShift.description}
               onChange={(e) => setNewShift({ ...newShift, description: e.target.value })}
@@ -495,7 +493,7 @@ export default function ShiftContent() {
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>สถานะ</label>
+            <Label className={form.label}>สถานะ</Label>
             <div
               onClick={() =>
                 setNewShift({ ...newShift, isActive: !newShift.isActive })
@@ -572,8 +570,8 @@ export default function ShiftContent() {
         {/* Body */}
         <div className="space-y-5 p-8">
           <div className={form.field}>
-            <label className={form.label}>ชื่อกะ (Shift Name)*</label>
-            <input
+            <Label className={form.label}>ชื่อกะ*</Label>
+            <Input
               type="text"
               value={editForm.name ?? ""}
               onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
@@ -585,8 +583,8 @@ export default function ShiftContent() {
 
           <div className="grid grid-cols-2 gap-4">
             <div className={form.field}>
-              <label className={form.label}>เวลาเริ่ม*</label>
-              <input
+              <Label className={form.label}>เวลาเริ่ม*</Label>
+              <Input
                 type="text"
                 value={editForm.startTime ?? ""}
                 onChange={(e) => setEditForm({ ...editForm, startTime: formatTimeInput(e.target.value) })}
@@ -596,8 +594,8 @@ export default function ShiftContent() {
               />
             </div>
             <div className={form.field}>
-              <label className={form.label}>เวลาสิ้นสุด*</label>
-              <input
+              <Label className={form.label}>เวลาสิ้นสุด*</Label>
+              <Input
                 type="text"
                 value={editForm.endTime ?? ""}
                 onChange={(e) => setEditForm({ ...editForm, endTime: formatTimeInput(e.target.value) })}
@@ -609,8 +607,8 @@ export default function ShiftContent() {
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>คำอธิบาย</label>
-            <input
+            <Label className={form.label}>คำอธิบาย</Label>
+            <Input
               type="text"
               value={editForm.description ?? ""}
               onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
@@ -620,7 +618,7 @@ export default function ShiftContent() {
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>สถานะ</label>
+            <Label className={form.label}>สถานะ</Label>
             <div
               onClick={() =>
                 setEditForm({ ...editForm, isActive: !(editForm.isActive ?? true) })
