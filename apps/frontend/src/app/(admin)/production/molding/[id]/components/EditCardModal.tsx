@@ -144,7 +144,8 @@ export default function EditCardModal({
   };
 
   return (
-    <Modal isOpen={!!activeModal} onClose={onClose} showCloseButton={false} className="max-w-lg border-none !p-0">
+    <Modal isOpen={!!activeModal} onClose={onClose} showCloseButton={false} disableClickOutside={true} className="max-w-lg border-none !p-0">
+      <form onSubmit={(e) => { e.preventDefault(); handleSave(); }}>
       {/* Modal Header */}
       <div className="flex items-center justify-between border-b border-slate-50 bg-brand-500 p-8 text-white rounded-t-[20px]">
         <div className="flex items-center space-x-3">
@@ -313,18 +314,20 @@ export default function EditCardModal({
       {/* Modal Footer */}
       <div className="flex space-x-4 border-t bg-slate-50 p-6 rounded-b-[20px]">
         <button
+          type="button"
           onClick={onClose}
           className={`${btn.base} ${btn.ghost} ${btn.md} flex-1 uppercase tracking-widest`}
         >
           ยกเลิก
         </button>
         <button
-          onClick={handleSave}
+          type="submit"
           className={`${btn.base} ${btn.primary} ${btn.md} flex-1 uppercase tracking-widest`}
         >
           <Save size={16} /> <span>บันทึก</span>
         </button>
       </div>
+      </form>
     </Modal>
   );
 }
