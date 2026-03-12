@@ -33,7 +33,7 @@ import type {
   CreateStaffRequest,
   UpdateStaffRequest,
 } from "@/types/staff";
-import { RotateCcw, Search, ChevronDown, ChevronUp, Plus, Users } from "lucide-react";
+import { RotateCcw, Search, ChevronDown, X, Users, Plus, ChevronUp } from "lucide-react";
 import { toast } from "sonner";
 import { usePermission } from "@/hooks/usePermission";
 import { validateStaffName } from "@/lib/validationForm";
@@ -425,9 +425,9 @@ export default function StaffContent() {
           </div>
           <button
             onClick={() => setShowCreateModal(false)}
-            className="rounded-full p-2 transition-colors hover:bg-white/20"
+            className="rounded-full p-2 transition-colors hover:bg-white/10"
           >
-            <CloseIcon />
+            <X size={24} />
           </button>
         </div>
 
@@ -517,9 +517,9 @@ export default function StaffContent() {
           </div>
           <button
             onClick={() => setShowEditModal(false)}
-            className="rounded-full p-2 transition-colors hover:bg-white/20"
+            className="rounded-full p-2 transition-colors hover:bg-white/10"
           >
-            <CloseIcon />
+            <X size={24} />
           </button>
         </div>
 

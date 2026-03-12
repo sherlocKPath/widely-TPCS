@@ -144,6 +144,7 @@ public class WarehouseOutboundService : IWarehouseOutboundService
                     CreatedAt = DateTime.UtcNow,
                     CreatedBy = createdBy,
                 };
+                issue.GoodsIssueItems ??= new List<GoodsIssueItem>();
                 issue.GoodsIssueItems.Add(item);
                 await _context.GoodsIssueItems.AddAsync(item);
             }

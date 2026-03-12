@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Package, RotateCcw, Search, ChevronUp, ChevronsUpDown, ChevronDown, Info } from "lucide-react";
+import { Package, RotateCcw, Search, ChevronUp, ChevronsUpDown, ChevronDown, Info, ArrowUpDown, X } from "lucide-react";
 import { usePermission } from "@/hooks/usePermission";
 import { Button } from "@/components/ui/button";
 import {
@@ -581,9 +581,9 @@ export default function PackSizeContent() {
           </div>
           <button
             onClick={() => setShowCreateModal(false)}
-            className="rounded-full p-2 transition-colors hover:bg-white/20"
+            className="rounded-full p-2 transition-colors hover:bg-white/10"
           >
-            <CloseIcon />
+            <X size={24} />
           </button>
         </div>
 
@@ -732,9 +732,9 @@ export default function PackSizeContent() {
           </div>
           <button
             onClick={() => setShowEditModal(false)}
-            className="rounded-full p-2 transition-colors hover:bg-white/20"
+            className="rounded-full p-2 transition-colors hover:bg-white/10"
           >
-            <CloseIcon />
+            <X size={24} />
           </button>
         </div>
 
@@ -742,7 +742,7 @@ export default function PackSizeContent() {
         <div className="space-y-5 p-8">
           {/* ProductCode — read-only */}
           <div className={form.field}>
-            <Label className={form.label}>รหัสสินค้า (Product Code)</Label>
+            <Label className={form.label}>รหัสสินค้า*</Label>
             <Input
               type="text"
               value={editTarget?.productCode ?? ""}
@@ -796,7 +796,7 @@ export default function PackSizeContent() {
           </div>
 
           <div className={form.field}>
-            <Label className={form.label}>จำนวนชิ้น/แพ็ค (Amount)*</Label>
+            <Label className={form.label}>จำนวนชิ้น/แพ็ค*</Label>
             <Input
               type="number"
               min={1}

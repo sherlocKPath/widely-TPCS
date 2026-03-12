@@ -294,9 +294,9 @@ export default function RolesContent() {
           </div>
           <button
             onClick={() => setShowAddModal(false)}
-            className="rounded-full p-2 transition-colors hover:bg-white/20"
+            className="rounded-full p-2 transition-colors hover:bg-white/10"
           >
-            <CloseIcon />
+            <X size={24} />
           </button>
         </div>
 
