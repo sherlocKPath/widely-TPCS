@@ -66,8 +66,14 @@ export default function GeneralIssuesRecord({ productionOrderId, remark, onSaved
       newIssues = newIssues.map(i => i.id === editingIssue.id ? { ...i, text: issueText } : i);
     } else {
       const fullName = user ? `${user.fname || ""} ${user.lname || ""}`.trim() : "";
+      
+      // Fallback for crypto.randomUUID() in non-secure contexts (HTTP IP)
+      const uuid = typeof crypto !== 'undefined' && crypto.randomUUID 
+        ? crypto.randomUUID() 
+        : Math.random().toString(36).substring(2, 11) + '-' + Date.now();
+
       newIssues.push({
-        id: crypto.randomUUID(),
+        id: uuid,
         text: issueText,
         createdBy: fullName || user?.username || "Admin Staff",
         createdAt: new Date().toISOString()
