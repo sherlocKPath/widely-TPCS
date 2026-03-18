@@ -61,3 +61,65 @@ export function validateRoleCode(code: string): string | null {
   
   return null;
 }
+
+/** ตรวจสอบค่าจำนวนเต็มบวก — ไม่ให้ใส่จำนวนลบหรือจุดทศนิยม คืนค่า 0 เมื่อค่าว่าง */
+export function sanitizePositiveInteger(value: string): number {
+  if (value === "") return 0;
+  // ลบอักขระที่ไม่ใช่ตัวเลข (รวมถึง - และ .)
+  const digitsOnly = value.replace(/[^0-9]/g, "");
+  if (!digitsOnly) return 0;
+  return parseInt(digitsOnly, 10);
+}
+
+/** ตรวจสอบค่าจำนวน — ห้ามเป็น 0, ค่าติดลบ, หรือค่าว่าง */
+export function validatePositiveQty(
+  value: number | "" | null | undefined,
+  fieldName: string,
+): string | null {
+  if (value === "" || value == null) {
+    return `กรุณาระบุ${fieldName}`;
+  }
+  if (value < 0) {
+    return `${fieldName}ต้องไม่เป็นค่าติดลบ`;
+  }
+  if (value === 0) {
+    return `${fieldName}ต้องมากกว่า 0`;
+  }
+  return null;
+}
+
+/** บล็อกไม่ให้พิมพ์เครื่องหมาย -, +, ., e ใน input[type=number] */
+export function blockNonDigitKeys(e: KeyboardEvent) {
+  if (["-", "+", ".", "e", "E"].includes(e.key)) {
+    e.preventDefault();
+  }
+}
+
+/** ตรวจสอบเวลาเริ่มและสิ้นสุดกะการทำงาน */
+export function validateShiftTimes(startTime: string, endTime: string): string | null {
+  const s = startTime?.trim();
+  const e = endTime?.trim();
+  
+  if (!s || !e) return "กรุณาระบุเวลาเริ่มและเวลาสิ้นสุดให้ครบถ้วน";
+  
+  const timeFormat = /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/;
+  if (!timeFormat.test(s) || !timeFormat.test(e)) {
+    return "รูปแบบเวลาไม่ถูกต้อง (ตัวอย่าง: 08:00)";
+  }
+
+  if (s === e) return "เวลาเริ่มและเวลาสิ้นสุดไม่ควรเป็นเวลาเดียวกัน";
+  // if (s > e) return "เวลาสิ้นสุดต้องไม่น้อยกว่าเวลาเริ่มกะ";
+  
+  return null;
+}
+
+/** ตรวจสอบความถูกต้องของข้อมูล Shift ทั้งหมดก่อนบันทึก */
+export function validateShiftForm(name: string, startTime: string, endTime: string): string | null {
+  const trimmedName = name.trim();
+  if (!trimmedName) return "กรุณาระบุชื่อกะ";
+  
+  const timeError = validateShiftTimes(startTime, endTime);
+  if (timeError) return timeError;
+  
+  return null;
+}

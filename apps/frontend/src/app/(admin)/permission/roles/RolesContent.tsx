@@ -175,7 +175,7 @@ export default function RolesContent() {
             <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
               <div className="space-y-2">
                 <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">
-                  ชื่อบทบาท (Role)
+                  ชื่อบทบาท
                 </Label>
                 <Input
                   value={searchInput}
