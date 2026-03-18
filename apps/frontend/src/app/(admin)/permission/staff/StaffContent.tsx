@@ -327,6 +327,7 @@ export default function StaffContent() {
           <table className={dt.table}>
             <thead className={dt.thead}>
               <tr>
+                <th className={`${dt.thCenter} w-16`}>ลำดับ</th>
                 <th className={dt.th}>ชื่อพนักงาน</th>
                 <th className={`${dt.th} hidden lg:table-cell`}>
                   วันที่เพิ่มข้อมูล
@@ -337,24 +338,29 @@ export default function StaffContent() {
             </thead>
             <tbody className={dt.tbody}>
               {loading ? (
-                <TableLoader colSpan={4} />
+                <TableLoader colSpan={5} />
               ) : paginatedStaff.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className={dt.empty}>
+                  <td colSpan={5} className={dt.empty}>
                     ไม่พบข้อมูลพนักงาน
                   </td>
                 </tr>
               ) : (
-                paginatedStaff.map((staff) => (
+                paginatedStaff.map((staff, index) => (
                   <tr key={staff.id} className={dt.tr}>
+                    <td className={dt.tdCenter}>
+                      <span className="font-bold text-gray-400">
+                        {(currentPage - 1) * ITEMS_PER_PAGE + index + 1}
+                      </span>
+                    </td>
                     <td className={dt.td}>{staff.staffName}</td>
                     <td className={`${dt.tdMuted} hidden lg:table-cell`}>
                       {staff.createdAt
                         ? new Date(staff.createdAt).toLocaleDateString("en-GB", {
-                            day: "2-digit",
-                            month: "2-digit",
-                            year: "numeric",
-                          })
+                          day: "2-digit",
+                          month: "2-digit",
+                          year: "numeric",
+                        })
                         : "-"}
                     </td>
                     <td className={dt.tdCenter}>

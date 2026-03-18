@@ -13,6 +13,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import AddJobModal from "./components/AddJobModal";
 import AddStaffModal from "./components/AddStaffModal";
 import { usePermission } from "@/hooks/usePermission";
+import { sanitizePositiveInteger, blockNonDigitKeys } from "@/lib/validationForm";
 
 // ── Local state types ──
 interface LocalStaff {
@@ -95,8 +96,7 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
   // ── Handlers ──
   const handlePerfChange = useCallback(
     (staffIdx: number, itemId: string, field: "qtyA" | "qtyB", value: string) => {
-      const num = value === "" ? 0 : parseInt(value, 10);
-      if (isNaN(num)) return;
+      const num = sanitizePositiveInteger(value);
       setLocalStaffs((prev) => {
         const next = [...prev];
         const staff = { ...next[staffIdx] };
@@ -509,6 +509,7 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
                             min={0}
                             value={perf.qtyA || ""}
                             onChange={(e) => handlePerfChange(staffIdx, item.id, "qtyA", e.target.value)}
+                            onKeyDown={(e) => blockNonDigitKeys(e.nativeEvent)}
                             disabled={isFinished}
                             className="w-full rounded-lg border border-gray-200 bg-white px-2 py-2 text-center text-sm font-semibold text-gray-800 outline-none transition focus:border-brand-400 focus:ring-1 focus:ring-brand-400 disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-700 dark:bg-gray-900 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
                           />
@@ -519,6 +520,7 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
                             min={0}
                             value={perf.qtyB || ""}
                             onChange={(e) => handlePerfChange(staffIdx, item.id, "qtyB", e.target.value)}
+                            onKeyDown={(e) => blockNonDigitKeys(e.nativeEvent)}
                             disabled={isFinished}
                             className="w-full rounded-lg border border-gray-200 bg-white px-2 py-2 text-center text-sm font-semibold text-gray-800 outline-none transition focus:border-brand-400 focus:ring-1 focus:ring-brand-400 disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-700 dark:bg-gray-900 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
                           />

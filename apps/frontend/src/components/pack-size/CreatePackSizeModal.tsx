@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Package, X } from "lucide-react";
+import { Package, X, Info } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm";
@@ -9,20 +9,9 @@ import { packSizeService } from "@/services/packSizeService";
 import type { CreatePackSizeRequest } from "@/types/packSize";
 import type { ApiResponse } from "@/types/auth";
 import { toast } from "sonner";
+import { validatePackSizeCode } from "@/lib/validationForm";
 
-// ---- Validation Helpers (same as PackSizeContent) ----
-const THAI_CHAR_REGEX = /[\u0E00-\u0E7F]/;
-const ONLY_DIGITS_REGEX = /^\d+$/;
 
-function validatePackSizeCode(code: string): string | null {
-  const trimmed = code.trim();
-  if (!trimmed) return "กรุณากรอกรหัส Pack Size";
-  if (THAI_CHAR_REGEX.test(trimmed))
-    return "รหัส Pack Size ห้ามมีภาษาไทย";
-  if (ONLY_DIGITS_REGEX.test(trimmed))
-    return "รหัส Pack Size ห้ามเป็นตัวเลขล้วน (ตัวอย่าง : BOX-50, 12-PKG)";
-  return null;
-}
 
 interface CreatePackSizeModalProps {
   isOpen: boolean;
@@ -146,13 +135,20 @@ export default function CreatePackSizeModal({
             type="text"
             value={formState.packSizeCode}
             onChange={(e) => {
-              setFormState({ ...formState, packSizeCode: e.target.value });
+              const filtered = e.target.value.toUpperCase().replace(/[^A-Z0-9!@#$%^&*()_+\-=\[\]{};':"\\|,.<>/ ?]/g, "");
+              setFormState({ ...formState, packSizeCode: filtered });
               setError("");
             }}
             placeholder="ตัวอย่าง : 12-PKG"
             className={form.input}
             autoFocus
           />
+          <div className="mt-1.5 flex items-center gap-1.5 text-blue-500 dark:text-blue-400">
+            <Info className="h-4 w-4 shrink-0" />
+            <span className="text-[11px] font-medium sm:text-xs">
+              อนุญาตเฉพาะตัวอักษรภาษาอังกฤษพิมพ์ใหญ่ ตัวเลข และเครื่องหมายพิเศษ
+            </span>
+          </div>
         </div>
 
         <div className={form.field}>

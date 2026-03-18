@@ -11,6 +11,7 @@ import {
 import Pagination from "@/components/ui/pagination/Pagination";
 import TableLoader from "@/components/ui/TableLoader";
 import { Input } from "@/components/ui/input";
+import { TimePickerModal } from "@/components/ui/TimePickerModal";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Clock, RotateCcw, Search, ChevronUp, ChevronDown, X } from "lucide-react";
@@ -26,15 +27,12 @@ import type {
   UpdateShiftRequest,
 } from "@/types/shift";
 import { toast } from "sonner";
+import { validateShiftForm } from "@/lib/validationForm";
 
 const ITEMS_PER_PAGE = 8;
 
 
-function formatTimeInput(raw: string): string {
-  const digits = raw.replace(/\D/g, "").slice(0, 4);
-  if (digits.length <= 2) return digits;
-  return `${digits.slice(0, 2)}:${digits.slice(2)}`;
-}
+
 
 const EMPTY_FORM: CreateShiftRequest = {
   name: "",
@@ -124,16 +122,10 @@ export default function ShiftContent() {
 
   // ---- Create Handler ----
   const handleCreate = async () => {
-    if (!newShift.name.trim()) {
-      setCreateError("กรุณาระบุชื่อกะ");
-      return;
-    }
-    if (!newShift.startTime) {
-      setCreateError("กรุณาระบุเวลาเริ่มกะ");
-      return;
-    }
-    if (!newShift.endTime) {
-      setCreateError("กรุณาระบุเวลาสิ้นสุดกะ");
+    const error = validateShiftForm(newShift.name, newShift.startTime, newShift.endTime);
+    if (error) {
+      setCreateError(error);
+      toast.error(error);
       return;
     }
     try {
@@ -159,34 +151,19 @@ export default function ShiftContent() {
 
   // ---- Edit Handlers ----
   const handleEditClick = (item: ShiftListItem) => {
-    setEditTarget(item);
-    setEditForm({
-      name: item.name,
-      startTime: item.startTime,
-      endTime: item.endTime,
-      isActive: item.isActive,
-      description: item.description ?? "",
-    });
     setEditError("");
+    setEditTarget(item);
+    setEditForm({ ...item, description: item.description ?? "" });
     setShowEditModal(true);
   };
 
   const handleEditSave = async () => {
     if (!editTarget) return;
 
-    // Validate shift name (required)
-    if (!(editForm.name ?? "").trim()) {
-      setEditError("กรุณาระบุชื่อกะ");
-      return;
-    }
-    // Validate start time (required)
-    if (!(editForm.startTime ?? "").trim()) {
-      setEditError("กรุณาระบุเวลาเริ่มกะ");
-      return;
-    }
-    // Validate end time (required)
-    if (!(editForm.endTime ?? "").trim()) {
-      setEditError("กรุณาระบุเวลาสิ้นสุดกะ");
+    const error = validateShiftForm(editForm.name ?? "", editForm.startTime ?? "", editForm.endTime ?? "");
+    if (error) {
+      setEditError(error);
+      toast.error(error);
       return;
     }
 
@@ -256,7 +233,7 @@ export default function ShiftContent() {
           <button
             onClick={() => {
               setCreateError("");
-              setNewShift(EMPTY_FORM);
+              setNewShift({ name: "", startTime: "", endTime: "", description: "", isActive: true });
               setShowCreateModal(true);
             }}
             className="bg-brand-500 hover:bg-brand-600 flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-md transition active:scale-95"
@@ -322,7 +299,7 @@ export default function ShiftContent() {
           <table className={dt.table}>
             <thead className={dt.thead}>
               <tr>
-                <th className={`${dt.thCenter} w-12 border-r border-gray-200 dark:border-gray-700`}>#</th>
+                <th className={`${dt.thCenter} w-12 border-r border-gray-200 dark:border-gray-700`}>ลำดับ</th>
                 <th className={`${dt.th} w-40 border-r border-gray-200 dark:border-gray-700`}>ชื่อกะ</th>
                 <th className={`${dt.thCenter} w-32 border-r border-gray-200 dark:border-gray-700`}>เวลาเริ่ม</th>
                 <th className={`${dt.thCenter} w-32 border-r border-gray-200 dark:border-gray-700`}>เวลาสิ้นสุด</th>
@@ -459,23 +436,17 @@ export default function ShiftContent() {
           <div className="grid grid-cols-2 gap-4">
             <div className={form.field}>
               <Label className={form.label}>เวลาเริ่ม*</Label>
-              <Input
-                type="text"
+              <TimePickerModal
                 value={newShift.startTime}
-                onChange={(e) => setNewShift({ ...newShift, startTime: formatTimeInput(e.target.value) })}
-                placeholder="HH:MM"
-                maxLength={5}
+                onChange={(val) => setNewShift({ ...newShift, startTime: val })}
                 className={form.input}
               />
             </div>
             <div className={form.field}>
               <Label className={form.label}>เวลาสิ้นสุด*</Label>
-              <Input
-                type="text"
+              <TimePickerModal
                 value={newShift.endTime}
-                onChange={(e) => setNewShift({ ...newShift, endTime: formatTimeInput(e.target.value) })}
-                placeholder="HH:MM"
-                maxLength={5}
+                onChange={(val) => setNewShift({ ...newShift, endTime: val })}
                 className={form.input}
               />
             </div>
@@ -584,23 +555,17 @@ export default function ShiftContent() {
           <div className="grid grid-cols-2 gap-4">
             <div className={form.field}>
               <Label className={form.label}>เวลาเริ่ม*</Label>
-              <Input
-                type="text"
+              <TimePickerModal
                 value={editForm.startTime ?? ""}
-                onChange={(e) => setEditForm({ ...editForm, startTime: formatTimeInput(e.target.value) })}
-                placeholder="HH:MM"
-                maxLength={5}
+                onChange={(val) => setEditForm({ ...editForm, startTime: val })}
                 className={form.input}
               />
             </div>
             <div className={form.field}>
               <Label className={form.label}>เวลาสิ้นสุด*</Label>
-              <Input
-                type="text"
+              <TimePickerModal
                 value={editForm.endTime ?? ""}
-                onChange={(e) => setEditForm({ ...editForm, endTime: formatTimeInput(e.target.value) })}
-                placeholder="HH:MM"
-                maxLength={5}
+                onChange={(val) => setEditForm({ ...editForm, endTime: val })}
                 className={form.input}
               />
             </div>

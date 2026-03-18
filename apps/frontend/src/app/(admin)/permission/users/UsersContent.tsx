@@ -416,7 +416,7 @@ export default function UsersContent() {
                     <td className={`${dt.td} font-bold`}>{user.username}</td>
                     <td className={dt.td}>
                       <span
-                        className={`rounded-lg border px-3 py-1 text-[10px] font-black tracking-wider uppercase ${getRoleBadgeColor(user.roleCode)}`}
+                        // className={`rounded-lg border px-3 py-1 text-[10px] font-black tracking-wider uppercase ${getRoleBadgeColor(user.roleCode)}`}
                       >
                         {user.roleDescription || user.roleCode}
                       </span>

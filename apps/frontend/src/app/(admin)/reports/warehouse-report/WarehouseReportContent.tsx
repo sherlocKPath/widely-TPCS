@@ -257,7 +257,7 @@ export default function WarehouseReportContent() {
         <div className="space-y-6 p-4 md:p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center space-x-3">
-                    <span className="text-slate-500">
+                    <span className="text-brand-500">
                         <BarChart3 className="h-6 w-6" />
                     </span>
                     <h2 className="text-xl font-semibold text-gray-800 dark:text-white/90">
