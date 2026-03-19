@@ -388,7 +388,7 @@ export default function MaterialsContent() {
                 <th className={`${dt.thCenter} w-32`}>รายการเบิก</th>
                 <th className={`${dt.thCenter} w-32`}>เบิกรวม (ม้วน)</th>
                 <th className={dt.thCenter}>สถานะ</th>
-                <th className={`${dt.thCenter} w-24`}>Tool</th>
+                <th className={`${dt.thCenter} w-24`}>จัดการ</th>
               </tr>
             </thead>
             <tbody className={dt.tbody}>

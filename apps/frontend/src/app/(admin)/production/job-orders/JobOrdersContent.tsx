@@ -338,7 +338,7 @@ export default function JobOrdersContent() {
                 <th className={`${dt.th} w-40`}>จำนวนสั่งผลิต (ชิ้น)</th>
                 <th className={`${dt.th} w-40`}>วันที่สั่งผลิต</th>
                 <th className={`${dt.thCenter} w-36`}>สถานะ</th>
-                <th className={`${dt.thCenter} w-20`}>Tool</th>
+                <th className={`${dt.thCenter} w-20`}>จัดการ</th>
               </tr>
             </thead>
             <tbody className={dt.tbody}>
