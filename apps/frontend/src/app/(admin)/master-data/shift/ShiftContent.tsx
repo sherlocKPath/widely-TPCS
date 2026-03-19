@@ -343,11 +343,11 @@ export default function ShiftContent() {
                     <td className={`${dt.tdCenter} border-r border-gray-100 dark:border-gray-800`}>
                       {item.isActive ? (
                         <span className="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-700 dark:bg-green-900/30 dark:text-green-400">
-                          ใช้งาน
+                          Active
                         </span>
                       ) : (
                         <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-500 dark:bg-gray-700 dark:text-gray-400">
-                          ปิดใช้
+                          Inactive
                         </span>
                       )}
                     </td>
@@ -475,7 +475,7 @@ export default function ShiftContent() {
                 }`}
             >
               <span className="text-sm font-bold">
-                {newShift.isActive ? "Active" : "In Active"}
+                {newShift.isActive ? "Active" : "Inactive"}
               </span>
               <div
                 className={`relative h-6 w-11 rounded-full transition-colors ${newShift.isActive ? "bg-emerald-500" : "bg-slate-300"
@@ -594,7 +594,7 @@ export default function ShiftContent() {
                 }`}
             >
               <span className="text-sm font-bold">
-                {(editForm.isActive ?? true) ? "Active" : "In Active"}
+                {(editForm.isActive ?? true) ? "Active" : "Inactive"}
               </span>
               <div
                 className={`relative h-6 w-11 rounded-full transition-colors ${(editForm.isActive ?? true) ? "bg-emerald-500" : "bg-slate-300"

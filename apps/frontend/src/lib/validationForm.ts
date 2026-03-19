@@ -2,6 +2,11 @@ const UPPERCASE_NUM_SPECIAL_REGEX = /^[A-Z0-9!@#$%^&*()_+\-=\[\]{};':"\\|,.<>/? 
 const ONLY_DIGITS_REGEX = /^\d+$/;
 const HAS_DIGIT_REGEX = /\d/;
 
+const USERNAME_REGEX = /^[a-zA-Z0-9._]+$/;
+/** รหัสผ่านสากล: ขั้นต่ำ 8 ตัว, ตัวใหญ่ ตัวเล็ก ตัวเลข และอักขระพิเศษ (@$!%*?&) อย่างละ 1 */
+const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 /** รหัสเครื่องจักรต้องเป็นภาษาอังกฤษตัวใหญ่ ตัวเลข หรืออักษรพิเศษเท่านั้น และไม่ใช่ตัวเลขล้วน */
 export function validateMachineCode(code: string): string | null {
   const trimmed = code.trim();
@@ -89,8 +94,15 @@ export function validatePositiveQty(
 }
 
 /** บล็อกไม่ให้พิมพ์เครื่องหมาย -, +, ., e ใน input[type=number] */
-export function blockNonDigitKeys(e: KeyboardEvent) {
+export function blockNonDigitKeys(e: KeyboardEvent | import("react").KeyboardEvent) {
   if (["-", "+", ".", "e", "E"].includes(e.key)) {
+    e.preventDefault();
+  }
+}
+
+/** บล็อกไม่ให้พิมพ์เครื่องหมาย -, +, e ใน input[type=number] (อนุญาตจุดทศนิยมได้) */
+export function blockNegativeKeys(e: KeyboardEvent | import("react").KeyboardEvent) {
+  if (["-", "+", "e", "E"].includes(e.key)) {
     e.preventDefault();
   }
 }
@@ -121,5 +133,56 @@ export function validateShiftForm(name: string, startTime: string, endTime: stri
   const timeError = validateShiftTimes(startTime, endTime);
   if (timeError) return timeError;
   
+  return null;
+}
+
+/** ตรวจสอบว่ามีการกรอกข้อมูล slots อย่างน้อย 1 ช่องหรือไม่ */
+export function validateSlots(slots: (number | null)[]): string | null {
+  const hasValue = slots.some((slot) => slot !== null && slot !== undefined);
+  if (!hasValue) {
+    return "กรุณากรอกข้อมูล slots";
+  }
+  return null;
+}
+
+/** ตรวจสอบ Username (ขั้นต่ำ 4 ตัว, ภาษาอังกฤษ/ตัวเลข/จุด/ขีดล่าง) */
+export function validateUsername(username: string): string | null {
+  const trimmed = username.trim();
+  if (!trimmed) return "กรุณาระบุ Username";
+  if (trimmed.length < 4) return "Username ต้องมีความยาวอย่างน้อย 4 ตัวอักษร";
+  if (!USERNAME_REGEX.test(trimmed)) {
+    return "Username ต้องประกอบด้วยตัวอักษรภาษาอังกฤษ ตัวเลข จุด (.) หรือขีดล่าง (_) เท่านั้น";
+  }
+  return null;
+}
+
+/** ตรวจสอบรหัสผ่านตามมาตรฐานสากล */
+export function validatePassword(password: string): string | null {
+  if (!password) return "กรุณาระบุรหัสผ่าน";
+  if (password.length < 8) return "รหัสผ่านต้องมีความยาวอย่างน้อย 8 ตัวอักษร";
+  if (!PASSWORD_REGEX.test(password)) {
+    return "รหัสผ่านต้องประกอบด้วยตัวอักษรพิมพ์ใหญ่ พิมพ์เล็ก ตัวเลข และอักขระพิเศษ (@$!%*?&) อย่างละอย่างน้อย 1 ตัว";
+  }
+  return null;
+}
+
+/** ตรวจสอบชื่อ-นามสกุล (ขั้นต่ำ 2 ตัว, ห้ามมีตัวเลข) */
+export function validateFullName(name: string, fieldLabel: string): string | null {
+  const trimmed = name.trim();
+  if (!trimmed) return `กรุณาระบุ${fieldLabel}`;
+  if (trimmed.length < 2) return `${fieldLabel}ต้องมีความยาวอย่างน้อย 2 ตัวอักษร`;
+  if (HAS_DIGIT_REGEX.test(trimmed)) {
+    return `${fieldLabel}ไม่ควรมีตัวเลข`;
+  }
+  return null;
+}
+
+/** ตรวจสอบรูปแบบอีเมล */
+export function validateEmail(email: string): string | null {
+  const trimmed = email.trim();
+  if (!trimmed) return "กรุณาระบุอีเมล";
+  if (!EMAIL_REGEX.test(trimmed)) {
+    return "รูปแบบอีเมลไม่ถูกต้อง (ตัวอย่าง: user@example.com)";
+  }
   return null;
 }

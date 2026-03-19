@@ -195,17 +195,17 @@ export default function CreateMoldingModal({
       <div className="flex space-x-4 rounded-b-[20px] border-t bg-slate-50 p-6">
         <button
           onClick={onClose}
-          className={`${btn.base} ${btn.ghost} ${btn.md} flex-1 uppercase tracking-widest`}
+          className={`${btn.base} ${btn.md} ${btn.secondary} flex-1 uppercase`}
         >
           ยกเลิก
         </button>
         <button
           onClick={handleSave}
           disabled={isSaveDisabled}
-          className={`${btn.base} ${btn.primary} ${btn.md} flex-1 uppercase tracking-widest disabled:opacity-40`}
+          className={`${btn.base} ${btn.md} ${btn.primary} flex-1 uppercase disabled:opacity-40`}
         >
           <Save size={16} />{" "}
-          <span>{isSaving ? "กำลังบันทึก..." : "บันทึก"}</span>
+          <span>{isSaving ? "กำลังบันทึก..." : "บันทึกข้อมูล"}</span>
         </button>
       </div>
     </Modal>

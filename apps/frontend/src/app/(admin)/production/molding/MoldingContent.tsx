@@ -97,10 +97,10 @@ export default function MoldingContent() {
         pageSize: PAGE_SIZE,
         status: MOLDING_STATUSES,
       };
-      if (filters.jobNo.trim())       params.jobNo = filters.jobNo.trim();
+      if (filters.jobNo.trim()) params.jobNo = filters.jobNo.trim();
       if (filters.productCode.trim()) params.productCode = filters.productCode.trim();
-      if (filters.startDate)          params.startDate = filters.startDate;
-      if (filters.endDate)            params.endDate = filters.endDate;
+      if (filters.startDate) params.startDate = filters.startDate;
+      if (filters.endDate) params.endDate = filters.endDate;
 
       const res = await productionService.getGroupedOrders(params);
       if (res.data.success && res.data.data) {
@@ -172,29 +172,28 @@ export default function MoldingContent() {
     <div className="space-y-4 p-4 md:p-6 ">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-800 dark:text-white/90">
+        <div className="flex items-center gap-3">
           <span className="text-brand-500">
             <Layers className="h-8 w-8" fill="currentColor" stroke="white" strokeWidth={1.5} />
           </span>
-          รายการบันทึกขึ้นรูปสินค้า (Molding)
-        </h2>
+          <h2 className="text-xl font-semibold text-gray-700 dark:text-white/90">
+            รายการบันทึกขึ้นรูปสินค้า (Molding)
+          </h2>
+        </div>
       </div>
 
       <div className={dt.wrapper}>
         {/* Search Bar */}
         <div onClick={() => setIsSearchExpanded((v) => !v)} className={dt.searchBar}>
           <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
-            <svg className="text-brand-500 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
+            <Search className="text-brand-500 h-4 w-4" />
             <span className="text-sm font-bold">ค้นหา</span>
           </div>
-          <svg
-            className={`h-4 w-4 text-gray-500 transition-transform ${isSearchExpanded ? "rotate-180" : ""}`}
-            fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
+          {isSearchExpanded ? (
+            <ChevronUp className="h-4 w-4 text-gray-500" />
+          ) : (
+            <ChevronDown className="h-4 w-4 text-gray-500" />
+          )}
         </div>
 
         {isSearchExpanded && (

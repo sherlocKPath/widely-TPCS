@@ -201,7 +201,7 @@ export default function DemoldContent() {
           <span className="text-brand-500">
             <PackageOpen className="h-8 w-8" fill="currentColor" stroke="white" strokeWidth={1.5} />
           </span>
-          <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">
+          <h2 className="text-xl font-semibold text-gray-700 dark:text-white/90">
             บันทึกการแกะสินค้า
           </h2>
         </div>
