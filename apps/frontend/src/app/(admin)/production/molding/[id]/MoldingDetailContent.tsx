@@ -346,7 +346,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
               value={displayDetail?.thickness != null ? `${displayDetail.thickness} mm` : "-"}
             />
             <DetailRow label="สี" value={displayDetail?.color ?? "-"} />
-            <DetailRow label="รหัสฟิลม์" value={displayDetail?.filmCode ?? "-"} />
+            <DetailRow label="รหัสฟิล์ม" value={displayDetail?.filmCode ?? "-"} />
           </InfoCard>
 
           <InfoCard

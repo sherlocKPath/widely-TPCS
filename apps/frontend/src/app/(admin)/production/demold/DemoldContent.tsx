@@ -309,12 +309,12 @@ export default function DemoldContent() {
           <table className={dt.table}>
             <thead className={dt.thead}>
               <tr>
-                <th className={`${dt.thCenter} w-32`}>วันที่แกะ</th>
+                <th className={`${dt.th} w-32`}>วันที่แกะสินค้า</th>
                 <th className={`${dt.thCenter} w-32`}>กะผลิต</th>
                 <th className={`${dt.thCenter} w-24`}>จน. Job</th>
                 <th className={`${dt.thCenter} w-24`}>พนักงาน</th>
                 <th className={`${dt.thCenter} w-28`}>จำนวนรวม</th>
-                <th className={`${dt.thCenter} w-20`}>Tool</th>
+                <th className={`${dt.thCenter} w-20`}>จัดการ</th>
               </tr>
             </thead>
             <tbody className={dt.tbody}>

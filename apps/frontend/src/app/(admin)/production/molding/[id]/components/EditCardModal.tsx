@@ -345,13 +345,13 @@ export default function EditCardModal({
               />
             </div>
 
-            {/* รหัสฟิลม์ — editable */}
+            {/* รหัสฟิล์ม — editable */}
             <div className={form.field}>
-              <Label>รหัสฟิลม์</Label>
+              <Label>รหัสฟิล์ม</Label>
               <Input
                 value={filmCode}
                 onChange={(e) => setFilmCode(e.target.value)}
-                placeholder="รหัสฟิลม์"
+                placeholder="รหัสฟิล์ม"
               />
             </div>
           </div>

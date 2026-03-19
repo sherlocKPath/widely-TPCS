@@ -281,7 +281,7 @@ export default function MoldingContent() {
                 <th className={dt.th}>รหัสสินค้า</th>
                 <th className={`${dt.thCenter} w-32`}>รายการผลิต</th>
                 <th className={`${dt.thCenter} w-44`}>สถานะ</th>
-                <th className={`${dt.thCenter} w-20`}>Tool</th>
+                <th className={`${dt.thCenter} w-20`}>จัดการ</th>
               </tr>
             </thead>
             <tbody className={dt.tbody}>
