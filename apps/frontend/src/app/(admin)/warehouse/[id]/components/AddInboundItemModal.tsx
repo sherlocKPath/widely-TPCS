@@ -9,7 +9,7 @@ import { form } from "@/styles/inputForm";
 import { jobOrderService } from "@/services/jobOrderService";
 import { demoldService } from "@/services/demoldService";
 import { masterService } from "@/services/masterService";
-import { validatePositiveQty, blockNonDigitKeys } from "@/lib/validationForm";
+import { validatePositiveQty, blockNonDigitKeys, validateSlots } from "@/lib/validationForm";
 import type { JobOrderItem } from "@/types/production";
 import type { PackSizeLookupDto } from "@/types/demold";
 import type { LocationOption } from "@/types/master";
@@ -276,6 +276,13 @@ export default function AddInboundItemModal({
 
     if (!formData.location) {
       setError("กรุณาเลือกที่จัดเก็บ");
+      return;
+    }
+
+    // Validate slots — ต้องมีการกรอกอย่างน้อย 1 ช่อง
+    const slotsErr = validateSlots(formData.slots);
+    if (slotsErr) {
+      setError(slotsErr);
       return;
     }
 

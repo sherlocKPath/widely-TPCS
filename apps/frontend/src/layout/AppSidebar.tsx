@@ -71,7 +71,7 @@ function modulesToNavItems(modules: ModuleItem[]): NavItem[] {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 const AppSidebar: React.FC = () => {
-  const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
+  const { isExpanded, isMobileOpen } = useSidebar();
   const { modules } = useAuth();
   const pathname = usePathname();
   const [appVersion, setAppVersion] = useState<string | null>(null);
@@ -131,17 +131,15 @@ const AppSidebar: React.FC = () => {
       return next;
     });
 
-  const sidebarVisible = isExpanded || isHovered || isMobileOpen;
+  const sidebarVisible = isExpanded || isMobileOpen;
 
   return (
     <aside
       className={`fixed mt-16 flex flex-col lg:mt-0 top-0 left-0 bg-brand-900 text-white h-screen
         transition-all duration-300 ease-in-out z-50 border-r border-white/10
-        ${isExpanded || isMobileOpen ? "w-[290px]" : isHovered ? "w-[290px]" : "w-[90px]"}
+        ${isExpanded || isMobileOpen ? "w-[290px]" : "w-[90px]"}
         ${isMobileOpen ? "translate-x-0" : "-translate-x-full"}
         lg:translate-x-0`}
-      onMouseEnter={() => !isExpanded && setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
     >
       {/* Logo */}
       <div className={`flex flex-col items-center border-b border-white/5 pt-4 pb-3 ${!sidebarVisible ? "px-4" : "px-6"}`}>

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Save, Settings, ClipboardList } from "lucide-react";
+import { Save, Settings, ClipboardList, X } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,7 +22,10 @@ import {
 export interface UpdateProductionDetailsData {
   productionDate: string;
   machineId: number;
+  machineCode: string;
+  machineName: string;
   shiftId: number | null;
+  shift: string | null;
   startTime: string;
   endTime: string;
 }
@@ -61,12 +64,13 @@ export default function EditCardModal({
 }: EditCardModalProps) {
   // --- Production Details state ---
   const [prodDate, setProdDate] = useState("");
-  const [machineId, setMachineId] = useState<number | null>(null);
-  const [shiftId, setShiftId] = useState<number | null>(null);
+  const [machineCode, setMachineCode] = useState("");
+  const [shiftName, setShiftName] = useState("");
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
   const [machines, setMachines] = useState<MachineLookupItem[]>([]);
   const [shifts, setShifts] = useState<ShiftLookupItem[]>([]);
+  const [isLoadingOptions, setIsLoadingOptions] = useState(true); // Default to true
 
   // --- Quality Standards state ---
   const [filmCode, setFilmCode] = useState("");
@@ -82,8 +86,8 @@ export default function EditCardModal({
 
     if (activeModal === "production details") {
       setProdDate(displayDetail.productionDate ?? "");
-      setMachineId(displayDetail.machineId || null);
-      setShiftId(displayDetail.shiftId || null);
+      setMachineCode(displayDetail.machineCode ?? "");
+      setShiftName(displayDetail.shift ?? "");
       setStartTime((displayDetail.startTime ?? "").slice(0, 5));
       setEndTime((displayDetail.endTime ?? "").slice(0, 5));
     }
@@ -101,20 +105,31 @@ export default function EditCardModal({
   // Load machines and shifts when production details modal opens
   useEffect(() => {
     if (activeModal === "production details") {
-      masterService.getMachines("VAC").then((res) => {
-        if (res.data.success && res.data.data) setMachines(res.data.data);
-      }).catch(console.error);
-
-      masterService.getShifts().then((res) => {
-        if (res.data.success && res.data.data) setShifts(res.data.data);
-      }).catch(console.error);
+      setIsLoadingOptions(true);
+      Promise.all([
+        masterService.getMachines("VAC"),
+        masterService.getShifts()
+      ])
+        .then(([resMachines, resShifts]) => {
+          if (resMachines.data.success && resMachines.data.data) {
+            setMachines(resMachines.data.data);
+          }
+          if (resShifts.data.success && resShifts.data.data) {
+            setShifts(resShifts.data.data);
+          }
+        })
+        .catch((err) => console.error("Error loading options:", err))
+        .finally(() => setIsLoadingOptions(false));
+    } else {
+      setIsLoadingOptions(false);
     }
   }, [activeModal]);
 
   const handleSave = () => {
     if (activeModal === "production details" && onSaveProductionDetails) {
       // ใช้เวลาจาก shift ที่เลือก (ถ้ามี) หรือจาก state
-      const matchedShift = shifts.find((s) => s.id === shiftId);
+      const matchedShift = shifts.find((s) => s.name === shiftName);
+      const matchedMachine = machines.find((m) => m.machineCode === machineCode);
       const finalStartTime = matchedShift
         ? matchedShift.startTime.slice(0, 5)
         : startTime;
@@ -124,8 +139,11 @@ export default function EditCardModal({
 
       onSaveProductionDetails({
         productionDate: prodDate,
-        machineId: machineId ?? 0,
-        shiftId: shiftId ?? null,
+        machineId: matchedMachine?.id ?? displayDetail?.machineId ?? 0,
+        machineCode: machineCode,
+        machineName: matchedMachine?.machineName ?? displayDetail?.machineName ?? "",
+        shiftId: matchedShift?.id ?? displayDetail?.shiftId ?? null,
+        shift: shiftName,
         startTime: finalStartTime,
         endTime: finalEndTime,
       });
@@ -146,15 +164,22 @@ export default function EditCardModal({
   return (
     <Modal isOpen={!!activeModal} onClose={onClose} showCloseButton={false} disableClickOutside={true} className="max-w-lg border-none !p-0">
       <form onSubmit={(e) => { e.preventDefault(); handleSave(); }}>
-      {/* Modal Header */}
-      <div className="flex items-center justify-between border-b border-slate-50 bg-brand-500 p-8 text-white rounded-t-[20px]">
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
         <div className="flex items-center space-x-3">
-          {activeModal === "production details" && <ClipboardList size={22} />}
-          {activeModal === "quality standards" && <Settings size={22} />}
-          <h3 className="text-lg font-black uppercase tracking-tight">
+          {activeModal === "production details" && <ClipboardList className="h-5 w-5" />}
+          {activeModal === "quality standards" && <Settings className="h-5 w-5" />}
+          <h3 className="text-lg font-black tracking-tight uppercase">
             {MODAL_TITLES[activeModal] ?? `Edit ${activeModal}`}
           </h3>
         </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-full p-2 transition-colors hover:bg-white/10"
+        >
+          <X size={24} />
+        </button>
       </div>
 
       {/* Modal Body */}
@@ -175,57 +200,80 @@ export default function EditCardModal({
             {/* เครื่องจักร — Select */}
             <div className={form.field}>
               <label className={form.label}>เครื่องจักร</label>
-              <Select
-                value={machineId ? String(machineId) : undefined}
-                onValueChange={(v) => setMachineId(Number(v))}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="เลือกเครื่องจักร..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {machines.map((m) => (
-                    <SelectItem key={m.id} value={String(m.id)}>
-                      {m.machineCode}
-                      {m.machineName && (
-                        <span className="text-muted-foreground ml-1">
-                          ({m.machineName})
-                        </span>
-                      )}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {isLoadingOptions ? (
+                <div className="flex h-10 w-full animate-pulse items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-400">
+                  กำลังโหลดข้อมูล...
+                </div>
+              ) : (
+                <Select
+                  value={machineCode || undefined}
+                  onValueChange={(v) => setMachineCode(v)}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="เลือกเครื่องจักร..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {/* Fallback item in case the original machine is not in the list (e.g., deleted or different category) */}
+                    {machineCode && !machines.find((m) => m.machineCode === machineCode) && (
+                      <SelectItem value={machineCode}>
+                        {machineCode}{" "}
+                        {displayDetail?.machineName ? `(${displayDetail.machineName})` : ""}
+                      </SelectItem>
+                    )}
+                    {machines.map((m) => (
+                      <SelectItem key={m.id} value={m.machineCode}>
+                        {m.machineCode}
+                        {m.machineName && (
+                          <span className="text-muted-foreground ml-1">
+                            ({m.machineName})
+                          </span>
+                        )}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
             </div>
 
             {/* กะผลิต — Select */}
             <div className={form.field}>
               <label className={form.label}>กะผลิต</label>
-              <Select
-                value={shiftId ? String(shiftId) : undefined}
-                onValueChange={(v) => {
-                  const newId = Number(v);
-                  setShiftId(newId);
-                  const matched = shifts.find((s) => s.id === newId);
-                  if (matched) {
-                    setStartTime(matched.startTime.slice(0, 5));
-                    setEndTime(matched.endTime.slice(0, 5));
-                  }
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="เลือกกะผลิต..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {shifts.map((s) => (
-                    <SelectItem key={s.id} value={String(s.id)}>
-                      {s.name}{" "}
-                      <span className="text-muted-foreground">
-                        ({s.startTime.slice(0, 5)} - {s.endTime.slice(0, 5)})
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {isLoadingOptions ? (
+                <div className="flex h-10 w-full animate-pulse items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-400">
+                  กำลังโหลดข้อมูล...
+                </div>
+              ) : (
+                <Select
+                  value={shiftName || undefined}
+                  onValueChange={(v) => {
+                    setShiftName(v);
+                    const matched = shifts.find((s) => s.name === v);
+                    if (matched) {
+                      setStartTime(matched.startTime.slice(0, 5));
+                      setEndTime(matched.endTime.slice(0, 5));
+                    }
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="เลือกกะผลิต..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {shiftName && !shifts.find((s) => s.name === shiftName) && (
+                      <SelectItem value={shiftName}>
+                        {shiftName}
+                      </SelectItem>
+                    )}
+                    {shifts.map((s) => (
+                      <SelectItem key={s.id} value={s.name}>
+                        {s.name}{" "}
+                        <span className="text-muted-foreground">
+                          ({s.startTime.slice(0, 5)} - {s.endTime.slice(0, 5)})
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
             </div>
           </div>
         )}
@@ -311,20 +359,20 @@ export default function EditCardModal({
 
       </div>
 
-      {/* Modal Footer */}
-      <div className="flex space-x-4 border-t bg-slate-50 p-6 rounded-b-[20px]">
+      {/* Footer */}
+      <div className="flex space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
         <button
           type="button"
           onClick={onClose}
-          className={`${btn.base} ${btn.ghost} ${btn.md} flex-1 uppercase tracking-widest`}
+          className={`${btn.base} ${btn.md} ${btn.secondary} flex-1 uppercase`}
         >
           ยกเลิก
         </button>
         <button
           type="submit"
-          className={`${btn.base} ${btn.primary} ${btn.md} flex-1 uppercase tracking-widest`}
+          className={`${btn.base} ${btn.md} ${btn.primary} flex-1 uppercase`}
         >
-          <Save size={16} /> <span>บันทึก</span>
+          <Save size={16} /> <span>บันทึกข้อมูล</span>
         </button>
       </div>
       </form>

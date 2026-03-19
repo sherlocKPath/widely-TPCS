@@ -199,10 +199,14 @@ export default function CuttingContent() {
     <div className="space-y-4 p-4 md:p-6 ">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-800 dark:text-white/90">
-          <Scissors className="h-5 w-5 text-blue-500" />
-          บันทึกสรุปตัดสินค้า
-        </h2>
+        <div className="flex items-center gap-3">
+          <span className="text-brand-500">
+            <Scissors className="h-8 w-8" fill="currentColor" />
+          </span>
+          <h2 className="text-xl font-semibold text-gray-700 dark:text-white/90">
+            บันทึกสรุปตัดสินค้า
+          </h2>
+        </div>
         {canCreate && (
           <button
             onClick={handleOpenCreateModal}

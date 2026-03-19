@@ -32,9 +32,15 @@ import { userService } from "@/services/userService";
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm"; // 1. Import form styles
+import { 
+  validateUsername, 
+  validatePassword, 
+  validateFullName, 
+  validateEmail 
+} from "@/lib/validationForm";
 import type { ApiResponse } from "@/types/auth";
 import type { UserListItem, CreateUserRequest, RoleOption } from "@/types/user";
-import { RotateCcw, Search, ChevronDown, ChevronUp, Plus, UserCog, X } from "lucide-react";
+import { RotateCcw, Search, ChevronDown, ChevronUp, Plus, UserCog, X, Info } from "lucide-react";
 import { usePermission } from "@/hooks/usePermission";
 
 const ITEMS_PER_PAGE = 8;
@@ -184,26 +190,38 @@ export default function UsersContent() {
   };
 
   const handleCreateUser = async () => {
-    if (!newUser.username.trim()) {
-      setCreateError("กรุณาระบุ Username");
+    const usernameErr = validateUsername(newUser.username);
+    if (usernameErr) {
+      setCreateError(usernameErr);
       return;
     }
-    if (!newUser.password.trim()) {
-      setCreateError("กรุณาระบุรหัสผ่าน");
+
+    const passwordErr = validatePassword(newUser.password);
+    if (passwordErr) {
+      setCreateError(passwordErr);
       return;
     }
-    if (!newUser.fname.trim()) {
-      setCreateError("กรุณาระบุชื่อ (First Name)");
+
+    const fnameErr = validateFullName(newUser.fname, "ชื่อ (First Name)");
+    if (fnameErr) {
+      setCreateError(fnameErr);
       return;
     }
-    if (!newUser.lname.trim()) {
-      setCreateError("กรุณาระบุนามสกุล (Last Name)");
+
+    const lnameErr = validateFullName(newUser.lname, "นามสกุล (Last Name)");
+    if (lnameErr) {
+      setCreateError(lnameErr);
       return;
     }
-    if (newUser.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newUser.email.trim())) {
-      setCreateError("รูปแบบอีเมลไม่ถูกต้อง (ตัวอย่าง: user@example.com)");
-      return;
+
+    if (newUser.email.trim()) {
+      const emailErr = validateEmail(newUser.email);
+      if (emailErr) {
+        setCreateError(emailErr);
+        return;
+      }
     }
+
     if (!newUser.roleCode) {
       setCreateError("กรุณาเลือกบทบาท (Role)");
       return;
@@ -499,7 +517,7 @@ export default function UsersContent() {
         onClose={() => setShowCreateModal(false)}
         showCloseButton={false}
         disableClickOutside={true}
-        className="max-w-lg"
+        className="max-w-2xl"
       >
         {/* Modal Header */}
         <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
@@ -517,7 +535,7 @@ export default function UsersContent() {
           </button>
         </div>
 
-        <div className="space-y-6 p-8">
+        <div className="max-h-[70vh] overflow-y-auto space-y-6 p-8">
           {/* Account Security Section */}
           <div>
             <h4 className="mb-4 text-[11px] font-black tracking-widest text-slate-400 uppercase">
@@ -539,6 +557,12 @@ export default function UsersContent() {
                     placeholder="ระบุชื่อผู้ใช้"
                     className={`${form.input} pr-5 pl-12`}
                   />
+                </div>
+                <div className="mt-1.5 flex items-center gap-1.5 text-blue-500 dark:text-blue-400">
+                  <Info className="h-4 w-4 shrink-0" />
+                  <span className="text-[11px] font-medium sm:text-xs">
+                    อนุญาตเฉพาะตัวอักษรภาษาอังกฤษ ตัวเลข จุด (.) และขีดล่าง (_) ความยาวอย่างน้อย 4 ตัวอักษร
+                  </span>
                 </div>
               </div>
               <div className={form.field}>
@@ -563,6 +587,12 @@ export default function UsersContent() {
                   >
                     {showPassword ? <EyeCloseIcon /> : <EyeIcon />}
                   </button>
+                </div>
+                <div className="mt-1.5 flex items-start gap-1.5 text-blue-500 dark:text-blue-400">
+                  <Info className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span className="text-[11px] font-medium sm:text-xs">
+                    ความยาวอย่างน้อย 8 ตัวอักษร และต้องประกอบด้วยตัวพิมพ์ใหญ่ พิมพ์เล็ก ตัวเลข และอักขระพิเศษ (@$!%*?&) อย่างละ 1 ตัว
+                  </span>
                 </div>
               </div>
             </div>

@@ -20,10 +20,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Info } from "lucide-react";
 import type { UserDetail, UpdateUserRequest, RoleOption } from "@/types/user";
 import { btn } from "@/styles/button"; // Import button styles
 import { form } from "@/styles/inputForm"; // Import form styles
 import { usePermission } from "@/hooks/usePermission";
+import { 
+  validatePassword, 
+  validateFullName, 
+  validateEmail 
+} from "@/lib/validationForm";
 
 const ROLE_BADGE_COLORS: Record<string, string> = {
   SUPERADMIN:
@@ -128,20 +134,21 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
 
     if (activeTab === "profile") {
       // Validate required fields
-      if (!formFname.trim()) {
-        setSaveMessage({ type: "error", text: "กรุณาระบุชื่อ (First Name)" });
+      const fnameErr = validateFullName(formFname, "ชื่อ (First Name)");
+      if (fnameErr) {
+        setSaveMessage({ type: "error", text: fnameErr });
         return;
       }
-      if (!formLname.trim()) {
-        setSaveMessage({ type: "error", text: "กรุณาระบุนามสกุล (Last Name)" });
+
+      const lnameErr = validateFullName(formLname, "นามสกุล (Last Name)");
+      if (lnameErr) {
+        setSaveMessage({ type: "error", text: lnameErr });
         return;
       }
-      if (!formEmail.trim()) {
-        setSaveMessage({ type: "error", text: "กรุณาระบุอีเมล (Email)" });
-        return;
-      }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formEmail.trim())) {
-        setSaveMessage({ type: "error", text: "รูปแบบอีเมลไม่ถูกต้อง (ตัวอย่าง: user@example.com)" });
+
+      const emailErr = validateEmail(formEmail);
+      if (emailErr) {
+        setSaveMessage({ type: "error", text: emailErr });
         return;
       }
       try {
@@ -171,10 +178,12 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
       }
     } else {
       // Password tab
-      if (!newPassword.trim()) {
-        setSaveMessage({ type: "error", text: "กรุณาระบุรหัสผ่านใหม่" });
+      const passwordErr = validatePassword(newPassword);
+      if (passwordErr) {
+        setSaveMessage({ type: "error", text: passwordErr });
         return;
       }
+
       if (newPassword !== confirmPassword) {
         setSaveMessage({ type: "error", text: "รหัสผ่านไม่ตรงกัน" });
         return;
@@ -451,6 +460,12 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
                         {showNewPassword ? <EyeCloseIcon /> : <EyeIcon />}
                       </button>
                     </div>
+                  </div>
+                  <div className="mt-1.5 flex items-start gap-1.5 text-blue-500 dark:text-blue-400">
+                    <Info className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span className="text-[11px] font-medium sm:text-xs">
+                      ความยาวอย่างน้อย 8 ตัวอักษร และต้องประกอบด้วยตัวพิมพ์ใหญ่ พิมพ์เล็ก ตัวเลข และอักขระพิเศษ (@$!%*?&) อย่างละ 1 ตัว
+                    </span>
                   </div>
                   <div className={form.field}>
                     <Label className={form.label}>ยืนยันรหัสผ่านใหม่</Label>

@@ -5,6 +5,7 @@ import { ClipboardList, X } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { materialService } from "@/services/materialService";
 import type { MaterialRequisitionItemDto } from "@/types/production";
+import { btn } from "@/styles/button";
 
 interface MaterialListModalProps {
   jobOrderId: string;
@@ -49,26 +50,27 @@ export default function MaterialListModal({
       isOpen
       onClose={onClose}
       showCloseButton={false}
+      disableClickOutside={true}
       className="max-w-4xl border-none !p-0"
     >
       {/* Header */}
-      <div className="flex items-center justify-between rounded-t-[20px] border-b border-slate-50 bg-gray-900 p-6 text-white">
+      <div className="flex items-center justify-between border-b border-slate-100 bg-black p-6 text-white">
         <div className="flex items-center space-x-3">
-          <ClipboardList size={22} />
+          <ClipboardList className="h-5 w-5" />
           <div>
-            <h3 className="text-lg font-black uppercase tracking-tight">
+            <h3 className="text-lg font-black tracking-tight uppercase">
               รายการเบิกวัตถุดิบ
             </h3>
-            <p className="text-xs font-medium text-gray-400">
+            <p className="text-xs font-medium text-brand-100">
               Job No: {jobNo}
             </p>
           </div>
         </div>
         <button
           onClick={onClose}
-          className="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-800 hover:text-white"
+          className="rounded-full p-2 transition-colors hover:bg-white/10"
         >
-          <X size={20} />
+          <X size={24} />
         </button>
       </div>
 
@@ -144,12 +146,12 @@ export default function MaterialListModal({
       </div>
 
       {/* Footer */}
-      <div className="flex justify-end rounded-b-[20px] border-t bg-slate-50 px-6 py-4">
+      <div className="flex justify-end border-t bg-slate-50 p-6 dark:bg-gray-800">
         <button
           onClick={onClose}
-          className="rounded-lg bg-gray-100 px-6 py-2 text-sm font-bold text-gray-700 transition hover:bg-gray-200 active:scale-95"
+          className={`${btn.base} ${btn.md} ${btn.secondary} uppercase`}
         >
-          ปิด
+          ปิดหน้าต่าง
         </button>
       </div>
     </Modal>

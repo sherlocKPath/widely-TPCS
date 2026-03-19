@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { Edit2, Plus, Save, ClipboardList } from "lucide-react";
+import { Edit2, Plus, Save, ClipboardList, X } from "lucide-react";
 import { toast } from "sonner";
 import { Modal } from "@/components/ui/modal";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,7 @@ import { form } from "@/styles/inputForm";
 import { productionService } from "@/services/productionService";
 import { masterService } from "@/services/masterService";
 import { materialService } from "@/services/materialService";
+import { blockNegativeKeys, blockNonDigitKeys } from "@/lib/validationForm";
 import type { ProductionRecordItem } from "@/types/molding";
 import type { InventoryLotLookupDto } from "@/types/master";
 import type { MaterialRequisitionItemDto } from "@/types/production";
@@ -26,6 +27,7 @@ import MaterialListModal from "./MaterialListModal";
 interface AddRollModalProps {
   productionOrderId: string;
   productCode: string;
+  jobMaterialCode?: string;
   jobOrderId: string;
   jobNo?: string;
   rollNumber: number;
@@ -86,6 +88,7 @@ const EMPTY_QC_FLAGS: QcFlags = {
 export default function AddRollModal({
   productionOrderId,
   productCode,
+  jobMaterialCode,
   jobOrderId,
   jobNo,
   rollNumber,
@@ -161,6 +164,22 @@ export default function AddRollModal({
       .catch(console.error);
   }, [selectedMaterialCode, selectedLocationCode]);
 
+  // Attempt to lock and pre-fill material code if not explicitly selected by user yet
+  useEffect(() => {
+    if (!selectedMaterialCode && uniqueMaterials.length > 0) {
+      // Find matching material from job order default
+      const mainMat = uniqueMaterials.find((m) => m.materialCode === jobMaterialCode);
+      if (mainMat) {
+        setSelectedMaterialCode(mainMat.materialCode);
+        setSelectedLocationCode(mainMat.locationCode || "");
+      } else {
+        // Fallback to first available material
+        setSelectedMaterialCode(uniqueMaterials[0].materialCode);
+        setSelectedLocationCode(uniqueMaterials[0].locationCode || "");
+      }
+    }
+  }, [uniqueMaterials, selectedMaterialCode, jobMaterialCode]);
+
   // Pre-fill form in edit mode
   useEffect(() => {
     if (initialData) {
@@ -234,26 +253,34 @@ export default function AddRollModal({
   const totalQty = (Number(qtyA) || 0) + (Number(qtyB) || 0);
 
   return (
-    <Modal isOpen={true} onClose={onClose} showCloseButton={true} disableClickOutside={true} className="max-w-4xl border-none !p-0">
+    <Modal isOpen={true} onClose={onClose} showCloseButton={false} disableClickOutside={true} className="max-w-4xl border-none !p-0">
       {/* Header */}
-      <div className="flex items-center justify-between bg-brand-500 p-6 pr-14 text-white rounded-t-[20px]">
+      <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
         <div className="flex items-center space-x-3">
           {isEditMode ? (
-            <Edit2 className="rounded-lg bg-white/20 p-1.5" />
+            <Edit2 className="h-5 w-5" />
           ) : (
-            <Plus className="rounded-lg bg-white/20 p-1.5" />
+            <Plus className="h-5 w-5" />
           )}
-          <h3 className="font-black uppercase tracking-tight">
+          <h3 className="text-lg font-black tracking-tight uppercase">
             {isEditMode ? `แก้ไขข้อมูลม้วนที่ ${rollNumber}` : `บันทึกข้อมูลม้วนที่ ${rollNumber}`}
           </h3>
         </div>
-        <button
-          onClick={() => setShowMaterialModal(true)}
-          className="flex items-center gap-1.5 rounded-lg bg-white/20 px-3 py-1.5 text-xs font-bold transition hover:bg-white/30"
-        >
-          <ClipboardList size={14} />
-          <span>รายการเบิก</span>
-        </button>
+        <div className="flex items-center space-x-4">
+          <button
+            onClick={() => setShowMaterialModal(true)}
+            className="flex items-center gap-1.5 rounded-lg bg-white/20 px-3 py-1.5 text-xs font-bold transition hover:bg-white/30"
+          >
+            <ClipboardList size={14} />
+            <span>รายการเบิก</span>
+          </button>
+          <button
+            onClick={onClose}
+            className="rounded-full p-2 transition-colors hover:bg-white/10"
+          >
+            <X size={24} />
+          </button>
+        </div>
       </div>
 
       {/* Body */}
@@ -268,6 +295,7 @@ export default function AddRollModal({
           <div className={form.field}>
             <label className={form.label}>รหัสวัตถุดิบ</label>
             <Select
+              disabled={isEditMode}
               value={selectedMaterialCode ? `${selectedMaterialCode}|${selectedLocationCode}` : undefined}
               onValueChange={(v) => {
                 const [matCode, locCode] = v.split("|");
@@ -278,10 +306,15 @@ export default function AddRollModal({
                 setLots([]);
               }}
             >
-              <SelectTrigger>
+              <SelectTrigger className={isEditMode ? "bg-slate-100 opacity-70 cursor-not-allowed" : ""}>
                 <SelectValue placeholder="เลือกรหัสวัตถุดิบ..." />
               </SelectTrigger>
               <SelectContent>
+                {selectedMaterialCode && !uniqueMaterials.find((m) => m.materialCode === selectedMaterialCode && (m.locationCode || "") === selectedLocationCode) && (
+                  <SelectItem value={`${selectedMaterialCode}|${selectedLocationCode}`}>
+                    {selectedMaterialCode} {selectedLocationCode ? `(${selectedLocationCode})` : ""}
+                  </SelectItem>
+                )}
                 {uniqueMaterials.map((mat, idx) => (
                   <SelectItem
                     key={`${mat.materialCode}-${mat.locationCode ?? ""}-${idx}`}
@@ -308,6 +341,9 @@ export default function AddRollModal({
                 <SelectValue placeholder="เลือก Lot No...." />
               </SelectTrigger>
               <SelectContent>
+                {lotNo && !lots.find((l) => l.lotNo === lotNo) && (
+                  <SelectItem value={lotNo}>{lotNo}</SelectItem>
+                )}
                 {lots.map((lot, idx) => (
                   <SelectItem key={`${lot.lotNo}-${idx}`} value={lot.lotNo}>
                     {lot.lotNo}
@@ -326,8 +362,10 @@ export default function AddRollModal({
             <label className={form.label}>SEQ</label>
             <Input
               type="number"
+              min="0"
               value={seq}
               onChange={(e) => setSeq(e.target.value)}
+              onKeyDown={blockNonDigitKeys}
               placeholder="ลำดับ"
             />
           </div>
@@ -344,8 +382,11 @@ export default function AddRollModal({
             <label className={form.label}>น้ำหนักม้วน (KG)</label>
             <Input
               type="number"
+              min="0"
+              step="0.01"
               value={weight}
               onChange={(e) => setWeight(e.target.value)}
+              onKeyDown={blockNegativeKeys}
               placeholder="0.00"
             />
           </div>
@@ -354,8 +395,11 @@ export default function AddRollModal({
               <label className={form.label}>ความหนาก่อน VAC</label>
               <Input
                 type="number"
+                min="0"
+                step="0.01"
                 value={thicknessBeforeVac}
                 onChange={(e) => setThicknessBeforeVac(e.target.value)}
+                onKeyDown={blockNegativeKeys}
                 placeholder="0.00"
               />
             </div>
@@ -363,8 +407,11 @@ export default function AddRollModal({
               <label className={form.label}>ความหนาหลัง VAC</label>
               <Input
                 type="number"
+                min="0"
+                step="0.01"
                 value={thicknessAfterVac}
                 onChange={(e) => setThicknessAfterVac(e.target.value)}
+                onKeyDown={blockNegativeKeys}
                 placeholder="0.00"
               />
             </div>
@@ -413,8 +460,10 @@ export default function AddRollModal({
               <label className={form.label}>ผลผลิต A</label>
               <Input
                 type="number"
+                min="0"
                 value={qtyA}
                 onChange={(e) => setQtyA(e.target.value)}
+                onKeyDown={blockNonDigitKeys}
                 placeholder="0"
               />
             </div>
@@ -422,8 +471,10 @@ export default function AddRollModal({
               <label className={form.label}>ผลผลิต B</label>
               <Input
                 type="number"
+                min="0"
                 value={qtyB}
                 onChange={(e) => setQtyB(e.target.value)}
+                onKeyDown={blockNonDigitKeys}
                 placeholder="0"
               />
             </div>
@@ -431,8 +482,10 @@ export default function AddRollModal({
               <label className={form.label}>เสีย</label>
               <Input
                 type="number"
+                min="0"
                 value={qtyDefect}
                 onChange={(e) => setQtyDefect(e.target.value)}
+                onKeyDown={blockNonDigitKeys}
                 placeholder="0"
               />
             </div>
@@ -456,19 +509,19 @@ export default function AddRollModal({
       </div>
 
       {/* Footer */}
-      <div className="flex justify-end space-x-4 border-t border-slate-200 bg-slate-50 p-6 rounded-b-[20px]">
+      <div className="flex justify-end space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
         <button
           onClick={onClose}
-          className={`${btn.base} ${btn.ghost} ${btn.md} uppercase tracking-widest`}
+          className={`${btn.base} ${btn.md} ${btn.secondary} uppercase`}
         >
           ยกเลิก
         </button>
         <button
           onClick={handleSave}
           disabled={isSaving}
-          className={`${btn.base} ${btn.primary} ${btn.md} px-10 disabled:opacity-60`}
+          className={`${btn.base} ${btn.md} ${btn.primary} px-8 uppercase`}
         >
-          <Save size={18} /> <span>{isSaving ? "กำลังบันทึก..." : "บันทึก"}</span>
+          <Save size={16} /> <span>{isSaving ? "กำลังบันทึก..." : "บันทึกข้อมูล"}</span>
         </button>
       </div>
 
