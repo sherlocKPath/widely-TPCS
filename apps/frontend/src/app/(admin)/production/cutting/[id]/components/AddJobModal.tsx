@@ -2,14 +2,11 @@
 
 import React, { useState, useEffect } from "react";
 import { Modal } from "@/components/ui/modal";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import MobileSearchSelect from "@/components/ui/MobileSearchSelect";
+import { CommandItem } from "@/components/ui/command";
 import { cuttingService } from "@/services/cuttingService";
+import { Plus, X } from "lucide-react";
+import { btn } from "@/styles/button";
 import type { MachineLookupDto } from "@/types/cutting";
 import type { JobOrderLookupDto } from "@/types/demold";
 
@@ -35,13 +32,23 @@ export default function AddJobModal({ isOpen, onClose, onConfirm, existingJobOrd
   const [selectedMachine, setSelectedMachine] = useState<MachineLookupDto | null>(null);
   const [isLoadingMachines, setIsLoadingMachines] = useState(false);
 
+  // SearchSelect States
+  const [jobPopoverOpen, setJobPopoverOpen] = useState(false);
+  const [jobSearch, setJobSearch] = useState("");
+  const [machinePopoverOpen, setMachinePopoverOpen] = useState(false);
+  const [machineSearch, setMachineSearch] = useState("");
+
   // Reset all state when modal closes
   useEffect(() => {
     if (!isOpen) {
       setJobOrders([]);
       setSelectedJob(null);
+      setJobPopoverOpen(false);
+      setJobSearch("");
       setMachines([]);
       setSelectedMachine(null);
+      setMachinePopoverOpen(false);
+      setMachineSearch("");
     }
   }, [isOpen]);
 
@@ -100,42 +107,64 @@ export default function AddJobModal({ isOpen, onClose, onConfirm, existingJobOrd
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} className="max-w-lg" disableClickOutside>
-      <div className="bg-brand-600 p-6 text-white">
-        <div className="flex items-center gap-3">
-          <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-          </svg>
-          <h3 className="text-lg font-bold">เพิ่ม Job</h3>
+    <Modal 
+      isOpen={isOpen} 
+      onClose={onClose} 
+      showCloseButton={false}
+      disableClickOutside={true}
+      className="max-w-lg"
+    >
+      {/* Header */}
+      <div className="bg-brand-500 flex items-center justify-between border-b border-white/10 p-6 text-white dark:border-gray-800">
+        <div className="flex items-center space-x-3">
+          <Plus className="h-5 w-5" />
+          <h3 className="text-lg font-black tracking-tight">
+            เพิ่ม Job
+          </h3>
         </div>
+        <button
+          onClick={onClose}
+          className="rounded-full p-2 transition-colors hover:bg-white/10"
+        >
+          <X size={24} />
+        </button>
       </div>
-      <div className="space-y-5 p-6">
+
+      {/* Body */}
+      <div className="space-y-5 p-8">
         {/* --- Job No. Select --- */}
         <div className="space-y-1.5">
-          <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+          <label className="text-xs font-bold tracking-wider text-gray-500 dark:text-gray-400">
             Job No. <span className="text-red-500">*</span>
           </label>
           {isLoadingJobs ? (
             <div className="py-3 text-center text-xs text-gray-400">กำลังโหลด Job...</div>
           ) : (
-            <Select
-              value={selectedJob?.id ?? ""}
-              onValueChange={(v) => {
-                const found = jobOrders.find((j) => j.id === v);
-                setSelectedJob(found ?? null);
-              }}
+            <MobileSearchSelect
+              open={jobPopoverOpen}
+              onOpenChange={setJobPopoverOpen}
+              value={selectedJob ? `${selectedJob.jobNo} (${selectedJob.productShortName ?? selectedJob.productCode})` : ""}
+              placeholder="เลือก Job Order..."
+              searchPlaceholder="ค้นหา Job No. หรือ รหัสสินค้า..."
+              searchValue={jobSearch}
+              onSearchChange={setJobSearch}
             >
-              <SelectTrigger>
-                <SelectValue placeholder="เลือก Job Order..." />
-              </SelectTrigger>
-              <SelectContent>
-                {jobOrders.map((job) => (
-                  <SelectItem key={job.id} value={job.id}>
-                    {job.jobNo} ({job.productShortName ?? job.productCode})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              {jobOrders.map((job) => (
+                <CommandItem
+                  key={job.id}
+                  value={`${job.jobNo} ${job.productShortName ?? job.productCode}`}
+                  onSelect={() => {
+                    setSelectedJob(job);
+                    setJobPopoverOpen(false);
+                  }}
+                >
+                  {job.jobNo}
+                  <span className="ml-2 text-xs text-slate-400">
+                    ({job.productShortName ?? job.productCode})
+                  </span>
+                </CommandItem>
+              ))}
+            </MobileSearchSelect>
           )}
         </div>
 
@@ -147,47 +176,52 @@ export default function AddJobModal({ isOpen, onClose, onConfirm, existingJobOrd
           {isLoadingMachines ? (
             <div className="py-3 text-center text-xs text-gray-400">กำลังโหลดเครื่องจักร...</div>
           ) : machines.length > 0 ? (
-            <Select
-              value={selectedMachine?.machineCode ?? ""}
-              onValueChange={(v) => {
-                const found = machines.find((m) => m.machineCode === v);
-                setSelectedMachine(found ?? null);
-              }}
+            <MobileSearchSelect
+              open={machinePopoverOpen}
+              onOpenChange={setMachinePopoverOpen}
+              value={selectedMachine ? `${selectedMachine.machineCode}${selectedMachine.machineName ? ` — ${selectedMachine.machineName}` : ""}` : ""}
+              placeholder="เลือกเครื่องจักร..."
+              searchPlaceholder="ค้นหาเครื่องจักร..."
+              searchValue={machineSearch}
+              onSearchChange={setMachineSearch}
             >
-              <SelectTrigger>
-                <SelectValue placeholder="เลือกเครื่องจักร..." />
-              </SelectTrigger>
-              <SelectContent>
-                {machines.map((m) => (
-                  <SelectItem key={m.machineCode} value={m.machineCode}>
-                    {m.machineCode}{m.machineName ? ` — ${m.machineName}` : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              {machines.map((m) => (
+                <CommandItem
+                  key={m.machineCode}
+                  value={`${m.machineCode} ${m.machineName}`}
+                  onSelect={() => {
+                    setSelectedMachine(m);
+                    setMachinePopoverOpen(false);
+                  }}
+                >
+                  {m.machineCode}{m.machineName ? ` — ${m.machineName}` : ""}
+                </CommandItem>
+              ))}
+            </MobileSearchSelect>
           ) : (
             <p className="text-xs text-amber-600 dark:text-amber-400">ไม่พบข้อมูลเครื่องจักร</p>
           )}
         </div>
 
-        {/* Actions */}
-        <div className="flex gap-3 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-1 rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-bold text-gray-600 transition hover:bg-gray-50 active:scale-95 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
-          >
-            ยกเลิก
-          </button>
-          <button
-            type="button"
-            onClick={handleConfirm}
-            disabled={!selectedJob || !selectedMachine}
-            className="bg-brand-500 hover:bg-brand-600 flex-1 rounded-xl px-4 py-3 text-sm font-bold text-white shadow-md transition active:scale-95 disabled:opacity-50"
-          >
-            ยืนยันเพิ่ม Job
-          </button>
-        </div>
+      </div>
+
+      {/* Footer */}
+      <div className="flex space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
+        <button
+          type="button"
+          onClick={onClose}
+          className={`${btn.base} ${btn.md} ${btn.secondary} flex-1`}
+        >
+          ยกเลิก
+        </button>
+        <button
+          type="button"
+          onClick={handleConfirm}
+          disabled={!selectedJob || !selectedMachine}
+          className={`${btn.base} ${btn.md} ${btn.primary} flex-1`}
+        >
+          ยืนยันเพิ่ม Job
+        </button>
       </div>
     </Modal>
   );

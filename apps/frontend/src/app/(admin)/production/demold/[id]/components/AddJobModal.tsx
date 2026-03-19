@@ -2,15 +2,10 @@
 
 import React, { useState, useEffect } from "react";
 import { Modal } from "@/components/ui/modal";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import MobileSearchSelect from "@/components/ui/MobileSearchSelect";
+import { CommandItem } from "@/components/ui/command";
 import { btn } from "@/styles/button";
-import { Plus } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { demoldService } from "@/services/demoldService";
 import type { JobOrderLookupDto, PackSizeLookupDto } from "@/types/demold";
 import CreatePackSizeModal from "@/components/pack-size/CreatePackSizeModal";
@@ -40,13 +35,23 @@ export default function AddJobModal({ isOpen, onClose, onConfirm, existingJobOrd
 
   const [showCreatePackSize, setShowCreatePackSize] = useState(false);
 
+  // SearchSelect States
+  const [jobPopoverOpen, setJobPopoverOpen] = useState(false);
+  const [jobSearch, setJobSearch] = useState("");
+  const [packPopoverOpen, setPackPopoverOpen] = useState(false);
+  const [packSearch, setPackSearch] = useState("");
+
   // Reset all state when modal closes
   useEffect(() => {
     if (!isOpen) {
       setJobOrders([]);
       setSelectedJob(null);
+      setJobPopoverOpen(false);
+      setJobSearch("");
       setPackSizes([]);
       setSelectedPackSize(null);
+      setPackPopoverOpen(false);
+      setPackSearch("");
     }
   }, [isOpen]);
 
@@ -117,49 +122,72 @@ export default function AddJobModal({ isOpen, onClose, onConfirm, existingJobOrd
 
   return (
     <>
-      <Modal isOpen={isOpen} onClose={onClose} className="max-w-lg" disableClickOutside>
-        <div className="bg-brand-600 p-6 text-white">
-          <div className="flex items-center gap-3">
-            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
-            <h3 className="text-lg font-bold">เพิ่ม Job</h3>
+      <Modal 
+        isOpen={isOpen} 
+        onClose={onClose} 
+        showCloseButton={false}
+        disableClickOutside={true}
+        className="max-w-lg"
+      >
+        {/* Header */}
+        <div className="bg-brand-500 flex items-center justify-between border-b border-white/10 p-6 text-white dark:border-gray-800">
+          <div className="flex items-center space-x-3">
+            <Plus className="h-5 w-5" />
+            <h3 className="text-lg font-black tracking-tight">
+              เพิ่ม Job
+            </h3>
           </div>
+          <button
+            onClick={onClose}
+            className="rounded-full p-2 transition-colors hover:bg-white/10"
+          >
+            <X size={24} />
+          </button>
         </div>
-        <div className="space-y-5 p-6">
+
+        {/* Body */}
+        <div className="space-y-5 p-8">
           {/* --- Job No. Select --- */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+            <label className="text-xs font-bold tracking-wider text-gray-500 dark:text-gray-400">
               Job No. <span className="text-red-500">*</span>
             </label>
             {isLoadingJobs ? (
               <div className="py-3 text-center text-xs text-gray-400">กำลังโหลด Job...</div>
             ) : (
-              <Select
-                value={selectedJob?.id ?? ""}
-                onValueChange={(v) => {
-                  const found = jobOrders.find((j) => j.id === v);
-                  if (found) handleSelectJob(found);
-                }}
+              <MobileSearchSelect
+                open={jobPopoverOpen}
+                onOpenChange={setJobPopoverOpen}
+                value={selectedJob ? `${selectedJob.jobNo} (${selectedJob.productShortName ?? selectedJob.productCode})` : ""}
+                placeholder="เลือก Job Order..."
+                searchPlaceholder="ค้นหา Job No. หรือ รหัสสินค้า..."
+                searchValue={jobSearch}
+                onSearchChange={setJobSearch}
               >
-                <SelectTrigger>
-                  <SelectValue placeholder="เลือก Job Order..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {jobOrders.map((job) => (
-                    <SelectItem key={job.id} value={job.id}>
-                      {job.jobNo} ({job.productShortName ?? job.productCode})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                {jobOrders.map((job) => (
+                  <CommandItem
+                    key={job.id}
+                    value={`${job.jobNo} ${job.productShortName ?? job.productCode}`}
+                    onSelect={() => {
+                      const found = jobOrders.find((j) => j.id === job.id);
+                      if (found) handleSelectJob(found);
+                      setJobPopoverOpen(false);
+                    }}
+                  >
+                    {job.jobNo}
+                    <span className="ml-2 text-xs text-slate-400">
+                      ({job.productShortName ?? job.productCode})
+                    </span>
+                  </CommandItem>
+                ))}
+              </MobileSearchSelect>
             )}
           </div>
 
           {/* --- Pack Size Select --- */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              <label className="text-xs font-bold tracking-wider text-gray-500 dark:text-gray-400">
                 Pack Size <span className="text-red-500">*</span>
               </label>
               {selectedJob && (
@@ -183,47 +211,53 @@ export default function AddJobModal({ isOpen, onClose, onConfirm, existingJobOrd
             ) : isLoadingPacks ? (
               <div className="py-3 text-center text-xs text-gray-400">กำลังโหลด Pack Size...</div>
             ) : packSizes.length > 0 ? (
-              <Select
-                value={selectedPackSize?.id ?? ""}
-                onValueChange={(v) => {
-                  const found = packSizes.find((ps) => ps.id === v);
-                  setSelectedPackSize(found ?? null);
-                }}
+              <MobileSearchSelect
+                open={packPopoverOpen}
+                onOpenChange={setPackPopoverOpen}
+                value={selectedPackSize ? `${selectedPackSize.packSizeCode ?? "Default"} — บรรจุ ${selectedPackSize.amount} ชิ้น` : ""}
+                placeholder="เลือก Pack Size..."
+                searchPlaceholder="ค้นหา Pack Size..."
+                searchValue={packSearch}
+                onSearchChange={setPackSearch}
               >
-                <SelectTrigger>
-                  <SelectValue placeholder="เลือก Pack Size..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {packSizes.map((ps) => (
-                    <SelectItem key={ps.id} value={ps.id}>
-                      {ps.packSizeCode ?? "Default"} — บรรจุ {ps.amount} ชิ้น
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                {packSizes.map((ps) => (
+                  <CommandItem
+                    key={ps.id}
+                    value={`${ps.packSizeCode ?? "Default"} ${ps.amount}`}
+                    onSelect={() => {
+                      const found = packSizes.find((p) => p.id === ps.id);
+                      setSelectedPackSize(found ?? null);
+                      setPackPopoverOpen(false);
+                    }}
+                  >
+                    {ps.packSizeCode ?? "Default"} — บรรจุ {ps.amount} ชิ้น
+                  </CommandItem>
+                ))}
+              </MobileSearchSelect>
             ) : (
               <p className="py-2 text-xs text-amber-600 dark:text-amber-400">ไม่พบ Pack Size สำหรับสินค้านี้</p>
             )}
           </div>
 
-          {/* Actions */}
-          <div className="flex gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className={`${btn.base} ${btn.md} ${btn.secondary} flex-1`}
-            >
-              ยกเลิก
-            </button>
-            <button
-              type="button"
-              onClick={handleConfirm}
-              disabled={!selectedJob || !selectedPackSize}
-              className={`${btn.base} ${btn.md} ${btn.primary} flex-1`}
-            >
-              ยืนยันเพิ่ม Job
-            </button>
-          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="flex space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
+          <button
+            type="button"
+            onClick={onClose}
+            className={`${btn.base} ${btn.md} ${btn.secondary} flex-1`}
+          >
+            ยกเลิก
+          </button>
+          <button
+            type="button"
+            onClick={handleConfirm}
+            disabled={!selectedJob || !selectedPackSize}
+            className={`${btn.base} ${btn.md} ${btn.primary} flex-1`}
+          >
+            ยืนยันเพิ่ม Job
+          </button>
         </div>
       </Modal>
 

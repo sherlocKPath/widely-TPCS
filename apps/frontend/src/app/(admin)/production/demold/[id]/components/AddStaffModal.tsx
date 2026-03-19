@@ -12,7 +12,7 @@ import {
 import { staffService } from "@/services/staffService";
 import { btn } from "@/styles/button";
 import type { StaffListItem } from "@/types/staff";
-import { Plus } from "lucide-react";
+import { Plus, X, UserPlus } from "lucide-react";
 import CreateStaffModal from "@/components/shared/CreateStaffModal";
 
 interface AddStaffModalProps {
@@ -68,16 +68,31 @@ export default function AddStaffModal({ isOpen, onClose, onConfirm, existingStaf
 
   return (
     <>
-      <Modal isOpen={isOpen} onClose={onClose} className="max-w-md" disableClickOutside>
-        <div className="bg-brand-600 p-6 text-white">
-          <div className="flex items-center gap-3">
-            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21c-2.331 0-4.512-.645-6.374-1.766Z" />
-            </svg>
-            <h3 className="text-lg font-bold">เพิ่มพนักงานผู้แกะสินค้า</h3>
+      <Modal 
+        isOpen={isOpen} 
+        onClose={onClose} 
+        showCloseButton={false}
+        disableClickOutside={true}
+        className="max-w-md"
+      >
+        {/* Header */}
+        <div className="bg-brand-500 flex items-center justify-between border-b border-white/10 p-6 text-white dark:border-gray-800">
+          <div className="flex items-center space-x-3">
+            <UserPlus className="h-5 w-5" />
+            <h3 className="text-lg font-black tracking-tight uppercase">
+              เพิ่มพนักงานผู้แกะสินค้า
+            </h3>
           </div>
+          <button
+            onClick={onClose}
+            className="rounded-full p-2 transition-colors hover:bg-white/10"
+          >
+            <X size={24} />
+          </button>
         </div>
-        <div className="space-y-5 p-6">
+
+        {/* Body */}
+        <div className="space-y-5 p-8">
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">เลือกพนักงาน <span className="text-red-500">*</span></label>
@@ -116,23 +131,25 @@ export default function AddStaffModal({ isOpen, onClose, onConfirm, existingStaf
             </div>
           )}
 
-          <div className="flex gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className={`${btn.base} ${btn.md} ${btn.secondary} flex-1`}
-            >
-              ยกเลิก
-            </button>
-            <button
-              type="button"
-              onClick={handleConfirm}
-              disabled={!selectedStaffId}
-              className={`${btn.base} ${btn.md} ${btn.primary} flex-1`}
-            >
-              ยืนยันเพิ่มพนักงาน
-            </button>
-          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="flex space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
+          <button
+            type="button"
+            onClick={onClose}
+            className={`${btn.base} ${btn.md} ${btn.secondary} flex-1 uppercase`}
+          >
+            ยกเลิก
+          </button>
+          <button
+            type="button"
+            onClick={handleConfirm}
+            disabled={!selectedStaffId}
+            className={`${btn.base} ${btn.md} ${btn.primary} flex-1 uppercase`}
+          >
+            ยืนยันเพิ่มพนักงาน
+          </button>
         </div>
       </Modal>
 
