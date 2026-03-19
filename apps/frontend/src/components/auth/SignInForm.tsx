@@ -4,6 +4,7 @@ import { useAuth } from "@/context/AuthContext";
 import Image from "next/image";
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, LogIn } from "lucide-react";
+import { btn } from "@/styles/button";
 
 export default function SignInForm() {
   const { login } = useAuth();
@@ -128,7 +129,7 @@ export default function SignInForm() {
             <button
               disabled={isLoading}
               type="submit"
-              className="bg-brand-500 hover:bg-brand-700 border-brand-900 flex w-full cursor-pointer items-center justify-center space-x-3 rounded-2xl border-b-4 py-4 text-lg font-black text-white shadow-xl transition-all active:scale-95 disabled:opacity-70"
+              className={`${btn.base} ${btn.lg} ${btn.primary} w-full py-4 text-lg`}
             >
               {isLoading ? (
                 <svg
