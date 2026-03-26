@@ -22,7 +22,7 @@ import {
 import {
   Package, ClipboardList, Layers, Scissors, PackageOpen, Warehouse,
   Users, UserCog, Shield, LayoutDashboard, Cpu, Truck, Box, Tags,
-  FileSpreadsheet, BarChart,
+  FileSpreadsheet, BarChart, PieChart,
 } from "lucide-react";
 
 // ─── Icon registry ───────────────────────────────────────────────────────────
@@ -62,6 +62,7 @@ export const iconMap: Record<string, React.ReactNode> = {
   Tags: <Tags />,
   FileSpreadsheet: <FileSpreadsheet />,
   BarChart: <BarChart />,
+  PieChart: <PieChart />,
 };
 
 export const DEFAULT_ICON = <GridIcon />;
@@ -80,7 +81,7 @@ export function getIconOverride(item: { code: string; title?: string | null; pat
       return "FileSpreadsheet";
     }
     if (code.includes("PRODUCTION") || path.includes("production") || title.includes("ผลิต")) {
-      return "PieChartIcon"; // แยก Production Report ให้ต่างออกไป
+      return "PieChart"; // ใช้ PieChart จาก lucide-react เพื่อให้สไตล์ตรงกัน
     }
     return "BarChart"; // Report หลัก
   }

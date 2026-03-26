@@ -290,7 +290,7 @@ export default function DashboardContent() {
                     </div>
 
                     {(loadingActive || loadingWarehouse) ? (
-                        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                        <div className="grid grid-cols-1 gap-6 sm:grid-cols-[repeat(auto-fill,minmax(320px,1fr))]">
                             {[1, 2].map((i) => (
                                 <div key={i} className="animate-pulse rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900">
                                     <div className="mb-4 h-3 w-24 rounded bg-slate-200 dark:bg-gray-700" />
@@ -312,7 +312,7 @@ export default function DashboardContent() {
                             </p>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                        <div className="grid grid-cols-1 gap-6 sm:grid-cols-[repeat(auto-fill,minmax(320px,1fr))]">
                             {moldingPerm.canAccess && activeProductions.map((order) => (
                                 <ActiveMoldingCard key={order.id} order={order} />
                             ))}

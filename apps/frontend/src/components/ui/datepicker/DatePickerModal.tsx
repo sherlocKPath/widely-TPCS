@@ -63,7 +63,7 @@ export default function DatePickerModal({
         showCloseButton={false}
       >
         {/* Header */}
-        <div className="bg-brand-500 px-5 py-3 text-white">
+        <div className="bg-black px-5 py-3 text-white">
           <p className="text-xs font-medium uppercase tracking-wider opacity-80">
             Selected Date
           </p>

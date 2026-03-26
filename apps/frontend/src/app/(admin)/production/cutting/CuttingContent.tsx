@@ -9,11 +9,14 @@ import {
   ChevronDown,
   ChevronUp,
   Calendar,
+  Plus,
+  X,
 } from "lucide-react";
 import { cuttingService } from "@/services/cuttingService";
 import { masterService } from "@/services/masterService";
 import type { ShiftLookupItem } from "@/types/master";
 import { dt } from "@/styles/dataTable";
+import { btn } from "@/styles/button";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -199,10 +202,14 @@ export default function CuttingContent() {
     <div className="space-y-4 p-4 md:p-6 ">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-800 dark:text-white/90">
-          <Scissors className="h-5 w-5 text-blue-500" />
-          บันทึกสรุปตัดสินค้า
-        </h2>
+        <div className="flex items-center gap-3">
+          <span className="text-brand-500">
+            <Scissors className="h-8 w-8" fill="currentColor" />
+          </span>
+          <h2 className="text-xl font-semibold text-gray-700 dark:text-white/90">
+            บันทึกสรุปตัดสินค้า
+          </h2>
+        </div>
         {canCreate && (
           <button
             onClick={handleOpenCreateModal}
@@ -246,6 +253,7 @@ export default function CuttingContent() {
                   value={tempSearch.jobNo}
                   onChange={handleInputChange}
                   placeholder="ระบุเลขที่ Job"
+                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
               </div>
 
@@ -259,6 +267,7 @@ export default function CuttingContent() {
                   value={tempSearch.productCode}
                   onChange={handleInputChange}
                   placeholder="ระบุรหัสสินค้า"
+                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
               </div>
 
@@ -305,12 +314,12 @@ export default function CuttingContent() {
           <table className={dt.table}>
             <thead className={dt.thead}>
               <tr>
-                <th className={`${dt.thCenter} w-32`}>วันที่ตัด</th>
+                <th className={`${dt.th} w-32`}>วันที่ตัดสินค้า</th>
                 <th className={`${dt.thCenter} w-32`}>กะผลิต</th>
                 <th className={`${dt.thCenter} w-24`}>จน. Job</th>
                 <th className={`${dt.thCenter} w-24`}>พนักงาน</th>
                 <th className={`${dt.thCenter} w-28`}>จำนวนรวม</th>
-                <th className={`${dt.thCenter} w-20`}>Tool</th>
+                <th className={`${dt.thCenter} w-20`}>จัดการ</th>
               </tr>
             </thead>
             <tbody className={dt.tbody}>
@@ -383,20 +392,35 @@ export default function CuttingContent() {
       </div>
 
       {/* Create Modal */}
-      <Modal isOpen={showCreateModal} onClose={() => setShowCreateModal(false)} className="max-w-md">
-        <div className="bg-brand-600 p-6 text-white">
-          <div className="flex items-center gap-3">
-            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
-            <h3 className="text-lg font-bold">เพิ่มบันทึกสรุปตัดสินค้า</h3>
+      <Modal 
+        isOpen={showCreateModal} 
+        onClose={() => setShowCreateModal(false)} 
+        showCloseButton={false}
+        disableClickOutside={true}
+        className="max-w-md"
+      >
+        {/* Header */}
+        <div className="bg-brand-500 flex items-center justify-between border-b border-white/10 p-6 text-white dark:border-gray-800">
+          <div className="flex items-center space-x-3">
+            <Plus className="h-5 w-5" />
+            <h3 className="text-lg font-black tracking-tight">
+              เพิ่มบันทึกสรุปตัดสินค้า
+            </h3>
           </div>
+          <button
+            onClick={() => setShowCreateModal(false)}
+            className="rounded-full p-2 transition-colors hover:bg-white/10"
+          >
+            <X size={24} />
+          </button>
         </div>
-        <form onSubmit={handleCreate} className="space-y-5 p-6">
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-              วันที่ตัดสินค้า *
-            </label>
+
+        <form onSubmit={handleCreate}>
+          <div className="space-y-5 p-8">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold tracking-wider text-gray-500 dark:text-gray-400">
+                วันที่ตัดสินค้า *
+              </label>
             <DatePickerModal
               value={createForm.cuttingDate}
               onSelect={(v) => setCreateForm((prev) => ({ ...prev, cuttingDate: v }))}
@@ -405,7 +429,7 @@ export default function CuttingContent() {
           </div>
           {/* กะผลิต */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+            <label className="text-xs font-bold tracking-wider text-gray-500 dark:text-gray-400">
               กะผลิต *
             </label>
             <Select
@@ -433,19 +457,21 @@ export default function CuttingContent() {
               {createError}
             </div>
           )}
+          </div>
 
-          <div className="flex gap-3 pt-2">
+          {/* Footer */}
+          <div className="flex space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
             <button
               type="button"
               onClick={() => setShowCreateModal(false)}
-              className="flex-1 rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-bold text-gray-600 transition hover:bg-gray-50 active:scale-95 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+              className={`${btn.base} ${btn.md} ${btn.secondary} flex-1`}
             >
               ยกเลิก
             </button>
             <button
               type="submit"
               disabled={isCreating || !isCreateFormValid()}
-              className="bg-brand-500 hover:bg-brand-600 flex-1 rounded-xl px-4 py-3 text-sm font-bold text-white shadow-md transition active:scale-95 disabled:opacity-50"
+              className={`${btn.base} ${btn.md} ${btn.primary} flex-1`}
             >
               {isCreating ? "กำลังสร้าง..." : "ยืนยันสร้าง"}
             </button>
