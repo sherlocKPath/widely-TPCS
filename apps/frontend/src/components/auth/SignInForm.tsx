@@ -46,7 +46,9 @@ export default function SignInForm() {
     }
   };
 
-  const apkUrl = `${typeof window !== "undefined" ? window.location.origin : ""}/download/app-debug_v1.0.2.apk`;
+  const APP_APK_VERSION = "1.0.2";
+  const apkPath = `/download/app-debug_v${APP_APK_VERSION}.apk`;
+  const apkUrl = `${typeof window !== "undefined" ? window.location.origin : ""}${apkPath}`;
 
   return (
     <>
@@ -220,7 +222,7 @@ export default function SignInForm() {
               </div>
 
               <a
-                href="/download/app-debug_v1.0.2.apk"
+                href={apkPath}
                 download
                 className="bg-slate-800 hover:bg-slate-900 flex w-full items-center justify-center space-x-2 rounded-2xl px-4 py-3.5 text-sm font-bold text-white shadow-lg transition-all active:scale-95"
               >
