@@ -54,6 +54,7 @@ import type {
   InventoryLotLookupDto,
 } from "@/types/master";
 import { usePermission } from "@/hooks/usePermission";
+import { blockNegativeKeys, validateNonNegativeNumber } from "@/lib/validationForm";
 
 interface MaterialDetailContentProps {
   id: string;
@@ -265,6 +266,13 @@ export default function MaterialDetailContent({
 
     if (missing.length > 0) {
       setFormErrors(`กรุณากรอก ${missing.join(", ")} ให้ครบถ้วน`);
+      return;
+    }
+
+    // ── ตรวจสอบค่าติดลบ (safety-net สำหรับ Mobile) ──
+    const negErr = validateNonNegativeNumber(amtStr, "จำนวน (ม้วน)");
+    if (negErr) {
+      setFormErrors(negErr);
       return;
     }
 
@@ -825,12 +833,14 @@ export default function MaterialDetailContent({
                 <label className={form.label}>จำนวน (ม้วน) *</label>
                 <input
                   type="number"
+                  min="0"
                   step="0.01"
                   name="amount"
                   placeholder="0.00"
                   className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                   value={formData.amount}
                   onChange={handleInputChange}
+                  onKeyDown={blockNegativeKeys}
                 />
                 {(() => {
                   const selectedLot = formData.lotNo

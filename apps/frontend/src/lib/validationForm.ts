@@ -107,6 +107,18 @@ export function blockNegativeKeys(e: KeyboardEvent | import("react").KeyboardEve
   }
 }
 
+/** ตรวจสอบค่าตัวเลขไม่ติดลบ — ใช้เป็น safety-net สำหรับ Mobile ที่ onKeyDown บล็อกไม่ได้ */
+export function validateNonNegativeNumber(
+  value: string,
+  fieldName: string,
+): string | null {
+  if (value === "") return null; // ค่าว่างไม่ถือว่าผิด
+  const num = Number(value);
+  if (isNaN(num)) return `${fieldName}ต้องเป็นตัวเลขเท่านั้น`;
+  if (num < 0) return `${fieldName}ต้องไม่เป็นค่าติดลบ`;
+  return null;
+}
+
 /** ตรวจสอบเวลาเริ่มและสิ้นสุดกะการทำงาน */
 export function validateShiftTimes(startTime: string, endTime: string): string | null {
   const s = startTime?.trim();
