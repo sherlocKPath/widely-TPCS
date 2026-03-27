@@ -11,7 +11,7 @@ import { form } from "@/styles/inputForm";
 import { productionService } from "@/services/productionService";
 import { masterService } from "@/services/masterService";
 import { materialService } from "@/services/materialService";
-import { blockNegativeKeys, blockNonDigitKeys } from "@/lib/validationForm";
+import { blockNegativeKeys, blockNonDigitKeys, validateNonNegativeNumber } from "@/lib/validationForm";
 import type { ProductionRecordItem } from "@/types/molding";
 import type { InventoryLotLookupDto } from "@/types/master";
 import type { MaterialRequisitionItemDto } from "@/types/production";
@@ -211,6 +211,32 @@ export default function AddRollModal({
   }, [initialData]);
 
   const handleSave = async () => {
+    // ── ตรวจสอบฟิลด์ที่จำเป็น ──
+    const missing: string[] = [];
+    if (!selectedMaterialCode) missing.push("รหัสวัตถุดิบ");
+    if (!lotNo.trim()) missing.push("Lot No.");
+    if (!productionDate) missing.push("วันที่ผลิต");
+    if (missing.length > 0) {
+      toast.error(`กรุณากรอก ${missing.join(", ")} ให้ครบถ้วน`);
+      return;
+    }
+
+    // ── ตรวจสอบค่าติดลบ (safety-net สำหรับ Mobile) ──
+    const negativeChecks = [
+      validateNonNegativeNumber(seq, "SEQ"),
+      validateNonNegativeNumber(weight, "น้ำหนักม้วน"),
+      validateNonNegativeNumber(thicknessBeforeVac, "ความหนาก่อน VAC"),
+      validateNonNegativeNumber(thicknessAfterVac, "ความหนาหลัง VAC"),
+      validateNonNegativeNumber(qtyA, "ผลผลิต A"),
+      validateNonNegativeNumber(qtyB, "ผลผลิต B"),
+      validateNonNegativeNumber(qtyDefect, "เสีย"),
+    ];
+    const firstError = negativeChecks.find((msg) => msg !== null);
+    if (firstError) {
+      toast.error(firstError);
+      return;
+    }
+
     setIsSaving(true);
     try {
       const payload = {
@@ -293,7 +319,7 @@ export default function AddRollModal({
 
           {/* รหัสวัตถุดิบ — Select */}
           <div className={form.field}>
-            <label className={form.label}>รหัสวัตถุดิบ</label>
+            <label className={form.label}>รหัสวัตถุดิบ *</label>
             <Select
               disabled={isEditMode}
               value={selectedMaterialCode ? `${selectedMaterialCode}|${selectedLocationCode}` : undefined}
@@ -332,7 +358,7 @@ export default function AddRollModal({
 
           {/* Lot No. — Select */}
           <div className={form.field}>
-            <label className={form.label}>Lot No.</label>
+            <label className={form.label}>Lot No. *</label>
             <Select
               value={lotNo || undefined}
               onValueChange={(v) => setLotNo(v)}
@@ -370,7 +396,7 @@ export default function AddRollModal({
             />
           </div>
           <div className={form.field}>
-            <label className={form.label}>วันที่ผลิต</label>
+            <label className={form.label}>วันที่ผลิต *</label>
             <DatePickerModal
               value={productionDate}
               onSelect={(v) => setProductionDate(v)}
