@@ -1,29 +1,94 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-    Plus,
     Layers,
     Settings,
-    Scissors,
-    CheckSquare,
-    Warehouse,
     Clock,
     Activity,
     Package,
     ArrowRight,
     BarChart3,
     Boxes,
-    RefreshCw,
+    Warehouse,
 } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import { usePermission } from "@/hooks/usePermission";
+import { resolveIcon } from "@/lib/moduleIcons";
 import { dashboardService } from "@/services/dashboardService";
-import type { DashboardSummary } from "@/types/dashboard";
+import { warehouseService } from "@/services/warehouseService";
+import type { ActiveProductionOrder, DashboardSummary } from "@/types/dashboard";
+import type { ModuleItem } from "@/types/auth";
+import type { WarehouseDailySummaryItem } from "@/types/warehouse";
+
+const SHORTCUT_COLORS = ["blue", "indigo", "orange", "emerald", "amber"] as const;
+
+/** Flatten module tree → leaf modules that have a path and isAccess */
+function flattenLeafModules(modules: ModuleItem[]): ModuleItem[] {
+    const result: ModuleItem[] = [];
+    for (const mod of modules) {
+        if (mod.children.length > 0) {
+            result.push(...flattenLeafModules(mod.children));
+        } else if (mod.path && mod.permissions.isAccess) {
+            result.push(mod);
+        }
+    }
+    return result;
+}
 
 export default function DashboardContent() {
+    const { modules } = useAuth();
+    const moldingPerm = usePermission("/production/molding");
+    const warehousePerm = usePermission("/warehouse");
+
     const [summary, setSummary] = useState<DashboardSummary | null>(null);
     const [loading, setLoading] = useState(true);
     const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
+    const [activeProductions, setActiveProductions] = useState<ActiveProductionOrder[]>([]);
+    const [loadingActive, setLoadingActive] = useState(true);
+    const [warehouseInbounds, setWarehouseInbounds] = useState<WarehouseDailySummaryItem[]>([]);
+    const [loadingWarehouse, setLoadingWarehouse] = useState(true);
+
+    // Quick Link order — กำหนดลำดับ path ที่ต้องการแสดง
+    // path ที่ไม่อยู่ใน list จะถูกเรียงไว้ท้ายสุดตาม DB sort
+    const QUICK_LINK_ORDER: string[] = [
+        // Production flow
+        "/production/job-orders",
+        "/production/materials",
+        "/production/cutting",
+        "/production/molding",
+        "/production/demold",
+        // Warehouse
+        "/warehouse",
+        "/warehouse/outbound",
+        // Reports
+        "/reports/production-report",
+        "/reports/warehouse-report",
+        // Master Data
+        "/master-data/machines",
+        "/master-data/pack-size",
+        "/master-data/shift",
+        // Permission
+        "/permission/staff",
+        "/permission/users",
+        "/permission/roles",
+    ];
+
+    const quickLinkModules = useMemo(() => {
+        const leaves = flattenLeafModules(modules);
+        return leaves
+            .filter((m) => m.code.toUpperCase() !== "DASHBOARD" && m.path !== "/")
+            .sort((a, b) => {
+                const idxA = QUICK_LINK_ORDER.indexOf(a.path ?? "");
+                const idxB = QUICK_LINK_ORDER.indexOf(b.path ?? "");
+                const orderA = idxA >= 0 ? idxA : 999;
+                const orderB = idxB >= 0 ? idxB : 999;
+                return orderA !== orderB
+                    ? orderA - orderB
+                    : (a.sort ?? 999) - (b.sort ?? 999);
+            });
+    }, [modules]);
 
     const currentDate = new Intl.DateTimeFormat("th-TH", {
         day: "numeric",
@@ -46,9 +111,48 @@ export default function DashboardContent() {
         }
     };
 
+    const fetchActiveProductions = async () => {
+        try {
+            setLoadingActive(true);
+            const res = await dashboardService.getActiveProductions();
+            if (res.data.success && res.data.data) {
+                setActiveProductions(res.data.data);
+            }
+        } catch (err) {
+            console.error("Active productions fetch error:", err);
+        } finally {
+            setLoadingActive(false);
+        }
+    };
+
+    const fetchWarehouseInbound = async () => {
+        try {
+            setLoadingWarehouse(true);
+            const today = new Date();
+            const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+            const res = await warehouseService.getDailyInboundSummary({
+                startDate: todayStr,
+                endDate: todayStr,
+                page: 1,
+                pageSize: 20,
+            });
+            if (res.data.success && res.data.data) {
+                setWarehouseInbounds(res.data.data.items ?? []);
+            }
+        } catch (err) {
+            console.error("Warehouse inbound fetch error:", err);
+        } finally {
+            setLoadingWarehouse(false);
+        }
+    };
+
     useEffect(() => {
         fetchSummary();
-    }, []);
+        if (moldingPerm.canAccess) fetchActiveProductions();
+        else setLoadingActive(false);
+        if (warehousePerm.canAccess) fetchWarehouseInbound();
+        else setLoadingWarehouse(false);
+    }, [moldingPerm.canAccess, warehousePerm.canAccess]);
 
     const lastUpdatedTime = new Intl.DateTimeFormat("th-TH", {
         hour: "2-digit",
@@ -91,7 +195,7 @@ export default function DashboardContent() {
                 </div>
             </div>
 
-            {/* --- 2. KPI Summary Cards 
+            {/* --- 2. KPI Summary Cards
             <div>
                 <h3 className="mb-4 ml-1 text-xs font-black uppercase tracking-[0.2em] text-slate-400">
                     Today&apos;s Summary
@@ -157,72 +261,68 @@ export default function DashboardContent() {
             </div>
             --- */}
 
-            {/* --- 3. Production Quick Actions --- */}
+            {/* --- 3. Quick Link (เดิมคือ Quick Actions) --- */}
             <div className="mb-8">
                 <h3 className="mb-4 ml-1 text-xs font-black uppercase tracking-[0.2em] text-slate-400">
-                    Quick Actions
+                    Quick Link
                 </h3>
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-                    <ShortcutCard
-                        icon={<Layers size={22} />}
-                        label="เบิกวัตถุดิบ"
-                        detail="Material"
-                        color="blue"
-                        href="/production/materials"
-                    />
-                    <ShortcutCard
-                        icon={<Settings size={22} />}
-                        label="ขึ้นรูปสินค้า"
-                        detail="Molding"
-                        color="indigo"
-                        href="/production/molding"
-                    />
-                    <ShortcutCard
-                        icon={<Scissors size={22} />}
-                        label="สรุปการตัดสินค้า"
-                        detail="Cutting"
-                        color="orange"
-                        href="/production/cutting"
-                    />
-                    <ShortcutCard
-                        icon={<CheckSquare size={22} />}
-                        label="สรุปการแกะสินค้า"
-                        detail="Demold"
-                        color="emerald"
-                        href="/production/demold"
-                    />
-                    <ShortcutCard
-                        icon={<Warehouse size={22} />}
-                        label="ส่งสินค้าเข้าคลัง"
-                        detail="Warehouse Inbound"
-                        color="amber"
-                        href="/warehouse"
-                    />
+                    {quickLinkModules.map((mod, idx) => (
+                        <ShortcutCard
+                            key={mod.code}
+                            icon={<span className="[&_svg]:h-[22px] [&_svg]:w-[22px]">{resolveIcon(mod)}</span>}
+                            label={mod.title ?? mod.code}
+                            detail={mod.subTitle ?? ""}
+                            color={SHORTCUT_COLORS[idx % SHORTCUT_COLORS.length]}
+                            href={mod.path ?? "/"}
+                        />
+                    ))}
                 </div>
             </div>
 
-            {/* --- 4. Quick Add Molding --- */}
-            <div>
-                <div className="mb-5 flex items-center justify-between">
-                    <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">
-                        Quick Links
-                    </h3>
+            {/* --- 4. Quick Actions — Active Production & Warehouse --- */}
+            {(moldingPerm.canAccess || warehousePerm.canAccess) && (
+                <div>
+                    <div className="mb-5 flex items-center justify-between">
+                        <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">
+                            Quick Actions
+                        </h3>
+                    </div>
+
+                    {(loadingActive || loadingWarehouse) ? (
+                        <div className="grid grid-cols-1 gap-6 sm:grid-cols-[repeat(auto-fill,minmax(320px,1fr))]">
+                            {[1, 2].map((i) => (
+                                <div key={i} className="animate-pulse rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                                    <div className="mb-4 h-3 w-24 rounded bg-slate-200 dark:bg-gray-700" />
+                                    <div className="space-y-3">
+                                        <div className="h-3 w-full rounded bg-slate-100 dark:bg-gray-700" />
+                                        <div className="h-3 w-3/4 rounded bg-slate-100 dark:bg-gray-700" />
+                                        <div className="h-3 w-1/2 rounded bg-slate-100 dark:bg-gray-700" />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (activeProductions.length === 0 && warehouseInbounds.length === 0) ? (
+                        <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/50 py-12 dark:border-gray-700 dark:bg-gray-800/30">
+                            <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-400 dark:bg-gray-700 dark:text-gray-500">
+                                <Settings size={24} />
+                            </div>
+                            <p className="text-sm font-bold text-slate-400 dark:text-gray-500">
+                                ไม่มีรายการที่กำลังดำเนินการ
+                            </p>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 gap-6 sm:grid-cols-[repeat(auto-fill,minmax(320px,1fr))]">
+                            {moldingPerm.canAccess && activeProductions.map((order) => (
+                                <ActiveMoldingCard key={order.id} order={order} />
+                            ))}
+                            {warehousePerm.canAccess && warehouseInbounds.map((item) => (
+                                <ActiveWarehouseCard key={item.id} item={item} />
+                            ))}
+                        </div>
+                    )}
                 </div>
-                <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                    <QuickLinkCard
-                        icon={<Plus size={28} />}
-                        title="เพิ่มข้อมูลขึ้นรูปใหม่"
-                        subtitle="New Production Entry"
-                        href="/production/molding"
-                    />
-                    <QuickLinkCard
-                        icon={<Warehouse size={28} />}
-                        title="เบิกสินค้าออกจากคลัง"
-                        subtitle="Warehouse Outbound"
-                        href="/warehouse/outbound"
-                    />
-                </div>
-            </div>
+            )}
         </div>
     );
 }
@@ -352,3 +452,163 @@ const QuickLinkCard: React.FC<QuickLinkCardProps> = ({ icon, title, subtitle, hr
         </p>
     </Link>
 );
+
+// --- Active Warehouse Card ---
+interface ActiveWarehouseCardProps {
+    item: WarehouseDailySummaryItem;
+}
+
+const ActiveWarehouseCard: React.FC<ActiveWarehouseCardProps> = ({ item }) => {
+    const formatDate = (dateStr: string) => {
+        try {
+            const date = new Date(dateStr);
+            const dd = String(date.getDate()).padStart(2, "0");
+            const mm = String(date.getMonth() + 1).padStart(2, "0");
+            const yyyy = date.getFullYear();
+            return `${dd}/${mm}/${yyyy}`;
+        } catch {
+            return dateStr;
+        }
+    };
+
+    return (
+        <div className="group flex flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition-all hover:shadow-md hover:-translate-y-0.5 dark:border-gray-800 dark:bg-gray-900">
+            {/* Category Header */}
+            <div className="flex items-center gap-2 bg-orange-500 px-5 py-2.5">
+                <Warehouse size={14} className="text-white/80" />
+                <span className="text-xs font-bold text-white">ส่งสินค้าเข้าคลัง</span>
+            </div>
+
+            {/* Date Header */}
+            <div className="flex items-center justify-between px-5 pt-3 pb-3">
+                <span className="text-sm font-black text-slate-800 dark:text-white">
+                    {formatDate(item.date)}
+                </span>
+                <span className="rounded-full bg-orange-50 px-2.5 py-0.5 text-[10px] font-bold text-orange-600 dark:bg-orange-900/30 dark:text-orange-400">
+                    วันนี้
+                </span>
+            </div>
+
+            {/* Body */}
+            <div className="space-y-2.5 px-5 pb-4">
+                <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-400">จำนวนสินค้า</span>
+                    <span className="font-bold text-slate-700 dark:text-gray-300">{item.productCount} รายการ</span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-400">จำนวน Job</span>
+                    <span className="font-bold text-slate-700 dark:text-gray-300">{item.jobCount} งาน</span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-400">จำนวนกล่อง</span>
+                    <span className="font-bold text-slate-700 dark:text-gray-300">{item.totalBoxes.toLocaleString()} กล่อง</span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-400">จำนวนชิ้น</span>
+                    <span className="font-bold text-slate-700 dark:text-gray-300">{item.totalPcs.toLocaleString()} ชิ้น</span>
+                </div>
+            </div>
+
+            {/* Footer */}
+            <div className="px-5 pb-4 pt-1">
+                <Link
+                    href={`/warehouse/${item.id}`}
+                    className="flex items-center justify-center gap-1.5 rounded-xl bg-orange-500 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-orange-600 hover:shadow-md active:scale-95"
+                >
+                    ดูรายละเอียด
+                    <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
+                </Link>
+            </div>
+        </div>
+    );
+};
+
+// --- Active Molding Card ---
+interface ActiveMoldingCardProps {
+    order: ActiveProductionOrder;
+}
+
+const ActiveMoldingCard: React.FC<ActiveMoldingCardProps> = ({ order }) => {
+    const formatDate = (dateStr: string) => {
+        try {
+            const date = new Date(dateStr);
+            const dd = String(date.getDate()).padStart(2, "0");
+            const mm = String(date.getMonth() + 1).padStart(2, "0");
+            const yyyy = date.getFullYear();
+            return `${dd}/${mm}/${yyyy}`;
+        } catch {
+            return dateStr;
+        }
+    };
+
+    const formatTime = (timeStr: string) => {
+        // Backend sends "HH:mm:ss" or "HH:mm", convert to "HH.mm"
+        if (!timeStr) return "-";
+        const parts = timeStr.split(":");
+        if (parts.length >= 2) {
+            return `${parts[0]}.${parts[1]}`;
+        }
+        return timeStr;
+    };
+
+    return (
+        <div className="group flex flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition-all hover:shadow-md hover:-translate-y-0.5 dark:border-gray-800 dark:bg-gray-900">
+            {/* Category Header */}
+            <div className="flex items-center gap-2 bg-indigo-600 px-5 py-2.5">
+                <Layers size={14} className="text-white/80" />
+                <span className="text-xs font-bold text-white">ขึ้นรูปสินค้า</span>
+            </div>
+
+            {/* Job Header */}
+            <div className="flex items-center justify-between px-5 pt-3 pb-3">
+                <span className="text-sm font-black text-slate-800 dark:text-white">
+                    {order.jobNo}
+                </span>
+                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400">
+                    กำลังผลิต
+                </span>
+            </div>
+
+            {/* Body */}
+            <div className="space-y-2.5 px-5 pb-4">
+                <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-400">รหัสสินค้า</span>
+                    <span className="font-bold text-slate-700 dark:text-gray-300">{order.productCode}</span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-400">รหัสวัตถุดิบ</span>
+                    <span className="font-bold text-slate-700 dark:text-gray-300">{order.materialCode || "-"}</span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-400">วันที่ผลิต</span>
+                    <span className="font-bold text-slate-700 dark:text-gray-300">{formatDate(order.productionDate)}</span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-400">เครื่องจักร</span>
+                    <span className="font-bold text-slate-700 dark:text-gray-300">{order.machineCode}</span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-400">กะผลิต</span>
+                    <span className="font-bold text-slate-700 dark:text-gray-300">{order.shiftName || "-"}</span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-400">เวลา</span>
+                    <span className="font-bold text-slate-700 dark:text-gray-300">
+                        {formatTime(order.startTime)} - {formatTime(order.endTime)}
+                    </span>
+                </div>
+            </div>
+
+            {/* Footer */}
+            <div className="px-5 pb-4 pt-1">
+                <Link
+                    href={`/production/molding/${order.id}`}
+                    className="flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-blue-700 hover:shadow-md active:scale-95"
+                >
+                    ดำเนินการต่อ
+                    <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
+                </Link>
+            </div>
+        </div>
+    );
+};

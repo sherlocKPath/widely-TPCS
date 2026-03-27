@@ -17,7 +17,10 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
 import Pagination from "@/components/ui/pagination/Pagination";
-import FlatpickrDateInput from "@/components/ui/datepicker/FlatpickrDateInput";
+import DatePickerModal from "@/components/ui/datepicker/DatePickerModal";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import { btn } from "@/styles/button";
 import { reportService } from "@/services/reportService";
 import { dt } from "@/styles/dataTable";
@@ -128,8 +131,8 @@ export default function ProductionReportContent() {
         setTempSearch((prev) => ({ ...prev, [name]: value }));
     };
 
-    const handleDateChange = (name: string, value: string) => {
-        setTempSearch((prev) => ({ ...prev, [name]: value }));
+    const handleDateChange = (name: string, dateStr: string) => {
+        setTempSearch((prev) => ({ ...prev, [name]: dateStr }));
     };
 
     const handleSearchSubmit = (e: React.FormEvent) => {
@@ -254,7 +257,7 @@ export default function ProductionReportContent() {
         <div className="space-y-6 p-4 md:p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center space-x-3">
-                    <span className="text-slate-500">
+                    <span className="text-brand-500">
                         <BarChart3 className="h-6 w-6" />
                     </span>
                     <h2 className="text-xl font-semibold text-gray-800 dark:text-white/90">
@@ -311,8 +314,8 @@ export default function ProductionReportContent() {
                     <form onSubmit={handleSearchSubmit} className={dt.searchForm}>
                         <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr]">
                             <div className="space-y-2">
-                                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">Job No. / Lot No.</label>
-                                <input
+                                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">Job No. / Lot No.</Label>
+                                <Input
                                     name="jobNo"
                                     value={tempSearch.jobNo}
                                     onChange={handleInputChange}
@@ -322,8 +325,8 @@ export default function ProductionReportContent() {
                                 />
                             </div>
                             <div className="space-y-2">
-                                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">รหัสสินค้า</label>
-                                <input
+                                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">รหัสสินค้า</Label>
+                                <Input
                                     name="productCode"
                                     value={tempSearch.productCode}
                                     onChange={handleInputChange}
@@ -333,40 +336,39 @@ export default function ProductionReportContent() {
                                 />
                             </div>
                             <div className="space-y-2 sm:col-span-2 lg:col-span-2">
-                                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">วันที่ (จาก – ถึง)</label>
+                                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">วันที่ (จาก – ถึง)</Label>
                                 <div className="flex items-center gap-2">
-                                    <FlatpickrDateInput
-                                        name="startDate"
-                                        value={tempSearch.startDate}
-                                        onChange={handleDateChange}
-                                        maxDate={tempSearch.endDate || undefined}
-                                    />
+                                    <div className="flex-1">
+                                        <DatePickerModal
+                                            value={tempSearch.startDate}
+                                            onSelect={(date) => handleDateChange("startDate", date)}
+                                            placeholder="DD/MM/YYYY"
+                                        />
+                                    </div>
                                     <span className="shrink-0 text-xs text-gray-400">-</span>
-                                    <FlatpickrDateInput
-                                        name="endDate"
-                                        value={tempSearch.endDate}
-                                        onChange={handleDateChange}
-                                        minDate={tempSearch.startDate || undefined}
-                                    />
+                                    <div className="flex-1">
+                                        <DatePickerModal
+                                            value={tempSearch.endDate}
+                                            onSelect={(date) => handleDateChange("endDate", date)}
+                                            placeholder="DD/MM/YYYY"
+                                        />
+                                    </div>
                                 </div>
                             </div>
                         </div>
                         <div className="mt-6 flex justify-end gap-2">
-                            <button
+                            <Button
                                 type="button"
+                                variant="outline"
                                 onClick={handleClearSearch}
-                                className={`${btn.base} ${btn.secondary} ${btn.md}`}
                             >
                                 <RotateCcw className="h-4 w-4" />
                                 ล้างค่า
-                            </button>
-                            <button
-                                type="submit"
-                                className={`${btn.base} ${btn.primary} ${btn.md}`}
-                            >
+                            </Button>
+                            <Button type="submit">
                                 <Search className="h-4 w-4" />
                                 ค้นหา
-                            </button>
+                            </Button>
                         </div>
                     </form>
                 )}

@@ -9,7 +9,12 @@ import {
   CloseIcon,
 } from "@/icons";
 import Pagination from "@/components/ui/pagination/Pagination";
-import { Clock, RotateCcw, Search, ChevronUp, ChevronDown } from "lucide-react";
+import TableLoader from "@/components/ui/TableLoader";
+import { Input } from "@/components/ui/input";
+import { TimePickerModal } from "@/components/ui/TimePickerModal";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Clock, RotateCcw, Search, ChevronUp, ChevronDown, X } from "lucide-react";
 import { usePermission } from "@/hooks/usePermission";
 import { shiftService } from "@/services/shiftService";
 import { dt } from "@/styles/dataTable";
@@ -22,15 +27,12 @@ import type {
   UpdateShiftRequest,
 } from "@/types/shift";
 import { toast } from "sonner";
+import { validateShiftForm } from "@/lib/validationForm";
 
 const ITEMS_PER_PAGE = 8;
 
 
-function formatTimeInput(raw: string): string {
-  const digits = raw.replace(/\D/g, "").slice(0, 4);
-  if (digits.length <= 2) return digits;
-  return `${digits.slice(0, 2)}:${digits.slice(2)}`;
-}
+
 
 const EMPTY_FORM: CreateShiftRequest = {
   name: "",
@@ -120,16 +122,10 @@ export default function ShiftContent() {
 
   // ---- Create Handler ----
   const handleCreate = async () => {
-    if (!newShift.name.trim()) {
-      setCreateError("กรุณาระบุชื่อกะ");
-      return;
-    }
-    if (!newShift.startTime) {
-      setCreateError("กรุณาระบุเวลาเริ่มกะ");
-      return;
-    }
-    if (!newShift.endTime) {
-      setCreateError("กรุณาระบุเวลาสิ้นสุดกะ");
+    const error = validateShiftForm(newShift.name, newShift.startTime, newShift.endTime);
+    if (error) {
+      setCreateError(error);
+      toast.error(error);
       return;
     }
     try {
@@ -155,34 +151,19 @@ export default function ShiftContent() {
 
   // ---- Edit Handlers ----
   const handleEditClick = (item: ShiftListItem) => {
-    setEditTarget(item);
-    setEditForm({
-      name: item.name,
-      startTime: item.startTime,
-      endTime: item.endTime,
-      isActive: item.isActive,
-      description: item.description ?? "",
-    });
     setEditError("");
+    setEditTarget(item);
+    setEditForm({ ...item, description: item.description ?? "" });
     setShowEditModal(true);
   };
 
   const handleEditSave = async () => {
     if (!editTarget) return;
 
-    // Validate shift name (required)
-    if (!(editForm.name ?? "").trim()) {
-      setEditError("กรุณาระบุชื่อกะ");
-      return;
-    }
-    // Validate start time (required)
-    if (!(editForm.startTime ?? "").trim()) {
-      setEditError("กรุณาระบุเวลาเริ่มกะ");
-      return;
-    }
-    // Validate end time (required)
-    if (!(editForm.endTime ?? "").trim()) {
-      setEditError("กรุณาระบุเวลาสิ้นสุดกะ");
+    const error = validateShiftForm(editForm.name ?? "", editForm.startTime ?? "", editForm.endTime ?? "");
+    if (error) {
+      setEditError(error);
+      toast.error(error);
       return;
     }
 
@@ -239,21 +220,23 @@ export default function ShiftContent() {
   return (
     <div className="space-y-4 p-4 md:p-6">
       {/* Header */}
-      <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
-        <div className="flex items-center space-x-2">
-          <Clock className="h-7 w-7 text-brand-500 shrink-0" strokeWidth={2.5} />
-          <h1 className="text-xl font-semibold text-slate-700 dark:text-white/90">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <span className="text-brand-500">
+            <Clock className="h-8 w-8" />
+          </span>
+          <h2 className="text-xl font-semibold text-gray-700 dark:text-white/90">
             จัดการข้อมูลกะผลิต
-          </h1>
+          </h2>
         </div>
         {canCreate && (
           <button
             onClick={() => {
               setCreateError("");
-              setNewShift(EMPTY_FORM);
+              setNewShift({ name: "", startTime: "", endTime: "", description: "", isActive: true });
               setShowCreateModal(true);
             }}
-            className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
+            className="bg-brand-500 hover:bg-brand-600 flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-md transition active:scale-95"
           >
             <PlusIcon />
             <span>เพิ่มกะผลิต</span>
@@ -284,8 +267,8 @@ export default function ShiftContent() {
           <form onSubmit={(e) => { e.preventDefault(); handleSearch(); }} className={dt.searchForm}>
             <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">ชื่อกะ / คำอธิบาย</label>
-                <input
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">ชื่อกะ / คำอธิบาย</Label>
+                <Input
                   value={searchText}
                   onChange={(e) => setSearchText(e.target.value)}
                   type="text"
@@ -295,21 +278,18 @@ export default function ShiftContent() {
               </div>
             </div>
             <div className="mt-6 flex justify-end gap-2">
-              <button
+              <Button
                 type="button"
+                variant="outline"
                 onClick={handleClearSearch}
-                className={`${btn.base} ${btn.md} ${btn.secondary}`}
               >
                 <RotateCcw className="h-4 w-4" />
                 ล้างค่า
-              </button>
-              <button
-                type="submit"
-                className={`${btn.base} ${btn.md} ${btn.primary}`}
-              >
+              </Button>
+              <Button type="submit">
                 <Search className="h-4 w-4" />
                 ค้นหา
-              </button>
+              </Button>
             </div>
           </form>
         )}
@@ -319,7 +299,7 @@ export default function ShiftContent() {
           <table className={dt.table}>
             <thead className={dt.thead}>
               <tr>
-                <th className={`${dt.thCenter} w-12 border-r border-gray-200 dark:border-gray-700`}>#</th>
+                <th className={`${dt.thCenter} w-12 border-r border-gray-200 dark:border-gray-700`}>ลำดับ</th>
                 <th className={`${dt.th} w-40 border-r border-gray-200 dark:border-gray-700`}>ชื่อกะ</th>
                 <th className={`${dt.thCenter} w-32 border-r border-gray-200 dark:border-gray-700`}>เวลาเริ่ม</th>
                 <th className={`${dt.thCenter} w-32 border-r border-gray-200 dark:border-gray-700`}>เวลาสิ้นสุด</th>
@@ -330,11 +310,7 @@ export default function ShiftContent() {
             </thead>
             <tbody className={dt.tbody}>
               {loading ? (
-                <tr>
-                  <td colSpan={7} className={dt.empty}>
-                    Loading...
-                  </td>
-                </tr>
+                <TableLoader colSpan={7} />
               ) : paginatedList.length === 0 ? (
                 <tr>
                   <td colSpan={7} className={dt.empty}>
@@ -367,11 +343,11 @@ export default function ShiftContent() {
                     <td className={`${dt.tdCenter} border-r border-gray-100 dark:border-gray-800`}>
                       {item.isActive ? (
                         <span className="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-700 dark:bg-green-900/30 dark:text-green-400">
-                          ใช้งาน
+                          Active
                         </span>
                       ) : (
                         <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-500 dark:bg-gray-700 dark:text-gray-400">
-                          ปิดใช้
+                          Inactive
                         </span>
                       )}
                     </td>
@@ -424,6 +400,7 @@ export default function ShiftContent() {
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
         showCloseButton={false}
+        disableClickOutside={true}
         className="max-w-lg"
       >
         {/* Header */}
@@ -436,17 +413,17 @@ export default function ShiftContent() {
           </div>
           <button
             onClick={() => setShowCreateModal(false)}
-            className="rounded-full p-2 transition-colors hover:bg-white/20"
+            className="rounded-full p-2 transition-colors hover:bg-white/10"
           >
-            <CloseIcon />
+            <X size={24} />
           </button>
         </div>
 
         {/* Body */}
         <div className="space-y-5 p-8">
           <div className={form.field}>
-            <label className={form.label}>ชื่อกะ (Shift Name)*</label>
-            <input
+            <Label className={form.label}>ชื่อกะ*</Label>
+            <Input
               type="text"
               value={newShift.name}
               onChange={(e) => setNewShift({ ...newShift, name: e.target.value })}
@@ -458,32 +435,26 @@ export default function ShiftContent() {
 
           <div className="grid grid-cols-2 gap-4">
             <div className={form.field}>
-              <label className={form.label}>เวลาเริ่ม*</label>
-              <input
-                type="text"
+              <Label className={form.label}>เวลาเริ่ม*</Label>
+              <TimePickerModal
                 value={newShift.startTime}
-                onChange={(e) => setNewShift({ ...newShift, startTime: formatTimeInput(e.target.value) })}
-                placeholder="HH:MM"
-                maxLength={5}
+                onChange={(val) => setNewShift({ ...newShift, startTime: val })}
                 className={form.input}
               />
             </div>
             <div className={form.field}>
-              <label className={form.label}>เวลาสิ้นสุด*</label>
-              <input
-                type="text"
+              <Label className={form.label}>เวลาสิ้นสุด*</Label>
+              <TimePickerModal
                 value={newShift.endTime}
-                onChange={(e) => setNewShift({ ...newShift, endTime: formatTimeInput(e.target.value) })}
-                placeholder="HH:MM"
-                maxLength={5}
+                onChange={(val) => setNewShift({ ...newShift, endTime: val })}
                 className={form.input}
               />
             </div>
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>คำอธิบาย</label>
-            <input
+            <Label className={form.label}>คำอธิบาย</Label>
+            <Input
               type="text"
               value={newShift.description}
               onChange={(e) => setNewShift({ ...newShift, description: e.target.value })}
@@ -492,19 +463,30 @@ export default function ShiftContent() {
             />
           </div>
 
-          <div className="flex items-center gap-3">
-            <label className="relative inline-flex cursor-pointer items-center">
-              <input
-                type="checkbox"
-                checked={newShift.isActive}
-                onChange={(e) => setNewShift({ ...newShift, isActive: e.target.checked })}
-                className="peer sr-only"
-              />
-              <div className="peer h-6 w-11 rounded-full bg-gray-200 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all after:content-[''] peer-checked:bg-brand-500 peer-checked:after:translate-x-full dark:bg-gray-700" />
-            </label>
-            <span className={form.label}>
-              {newShift.isActive ? "ใช้งาน (Active)" : "ปิดใช้ (Inactive)"}
-            </span>
+          <div className={form.field}>
+            <Label className={form.label}>สถานะ</Label>
+            <div
+              onClick={() =>
+                setNewShift({ ...newShift, isActive: !newShift.isActive })
+              }
+              className={`flex h-[42px] w-full cursor-pointer items-center justify-between rounded-xl border px-4 transition-all ${newShift.isActive
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                : "border-slate-200 bg-slate-50 text-slate-500"
+                }`}
+            >
+              <span className="text-sm font-bold">
+                {newShift.isActive ? "Active" : "Inactive"}
+              </span>
+              <div
+                className={`relative h-6 w-11 rounded-full transition-colors ${newShift.isActive ? "bg-emerald-500" : "bg-slate-300"
+                  }`}
+              >
+                <span
+                  className={`absolute top-1 left-1 h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${newShift.isActive ? "translate-x-5" : "translate-x-0"
+                    }`}
+                />
+              </div>
+            </div>
           </div>
 
           {createError && (
@@ -537,6 +519,7 @@ export default function ShiftContent() {
         isOpen={showEditModal}
         onClose={() => setShowEditModal(false)}
         showCloseButton={false}
+        disableClickOutside={true}
         className="max-w-lg"
       >
         {/* Header */}
@@ -549,17 +532,17 @@ export default function ShiftContent() {
           </div>
           <button
             onClick={() => setShowEditModal(false)}
-            className="rounded-full p-2 transition-colors hover:bg-white/20"
+            className="rounded-full p-2 transition-colors hover:bg-white/10"
           >
-            <CloseIcon />
+            <X size={24} />
           </button>
         </div>
 
         {/* Body */}
         <div className="space-y-5 p-8">
           <div className={form.field}>
-            <label className={form.label}>ชื่อกะ (Shift Name)*</label>
-            <input
+            <Label className={form.label}>ชื่อกะ*</Label>
+            <Input
               type="text"
               value={editForm.name ?? ""}
               onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
@@ -571,32 +554,26 @@ export default function ShiftContent() {
 
           <div className="grid grid-cols-2 gap-4">
             <div className={form.field}>
-              <label className={form.label}>เวลาเริ่ม*</label>
-              <input
-                type="text"
+              <Label className={form.label}>เวลาเริ่ม*</Label>
+              <TimePickerModal
                 value={editForm.startTime ?? ""}
-                onChange={(e) => setEditForm({ ...editForm, startTime: formatTimeInput(e.target.value) })}
-                placeholder="HH:MM"
-                maxLength={5}
+                onChange={(val) => setEditForm({ ...editForm, startTime: val })}
                 className={form.input}
               />
             </div>
             <div className={form.field}>
-              <label className={form.label}>เวลาสิ้นสุด*</label>
-              <input
-                type="text"
+              <Label className={form.label}>เวลาสิ้นสุด*</Label>
+              <TimePickerModal
                 value={editForm.endTime ?? ""}
-                onChange={(e) => setEditForm({ ...editForm, endTime: formatTimeInput(e.target.value) })}
-                placeholder="HH:MM"
-                maxLength={5}
+                onChange={(val) => setEditForm({ ...editForm, endTime: val })}
                 className={form.input}
               />
             </div>
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>คำอธิบาย</label>
-            <input
+            <Label className={form.label}>คำอธิบาย</Label>
+            <Input
               type="text"
               value={editForm.description ?? ""}
               onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
@@ -605,19 +582,30 @@ export default function ShiftContent() {
             />
           </div>
 
-          <div className="flex items-center gap-3">
-            <label className="relative inline-flex cursor-pointer items-center">
-              <input
-                type="checkbox"
-                checked={editForm.isActive ?? true}
-                onChange={(e) => setEditForm({ ...editForm, isActive: e.target.checked })}
-                className="peer sr-only"
-              />
-              <div className="peer h-6 w-11 rounded-full bg-gray-200 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all after:content-[''] peer-checked:bg-brand-500 peer-checked:after:translate-x-full dark:bg-gray-700" />
-            </label>
-            <span className={form.label}>
-              {editForm.isActive ? "ใช้งาน (Active)" : "ปิดใช้ (Inactive)"}
-            </span>
+          <div className={form.field}>
+            <Label className={form.label}>สถานะ</Label>
+            <div
+              onClick={() =>
+                setEditForm({ ...editForm, isActive: !(editForm.isActive ?? true) })
+              }
+              className={`flex h-[42px] w-full cursor-pointer items-center justify-between rounded-xl border px-4 transition-all ${(editForm.isActive ?? true)
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                : "border-slate-200 bg-slate-50 text-slate-500"
+                }`}
+            >
+              <span className="text-sm font-bold">
+                {(editForm.isActive ?? true) ? "Active" : "Inactive"}
+              </span>
+              <div
+                className={`relative h-6 w-11 rounded-full transition-colors ${(editForm.isActive ?? true) ? "bg-emerald-500" : "bg-slate-300"
+                  }`}
+              >
+                <span
+                  className={`absolute top-1 left-1 h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${(editForm.isActive ?? true) ? "translate-x-5" : "translate-x-0"
+                    }`}
+                />
+              </div>
+            </div>
           </div>
 
           {editError && (
@@ -650,6 +638,7 @@ export default function ShiftContent() {
         isOpen={showDeleteModal}
         onClose={() => setShowDeleteModal(false)}
         showCloseButton={false}
+        disableClickOutside={true}
         className="max-w-sm"
       >
         <div className="p-6">

@@ -9,11 +9,21 @@ import {
   CloseIcon,
 } from "@/icons";
 import Pagination from "@/components/ui/pagination/Pagination";
-import { Settings, RotateCcw, Search, ChevronUp, ChevronDown, Cpu } from "lucide-react";
+import TableLoader from "@/components/ui/TableLoader";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Settings, RotateCcw, Search, ChevronUp, ChevronDown, Cpu, Info, X } from "lucide-react";
 import { usePermission } from "@/hooks/usePermission";
-import { machineService } from "@/services/machineService";
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
+import { Button } from "@/components/ui/button";
 import { form } from "@/styles/inputForm";
 import type { ApiResponse } from "@/types/auth";
 import type {
@@ -23,6 +33,8 @@ import type {
   UpdateMachineRequest,
 } from "@/types/machine";
 import { toast } from "sonner";
+import { validateMachineCode } from "@/lib/validationForm";
+import { machineService } from "@/services/machineService";
 
 const ITEMS_PER_PAGE = 8;
 
@@ -33,19 +45,6 @@ const EMPTY_FORM: CreateMachineRequest = {
   description: "",
   isActive: true,
 };
-
-// ---- Validation Helpers ----
-const THAI_CHAR_REGEX = /[\u0E00-\u0E7F]/;
-const ONLY_DIGITS_REGEX = /^\d+$/;
-
-/** รหัสเครื่องจักรต้องไม่มีภาษาไทยและไม่ใช่ตัวเลขล้วน */
-function validateMachineCode(code: string): string | null {
-  const trimmed = code.trim();
-  if (!trimmed) return "กรุณากรอกรหัสเครื่องจักร";
-  if (THAI_CHAR_REGEX.test(trimmed)) return "รหัสเครื่องจักรห้ามมีภาษาไทย";
-  if (ONLY_DIGITS_REGEX.test(trimmed)) return "รหัสเครื่องจักรห้ามเป็นตัวเลขล้วน (ตัวอย่าง: MC-1-A, MC-VF-01)";
-  return null;
-}
 
 /** ตรวจสอบว่าชื่อเครื่องจักรซ้ำกับข้อมูลที่มีอยู่แล้วหรือไม่ */
 function isDuplicateName(
@@ -296,12 +295,14 @@ export default function MachinesContent() {
   return (
     <div className="space-y-4 p-4 md:p-6">
       {/* Header */}
-      <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
-        <div className="flex items-center space-x-2">
-          <Cpu className="h-8 w-8 text-brand-500 shrink-0" strokeWidth={3} />
-          <h1 className="text-xl font-semibold text-slate-700 dark:text-white/90">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <span className="text-brand-500">
+            <Cpu className="h-8 w-8" />
+          </span>
+          <h2 className="text-xl font-semibold text-gray-700 dark:text-white/90">
             จัดการข้อมูลเครื่องจักร
-          </h1>
+          </h2>
         </div>
         {canCreate && (
           <button
@@ -310,7 +311,7 @@ export default function MachinesContent() {
               setNewMachine(EMPTY_FORM);
               setShowCreateModal(true);
             }}
-            className={`${btn.base} ${btn.md} ${btn.primary} uppercase`}
+            className="bg-brand-500 hover:bg-brand-600 flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-md transition active:scale-95"
           >
             <PlusIcon />
             <span>เพิ่มเครื่องจักร</span>
@@ -341,8 +342,8 @@ export default function MachinesContent() {
           <form onSubmit={(e) => { e.preventDefault(); handleSearch(); }} className={dt.searchForm}>
             <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">รหัส / ชื่อเครื่องจักร</label>
-                <input
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">รหัส / ชื่อเครื่องจักร</Label>
+                <Input
                   value={searchCode}
                   onChange={(e) => setSearchCode(e.target.value)}
                   type="text"
@@ -351,37 +352,38 @@ export default function MachinesContent() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">ประเภทเครื่องจักร</label>
-                <select
-                  value={searchType}
-                  onChange={(e) => setSearchType(e.target.value)}
-                  className="focus:border-brand-500 w-full cursor-pointer rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">ประเภทเครื่องจักร</Label>
+                <Select
+                  value={searchType || "__all__"}
+                  onValueChange={(val) => setSearchType(val === "__all__" ? "" : val)}
                 >
-                  <option value="">-- ทั้งหมด --</option>
-                  {machineTypes.map((t) => (
-                    <option key={t.value} value={t.value}>
-                      {t.label}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="focus:border-brand-500 w-full cursor-pointer rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                    <SelectValue placeholder="ทั้งหมด" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__all__">ทั้งหมด</SelectItem>
+                    {machineTypes.map((t) => (
+                      <SelectItem key={t.value} value={t.value}>
+                        {t.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
             <div className="mt-6 flex justify-end gap-2">
-              <button
+              <Button
                 type="button"
+                variant="outline"
                 onClick={handleClearSearch}
-                className={`${btn.base} ${btn.md} ${btn.secondary}`}
               >
                 <RotateCcw className="h-4 w-4" />
                 ล้างค่า
-              </button>
-              <button
-                type="submit"
-                className={`${btn.base} ${btn.md} ${btn.primary}`}
-              >
+              </Button>
+              <Button type="submit">
                 <Search className="h-4 w-4" />
                 ค้นหา
-              </button>
+              </Button>
             </div>
           </form>
         )}
@@ -401,11 +403,7 @@ export default function MachinesContent() {
             </thead>
             <tbody className={dt.tbody}>
               {loading ? (
-                <tr>
-                  <td colSpan={6} className={dt.empty}>
-                    Loading...
-                  </td>
-                </tr>
+                <TableLoader colSpan={6} />
               ) : paginatedMachines.length === 0 ? (
                 <tr>
                   <td colSpan={6} className={dt.empty}>
@@ -482,6 +480,7 @@ export default function MachinesContent() {
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
         showCloseButton={false}
+        disableClickOutside={true}
         className="max-w-xl"
       >
         {/* Header */}
@@ -494,29 +493,38 @@ export default function MachinesContent() {
           </div>
           <button
             onClick={() => setShowCreateModal(false)}
-            className="rounded-full p-2 transition-colors hover:bg-white/20"
+            className="rounded-full p-2 transition-colors hover:bg-white/10"
           >
-            <CloseIcon />
+            <X size={24} />
           </button>
         </div>
 
         {/* Body */}
         <div className="space-y-5 p-8">
           <div className={form.field}>
-            <label className={form.label}>รหัสเครื่องจักร (Machine Code)*</label>
-            <input
+            <Label className={form.label}>รหัสเครื่องจักร*</Label>
+            <Input
               type="text"
               value={newMachine.machineCode}
-              onChange={(e) => setNewMachine({ ...newMachine, machineCode: e.target.value })}
+              onChange={(e) => {
+                const filtered = e.target.value.toUpperCase().replace(/[^A-Z0-9!@#$%^&*()_+\-=\[\]{};':"\\|,.<>/? ]/g, "");
+                setNewMachine({ ...newMachine, machineCode: filtered });
+              }}
               placeholder="ตัวอย่าง : MC-VF-01"
               className={form.input}
               autoFocus
             />
+            <div className="mt-1.5 flex items-center gap-1.5 text-blue-500 dark:text-blue-400">
+              <Info className="h-4 w-4 shrink-0" />
+              <span className="text-[11px] font-medium sm:text-xs">
+                อนุญาตเฉพาะตัวอักษรภาษาอังกฤษพิมพ์ใหญ่ ตัวเลข และเครื่องหมายพิเศษ
+              </span>
+            </div>
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>ชื่อเครื่องจักร (Machine Name)*</label>
-            <input
+            <Label className={form.label}>ชื่อเครื่องจักร*</Label>
+            <Input
               type="text"
               value={newMachine.machineName}
               onChange={(e) => setNewMachine({ ...newMachine, machineName: e.target.value })}
@@ -526,24 +534,28 @@ export default function MachinesContent() {
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>ประเภทเครื่องจักร (Machine Type)*</label>
-            <select
-              value={newMachine.machineType}
-              onChange={(e) => setNewMachine({ ...newMachine, machineType: e.target.value })}
-              className={form.select}
+            <Label className={form.label}>ประเภทเครื่องจักร*</Label>
+            <Select
+              value={newMachine.machineType || "__none__"}
+              onValueChange={(val) => setNewMachine({ ...newMachine, machineType: val === "__none__" ? "" : val })}
             >
-              <option value="">-- เลือกประเภท --</option>
-              {machineTypes.map((t) => (
-                <option key={t.value} value={t.value}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger className={form.select}>
+                <SelectValue placeholder="เลือกประเภท" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none__">เลือกประเภท</SelectItem>
+                {machineTypes.map((t) => (
+                  <SelectItem key={t.value} value={t.value}>
+                    {t.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>รายละเอียด (Description)</label>
-            <input
+            <Label className={form.label}>รายละเอียด</Label>
+            <Input
               type="text"
               value={newMachine.description}
               onChange={(e) => setNewMachine({ ...newMachine, description: e.target.value })}
@@ -553,7 +565,7 @@ export default function MachinesContent() {
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>สถานะ</label>
+            <Label className={form.label}>สถานะ</Label>
             <div
               onClick={() => setNewMachine({ ...newMachine, isActive: !newMachine.isActive })}
               className={`flex h-[42px] w-full cursor-pointer items-center justify-between rounded-xl border px-4 transition-all ${newMachine.isActive
@@ -606,6 +618,7 @@ export default function MachinesContent() {
         isOpen={showEditModal}
         onClose={() => setShowEditModal(false)}
         showCloseButton={false}
+        disableClickOutside={true}
         className="max-w-xl"
       >
         {/* Header */}
@@ -618,28 +631,37 @@ export default function MachinesContent() {
           </div>
           <button
             onClick={() => setShowEditModal(false)}
-            className="rounded-full p-2 transition-colors hover:bg-white/20"
+            className="rounded-full p-2 transition-colors hover:bg-white/10"
           >
-            <CloseIcon />
+            <X size={24} />
           </button>
         </div>
 
         {/* Body */}
         <div className="space-y-5 p-8">
           <div className={form.field}>
-            <label className={form.label}>รหัสเครื่องจักร (Machine Code)</label>
-            <input
+            <Label className={form.label}>รหัสเครื่องจักร*</Label>
+            <Input
               type="text"
               value={editForm.machineCode ?? ""}
-              onChange={(e) => setEditForm({ ...editForm, machineCode: e.target.value })}
+              onChange={(e) => {
+                const filtered = e.target.value.toUpperCase().replace(/[^A-Z0-9!@#$%^&*()_+\-=\[\]{};':"\\|,.<>/? ]/g, "");
+                setEditForm({ ...editForm, machineCode: filtered });
+              }}
               placeholder="ระบุรหัสเครื่องจักร"
               className={form.input}
             />
+            <div className="mt-1.5 flex items-center gap-1.5 text-blue-500 dark:text-blue-400">
+              <Info className="h-4 w-4 shrink-0" />
+              <span className="text-[11px] font-medium sm:text-xs">
+                อนุญาตเฉพาะตัวอักษรภาษาอังกฤษพิมพ์ใหญ่ ตัวเลข และเครื่องหมายพิเศษ
+              </span>
+            </div>
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>ชื่อเครื่องจักร (Machine Name)</label>
-            <input
+            <Label className={form.label}>ชื่อเครื่องจักร*</Label>
+            <Input
               type="text"
               value={editForm.machineName ?? ""}
               onChange={(e) => setEditForm({ ...editForm, machineName: e.target.value })}
@@ -649,24 +671,28 @@ export default function MachinesContent() {
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>ประเภทเครื่องจักร (Machine Type)</label>
-            <select
-              value={editForm.machineType ?? ""}
-              onChange={(e) => setEditForm({ ...editForm, machineType: e.target.value })}
-              className={form.select}
+            <Label className={form.label}>ประเภทเครื่องจักร*</Label>
+            <Select
+              value={editForm.machineType || "__none__"}
+              onValueChange={(val) => setEditForm({ ...editForm, machineType: val === "__none__" ? "" : val })}
             >
-              <option value="">-- เลือกประเภท --</option>
-              {machineTypes.map((t) => (
-                <option key={t.value} value={t.value}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger className={form.select}>
+                <SelectValue placeholder="เลือกประเภท" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none__">เลือกประเภท</SelectItem>
+                {machineTypes.map((t) => (
+                  <SelectItem key={t.value} value={t.value}>
+                    {t.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>รายละเอียด (Description)</label>
-            <input
+            <Label className={form.label}>รายละเอียด</Label>
+            <Input
               type="text"
               value={editForm.description ?? ""}
               onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
@@ -676,7 +702,7 @@ export default function MachinesContent() {
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>สถานะ</label>
+            <Label className={form.label}>สถานะ</Label>
             <div
               onClick={() => setEditForm({ ...editForm, isActive: !(editForm.isActive ?? true) })}
               className={`flex h-[42px] w-full cursor-pointer items-center justify-between rounded-xl border px-4 transition-all ${(editForm.isActive ?? true)
@@ -729,6 +755,7 @@ export default function MachinesContent() {
         isOpen={showDeleteModal}
         onClose={() => setShowDeleteModal(false)}
         showCloseButton={false}
+        disableClickOutside={true}
         className="max-w-sm"
       >
         <div className="p-6">

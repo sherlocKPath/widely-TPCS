@@ -16,7 +16,9 @@ public class DashboardService : IDashboardService
 
     public async Task<DashboardSummaryDto> GetSummaryAsync(DateOnly? date = null)
     {
-        var targetDate = date ?? DateOnly.FromDateTime(DateTime.Today);
+        // บังคับใช้โซนเวลาไทย (UTC+7) เสมอ
+        var thaiTime = DateTime.UtcNow.AddHours(7);
+        var targetDate = date ?? DateOnly.FromDateTime(thaiTime);
 
         var jobOrders = await GetJobOrderSummaryAsync();
         var molding = await GetMoldingSummaryAsync(targetDate);
@@ -88,6 +90,46 @@ public class DashboardService : IDashboardService
             TotalPieces = items.Sum(i => i.PieceQty ?? 0),
             ProductCount = items.Select(i => i.ProductCode).Distinct().Count(),
         };
+    }
+
+    // --- Active Production Orders (Molding currently running) ---
+    public async Task<List<ActiveProductionOrderDto>> GetActiveProductionOrdersAsync()
+    {
+        // บังคับใช้โซนเวลาไทย (UTC+7) กันปัญหา Deploy ขึ้น Cloud/Server ที่ตั้งค่าเป็น UTC
+        var thaiTime = DateTime.UtcNow.AddHours(7);
+        var today = DateOnly.FromDateTime(thaiTime);
+        var yesterday = today.AddDays(-1);
+        var now = TimeOnly.FromDateTime(thaiTime);
+
+        var activeOrders = await _context.ProductionOrders
+            .Include(po => po.JobOrder)
+            .Include(po => po.Machine)
+            .Include(po => po.Shift)
+            .Where(po =>
+                // 1. กะปกติทั่วไป (ตรวจสอบใน ProductionDate ของวันนี้)
+                (po.StartTime <= po.EndTime && po.ProductionDate == today && po.StartTime <= now && po.EndTime >= now)
+                ||
+                // 2. กะข้ามคืนเริ่มกลางคืน (เช่น เริ่ม 20:00 เป็นต้นไป ของวันนี้)
+                (po.StartTime > po.EndTime && po.ProductionDate == today && po.StartTime <= now)
+                ||
+                // 3. กะข้ามคืนลากยาวมาเช้าวันใหม่ (สร้างเมื่อวาน เช้าวันนี้ยังคงอยู่ในกะ)
+                (po.StartTime > po.EndTime && po.ProductionDate == yesterday && po.EndTime >= now)
+            )
+            .Select(po => new ActiveProductionOrderDto
+            {
+                Id = po.Id,
+                JobNo = po.JobOrder != null ? po.JobOrder.JobNo : "",
+                ProductCode = po.JobOrder != null ? po.JobOrder.ProductCode : "",
+                MaterialCode = po.JobOrder != null ? po.JobOrder.MaterialCode : null,
+                ProductionDate = po.ProductionDate,
+                MachineCode = po.Machine.MachineCode,
+                ShiftName = po.Shift != null ? po.Shift.Name : "",
+                StartTime = po.StartTime,
+                EndTime = po.EndTime
+            })
+            .ToListAsync();
+
+        return activeOrders;
     }
 
     // --- Demold & Cutting items for targetDate ---

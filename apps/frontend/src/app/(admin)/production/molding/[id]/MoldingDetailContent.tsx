@@ -22,6 +22,7 @@ import { toast } from "sonner";
 import { productionService } from "@/services/productionService";
 import PageLoader from "@/components/ui/PageLoader";
 import Badge from "@/components/ui/badge/Badge";
+import { Modal } from "@/components/ui/modal";
 import type {
   ProductionOrderDetail,
   ProductionRecordItem,
@@ -74,8 +75,12 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
   const [showAddModal, setShowAddModal] = useState(false);
   const [showMaterialModal, setShowMaterialModal] = useState(false);
   const [editingRoll, setEditingRoll] = useState<ProductionRecordItem | null>(null);
-  const [pendingChanges, setPendingChanges] = useState<Partial<ProductionOrderDetail>>({});
   const [isSaving, setIsSaving] = useState(false);
+
+  // Delete Modal State
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<ProductionRecordItem | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   const isCreateMode = detail?.mode === "create";
 
@@ -149,11 +154,8 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
     };
   }, [detail?.rollHeights]);
 
-  // Merged display view (API data + pending unsaved changes)
-  const displayDetail = useMemo(
-    () => (detail ? { ...detail, ...pendingChanges } : null),
-    [detail, pendingChanges]
-  );
+  // Display view
+  const displayDetail = detail;
 
   // Production hours — คำนวณจาก startTime / endTime ของ shift
   const productionHours = useMemo(() => {
@@ -179,57 +181,85 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
     return parts.length > 0 ? parts.join(" x ") + " mm" : "-";
   }, [displayDetail]);
 
-  const handleSaveProductionDetails = (data: UpdateProductionDetailsData) => {
-    setPendingChanges((prev) => ({ ...prev, ...data }));
-    setActiveModal(null);
-  };
-
-  const handleSaveQualityStandards = (data: UpdateQualityStandardsData) => {
-    setPendingChanges((prev) => ({ ...prev, ...data }));
-    setActiveModal(null);
-  };
-
-  const handleDeleteRecord = async (rec: ProductionRecordItem) => {
-    if (!confirm(`ยืนยันลบข้อมูลม้วน Seq ${rec.seq ?? ""} (Lot: ${rec.lotNo ?? "N/A"}) ?`)) return;
+  const handleSaveProductionDetails = async (data: UpdateProductionDetailsData) => {
+    if (!detail?.id) return;
     try {
-      const res = await productionService.deleteProductionRecord(rec.id);
+      setIsSaving(true);
+      await productionService.updateProductionDetails(detail.id, {
+        productionDate: data.productionDate,
+        machineId: data.machineId,
+        shiftId: data.shiftId ?? null,
+        startTime: (data.startTime ?? "").slice(0, 5),
+        endTime: (data.endTime ?? "").slice(0, 5),
+        // Preserve existing standards
+        filmCode: detail.filmCode ?? null,
+        width: detail.width ?? null,
+        length: detail.length ?? null,
+        height: detail.height ?? null,
+        thickness: detail.thickness ?? null,
+        color: detail.color ?? null,
+      });
+      toast.success("แก้ไขรายละเอียดการผลิตเรียบร้อยแล้ว");
+      setActiveModal(null);
+      await loadDetail();
+    } catch {
+      toast.error("เกิดข้อผิดพลาดในการแก้ไขข้อมูล");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleSaveQualityStandards = async (data: UpdateQualityStandardsData) => {
+    if (!detail?.id) return;
+    try {
+      setIsSaving(true);
+      await productionService.updateProductionDetails(detail.id, {
+        // Preserve existing production details
+        productionDate: detail.productionDate,
+        machineId: detail.machineId,
+        shiftId: detail.shiftId ?? null,
+        startTime: (detail.startTime ?? "").slice(0, 5),
+        endTime: (detail.endTime ?? "").slice(0, 5),
+        // Updated standards
+        filmCode: data.filmCode ?? null,
+        width: data.width ?? null,
+        length: data.length ?? null,
+        height: data.height ?? null,
+        thickness: data.thickness ?? null,
+        color: data.color ?? null,
+      });
+      toast.success("แก้ไขข้อมูลสินค้าเรียบร้อยแล้ว");
+      setActiveModal(null);
+      await loadDetail();
+    } catch {
+      toast.error("เกิดข้อผิดพลาดในการแก้ไขข้อมูล");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDeleteClick = (rec: ProductionRecordItem) => {
+    setDeleteTarget(rec);
+    setShowDeleteConfirm(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deleteTarget) return;
+    try {
+      setDeleteLoading(true);
+      const res = await productionService.deleteProductionRecord(deleteTarget.id);
       if (res.data.success) {
         toast.success("ลบข้อมูลม้วนเรียบร้อยแล้ว");
+        setShowDeleteConfirm(false);
+        setDeleteTarget(null);
         loadDetail();
       } else {
         toast.error(res.data.message || "เกิดข้อผิดพลาด");
       }
     } catch {
       toast.error("ระบบขัดข้อง ไม่สามารถลบได้");
-    }
-  };
-
-  const handleSaveAndExit = async () => {
-    if (!detail?.id || detail.id === "00000000-0000-0000-0000-000000000000" || Object.keys(pendingChanges).length === 0) {
-      handleBack();
-      return;
-    }
-    try {
-      setIsSaving(true);
-      const merged = { ...detail, ...pendingChanges };
-      await productionService.updateProductionDetails(detail.id, {
-        productionDate: merged.productionDate,
-        machineId: merged.machineId,
-        shiftId: merged.shiftId ?? null,
-        startTime: (merged.startTime ?? "").slice(0, 5),
-        endTime: (merged.endTime ?? "").slice(0, 5),
-        filmCode: merged.filmCode ?? null,
-        width: merged.width ?? null,
-        length: merged.length ?? null,
-        height: merged.height ?? null,
-        thickness: merged.thickness ?? null,
-        color: merged.color ?? null,
-      });
-      handleBack();
-    } catch {
-      // stay on page on error
     } finally {
-      setIsSaving(false);
+      setDeleteLoading(false);
     }
   };
 
@@ -252,56 +282,47 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
   }
 
   return (
-    <div className="flex h-[calc(100vh-65px)] flex-col overflow-hidden bg-[#f8fafc] font-sans text-slate-800">
-      {/* --- 1. TOP HEADER BAR (sticky within this container) --- */}
-      <div className="sticky top-0 z-30 flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-8 py-5 shadow-sm">
-        <div className="flex items-center space-x-4">
-          <div className={`rounded-xl p-2 text-white shadow-lg ${isCreateMode ? "bg-emerald-600 shadow-emerald-200" : "bg-indigo-600 shadow-indigo-200"}`}>
-            {isCreateMode ? <Plus size={20} /> : <Activity size={20} />}
-          </div>
-          <div>
-            <div className="flex items-center space-x-3">
-              <h1 className="text-xl font-black uppercase leading-none tracking-tight text-slate-800">
-                Job No :{" "}
-                <span className={isCreateMode ? "text-emerald-700" : "text-indigo-700"}>
-                  {detail?.jobNo ?? ""}
-                </span>
-              </h1>
-              <Badge
-                variant="light"
-                color={isCreateMode ? "success" : "warning"}
-                size="sm"
-              >
-                {isCreateMode ? "สร้างใหม่" : "แก้ไข"}
-              </Badge>
+    <div className="pb-20 font-sans text-slate-800 bg-[#f8fafc]">
+      <main className="mx-auto max-w-7xl px-4 pt-4 md:px-6 lg:px-8">
+        {/* --- 1. PAGE TITLE + BACK --- */}
+        <div className="mb-6 flex items-center justify-between">
+          <div className="flex items-center space-x-4">
+            <div className={`rounded-xl p-2 text-white shadow-lg ${isCreateMode ? "bg-emerald-600 shadow-emerald-200" : "bg-indigo-600 shadow-indigo-200"}`}>
+              {isCreateMode ? <Plus size={20} /> : <Activity size={20} />}
             </div>
-            <p className="mt-1 text-[10px] font-bold uppercase italic tracking-widest text-slate-400">
-              {isCreateMode
-                ? "Create New Production Record"
-                : "Forming Production Detailed Record"}
-            </p>
+            <div>
+              <div className="flex items-center space-x-3">
+                <h1 className="text-xl font-black uppercase leading-none tracking-tight text-slate-800">
+                  Job No :{" "}
+                  <span className={isCreateMode ? "text-emerald-700" : "text-indigo-700"}>
+                    {detail?.jobNo ?? ""}
+                  </span>
+                </h1>
+                <Badge
+                  variant="light"
+                  color={isCreateMode ? "success" : "warning"}
+                  size="sm"
+                >
+                  {isCreateMode ? "สร้างใหม่" : "แก้ไข"}
+                </Badge>
+              </div>
+              <p className="mt-1 text-[10px] font-bold uppercase italic tracking-widest text-slate-400">
+                {isCreateMode
+                  ? "Create New Production Record"
+                  : "Forming Production Detailed Record"}
+              </p>
+            </div>
           </div>
-        </div>
-        <div className="flex items-center space-x-3">
           <button
             onClick={handleBack}
-            className={`${btn.base} ${btn.secondary} ${btn.sm} uppercase`}
+            className={`${btn.base} ${btn.md} ${btn.secondary} flex items-center gap-1 uppercase`}
           >
-            <ChevronLeft size={16} /> <span>กลับ</span>
+            <ChevronLeft size={18} /> <span>กลับ</span>
           </button>
-          {/* <button
-            onClick={handleSaveAndExit}
-            disabled={isSaving}
-            className={`${btn.base} ${btn.primary} ${btn.sm} uppercase disabled:opacity-60`}
-          >
-            <Save size={16} /> <span>{isSaving ? "กำลังบันทึก..." : "Save & Exit"}</span>
-          </button> */}
         </div>
-      </div>
 
-      <main className="mx-auto max-w-7xl flex-1 overflow-y-auto no-scrollbar p-6 pb-20 lg:p-8 lg:pb-20">
         {/* --- 2. SUMMARY CARDS --- */}
-        <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mb-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           <InfoCard
             title="รายละเอียดการผลิต"
             icon={<ClipboardList size={18} className="text-blue-600" />}
@@ -325,7 +346,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
               value={displayDetail?.thickness != null ? `${displayDetail.thickness} mm` : "-"}
             />
             <DetailRow label="สี" value={displayDetail?.color ?? "-"} />
-            <DetailRow label="รหัสฟิลม์" value={displayDetail?.filmCode ?? "-"} />
+            <DetailRow label="รหัสฟิล์ม" value={displayDetail?.filmCode ?? "-"} />
           </InfoCard>
 
           <InfoCard
@@ -334,24 +355,24 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
           >
             <DetailRow label="รหัสวัตถุดิบ" value={displayDetail?.materialCode || "-"} isStrong />
             <DetailRow label="จน.ชิ้นต่อเฟรม" value={displayDetail?.molPiece != null ? `${displayDetail.molPiece} ชิ้น` : "-"} />
-            <DetailRow label="เวลาในการผลิต" value={productionHours != null ? `${productionHours} ชม.` : "-"} />
+            <DetailRow label="เวลาในการผลิต" value={productionHours != null ? `${productionHours.toFixed(2)} ชม.` : "-"} />
             <DetailRow label="จน.ม้วนที่ได้ใน 1 ชม" value={rollsPerHour != null ? `${rollsPerHour} ม้วน` : "-"} />
           </InfoCard>
         </div>
 
         {/* --- 3. PRODUCTION TABLE --- */}
         <div className="mb-10">
-          <div className="mb-6 flex items-end justify-between px-2">
+          <div className="mb-6 flex flex-col gap-4 px-2 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <h3 className="flex items-center text-xl font-black uppercase text-slate-800">
-                <Activity size={24} className="mr-2 text-indigo-600" />
+                <Activity size={24} className="mr-2 shrink-0 text-indigo-600" />
                 รายละเอียดผลการขึ้นรูปรายม้วน
               </h3>
               <p className="mt-1 text-xs font-bold italic tracking-tight text-slate-400">
                 แยกแสดงผลตามล็อตการผลิต (Lot Grouping)
               </p>
             </div>
-            <div className="flex items-center space-x-3">
+            <div className="flex items-center space-x-3 shrink-0">
               <button
                 onClick={() => setShowMaterialModal(true)}
                 className={`${btn.base} ${btn.secondary} ${btn.md}`}
@@ -464,8 +485,8 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                                       )}
                                       {canDelete && (
                                         <button
-                                          onClick={() => handleDeleteRecord(rec)}
-                                          className={`${btn.base} ${btn.icon} border border-red-200 bg-white text-red-500 hover:bg-red-50 hover:text-red-600`}
+                                          onClick={() => handleDeleteClick(rec)}
+                                          className={`${btn.base} ${btn.icon} rounded-lg border border-red-200 bg-red-50 p-2 text-red-600 shadow-sm transition-all hover:bg-red-600 hover:text-white dark:border-red-800 dark:bg-red-900/30 dark:text-red-400`}
                                         >
                                           <Trash2 size={14} />
                                         </button>
@@ -624,6 +645,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
         <AddRollModal
           productionOrderId={detail?.id || ""}
           productCode={detail?.productCode || ""}
+          jobMaterialCode={detail?.materialCode || ""}
           jobOrderId={detail?.jobOrderId || id}
           jobNo={detail?.jobNo || ""}
           rollNumber={(detail?.records.length ?? 0) + 1}
@@ -635,6 +657,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
         <AddRollModal
           productionOrderId={detail?.id || ""}
           productCode={detail?.productCode || ""}
+          jobMaterialCode={detail?.materialCode || ""}
           jobOrderId={detail?.jobOrderId || id}
           jobNo={detail?.jobNo || ""}
           rollNumber={editingRoll.seq ?? 0}
@@ -644,6 +667,45 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
           onSaved={loadDetail}
         />
       )}
+
+      {/* --- DELETE CONFIRM MODAL --- */}
+      <Modal
+        isOpen={showDeleteConfirm}
+        onClose={() => !deleteLoading && setShowDeleteConfirm(false)}
+        showCloseButton={false}
+        className="max-w-sm"
+        disableClickOutside={true}
+      >
+        <div className="p-6 text-center">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-50 text-red-500 dark:bg-red-900/20 dark:text-red-400">
+            <Trash2 size={32} />
+          </div>
+          <h3 className="mb-2 text-lg font-bold text-slate-800 dark:text-white">
+            ยืนยันการลบข้อมูลม้วน?
+          </h3>
+          <p className="mb-2 text-sm text-slate-500 dark:text-gray-400">
+            คุณต้องการลบข้อมูลม้วน Seq <span className="font-bold text-red-600">{deleteTarget?.seq ?? ""}</span>
+            <br />
+            (Lot: {deleteTarget?.lotNo ?? "N/A"}) หรือไม่?
+          </p>
+          <div className="mt-6 grid grid-cols-2 gap-3">
+            <button
+              onClick={() => setShowDeleteConfirm(false)}
+              disabled={deleteLoading}
+              className={`${btn.base} ${btn.md} ${btn.secondary} w-full`}
+            >
+              ยกเลิก
+            </button>
+            <button
+              onClick={handleDeleteConfirm}
+              disabled={deleteLoading}
+              className={`${btn.base} ${btn.md} ${btn.danger} w-full`}
+            >
+              ยืนยัน
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }
@@ -655,27 +717,37 @@ interface InfoCardProps {
   icon: React.ReactNode;
   children: React.ReactNode;
   onEdit?: () => void;
+  className?: string;
 }
 
-const InfoCard: React.FC<InfoCardProps> = ({ title, icon, children, onEdit }) => (
-  <div className="relative rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition-all hover:shadow-md">
-    <div className="mb-4 flex items-center justify-between border-b border-slate-50 pb-3">
-      <div className="flex items-center space-x-3">
-        {icon}
-        <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-          {title}
-        </h4>
+const InfoCard: React.FC<InfoCardProps> = ({
+  title,
+  icon,
+  children,
+  onEdit,
+  className = "",
+}) => (
+  <div className={`relative flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:shadow-md dark:border-gray-700 dark:bg-gray-800 ${className}`}>
+    <div>
+      <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3 dark:border-gray-700">
+        <div className="flex items-center space-x-3">
+          {icon}
+          <h4 className="text-xs font-bold tracking-widest text-slate-500 uppercase dark:text-gray-400">
+            {title}
+          </h4>
+        </div>
+
+        {onEdit && (
+          <button
+            onClick={onEdit}
+            className="rounded-lg bg-blue-600 p-1.5 text-white shadow-sm transition-all hover:bg-blue-700 active:scale-90"
+          >
+            <Edit3 size={14} />
+          </button>
+        )}
       </div>
-      {onEdit && (
-        <button
-          onClick={onEdit}
-          className={`${btn.base} ${btn.iconPrimary} ${btn.icon} !p-1.5`}
-        >
-          <Edit3 size={14} />
-        </button>
-      )}
+      <div className="space-y-1">{children}</div>
     </div>
-    <div className="space-y-3">{children}</div>
   </div>
 );
 
@@ -690,13 +762,15 @@ const DetailRow: React.FC<DetailRowProps> = ({
   label,
   value,
   isStrong,
-  color = "text-slate-700",
+  color = "text-slate-700 dark:text-gray-200",
 }) => (
-  <div className="group flex items-center justify-between">
-    <span className="text-[10px] font-bold uppercase tracking-tighter text-slate-400">
+  <div className="group flex items-start justify-between gap-4 border-b border-dashed border-slate-100 py-1.5 last:border-0 dark:border-gray-700/50">
+    <span className="whitespace-nowrap pt-0.5 text-[11px] font-medium tracking-tight text-slate-500 sm:text-xs dark:text-gray-400">
       {label}
     </span>
-    <span className={`text-sm font-bold ${isStrong ? "font-black" : ""} ${color}`}>
+    <span
+      className={`break-words text-right text-sm ${isStrong ? "font-bold" : "font-medium"} ${color}`}
+    >
       {value || "-"}
     </span>
   </div>

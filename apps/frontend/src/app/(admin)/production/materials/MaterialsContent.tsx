@@ -12,11 +12,28 @@ import type {
   MaterialRequisitionGroupDto,
   MaterialFilterParams,
 } from "@/types/production";
-import { ChevronDown, ChevronUp, ClipboardList } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronUp,
+  ClipboardList,
+  Search,
+  RotateCcw,
+} from "lucide-react";
 import TableLoader from "@/components/ui/TableLoader";
 import Pagination from "@/components/ui/pagination/Pagination";
 import { usePermission } from "@/hooks/usePermission";
 import { format } from "date-fns";
+import DatePickerModal from "@/components/ui/datepicker/DatePickerModal";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const PAGE_SIZE = 10;
 
@@ -213,184 +230,149 @@ export default function MaterialsContent() {
           className={dt.searchBar}
         >
           <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
-            <svg
-              className="text-brand-500 h-4 w-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
+            <Search className="text-brand-500 h-4 w-4" />
             <span className="text-sm font-bold">ค้นหา</span>
           </div>
-          <svg
-            className={`h-4 w-4 text-gray-500 transition-transform ${isSearchExpanded ? "rotate-180" : ""}`}
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M19 9l-7 7-7-7"
-            />
-          </svg>
+          {isSearchExpanded ? (
+            <ChevronUp className="h-4 w-4 text-gray-500" />
+          ) : (
+            <ChevronDown className="h-4 w-4 text-gray-500" />
+          )}
         </div>
 
         {isSearchExpanded && (
           <form onSubmit={handleSearchSubmit} className={dt.searchForm}>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
               {/* Job No. */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
+              <div className="space-y-2">
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">
                   Job No.
-                </label>
-                <input
+                </Label>
+                <Input
                   name="jobNo"
                   value={tempSearch.jobNo}
                   onChange={handleInputChange}
-                  type="text"
                   placeholder="ระบุเลขที่ Job"
-                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800 transition outline-none focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
               </div>
+
               {/* รหัสสินค้า */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
+              <div className="space-y-2">
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">
                   รหัสสินค้า
-                </label>
-                <input
+                </Label>
+                <Input
                   name="productCode"
                   value={tempSearch.productCode}
                   onChange={handleInputChange}
-                  type="text"
                   placeholder="ระบุรหัสสินค้า"
-                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800 transition outline-none focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
               </div>
+
               {/* รหัสวัตถุดิบ */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
+              <div className="space-y-2">
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">
                   รหัสวัตถุดิบ
-                </label>
-                <input
+                </Label>
+                <Input
                   name="matId"
                   value={tempSearch.matId}
                   onChange={handleInputChange}
-                  type="text"
                   placeholder="ระบุรหัสวัตถุดิบ"
-                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800 transition outline-none focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
               </div>
+
               {/* Lot No. */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
+              <div className="space-y-2">
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">
                   Lot No.
-                </label>
-                <input
+                </Label>
+                <Input
                   name="lotNo"
                   value={tempSearch.lotNo}
                   onChange={handleInputChange}
-                  type="text"
                   placeholder="ระบุหมายเลข Lot"
-                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800 transition outline-none focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
               </div>
+
               {/* วันที่ผลิตวัตถุดิบ (จาก – ถึง) */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
+              <div className="space-y-2">
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">
                   วันที่ผลิตวัตถุดิบ (จาก – ถึง)
-                </label>
+                </Label>
                 <div className="flex items-center gap-2">
-                  <input
-                    name="startDate"
+                  <DatePickerModal
                     value={tempSearch.startDate}
-                    onChange={handleInputChange}
-                    type="date"
-                    className="focus:border-brand-500 w-full rounded-md border border-gray-300 bg-white px-2 py-2 text-xs outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                    onSelect={(v) =>
+                      setTempSearch((prev) => ({ ...prev, startDate: v }))
+                    }
+                    placeholder="จากวันที่"
+                    maxDate={new Date()}
                   />
-                  <span className="text-xs text-gray-400">–</span>
-                  <input
-                    name="endDate"
+                  <span className="shrink-0 text-xs text-gray-400">–</span>
+                  <DatePickerModal
                     value={tempSearch.endDate}
-                    onChange={handleInputChange}
-                    type="date"
-                    className="focus:border-brand-500 w-full rounded-md border border-gray-300 bg-white px-2 py-2 text-xs outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                    onSelect={(v) =>
+                      setTempSearch((prev) => ({ ...prev, endDate: v }))
+                    }
+                    placeholder="ถึงวันที่"
+                    maxDate={new Date()}
                   />
                 </div>
               </div>
+
               {/* สถานะ */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
+              <div className="space-y-2">
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">
                   สถานะ
-                </label>
-                <select
-                  name="status"
-                  value={tempSearch.status}
-                  onChange={handleInputChange}
-                  className="focus:border-brand-500 w-full cursor-pointer rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800 transition outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                </Label>
+                <Select
+                  value={tempSearch.status || "ALL"}
+                  onValueChange={(v) =>
+                    setTempSearch((prev) => ({
+                      ...prev,
+                      status: v === "ALL" ? "" : v,
+                    }))
+                  }
                 >
-                  <option value="">ทั้งหมด</option>
-                  {jobStatuses
-                    .filter(
-                      (s) =>
-                        s.statusCode === "PENDING_MAT" ||
-                        s.statusCode === "MAT_ISSUED",
-                    )
-                    .map((s) => (
-                      <option key={s.statusCode} value={s.statusCode}>
-                        {s.statusName}
-                      </option>
-                    ))}
-                </select>
+                  <SelectTrigger className="focus:border-brand-500 w-full cursor-pointer rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                    <SelectValue placeholder="ทั้งหมด" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">ทั้งหมด</SelectItem>
+                    {jobStatuses
+                      .filter(
+                        (s) =>
+                          s.statusCode === "PENDING_MAT" ||
+                          s.statusCode === "MAT_ISSUED",
+                      )
+                      .map((s) => (
+                        <SelectItem key={s.statusCode} value={s.statusCode}>
+                          {s.statusName}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
-            <div className="mt-5 flex justify-end gap-2">
-              <button
+
+            <div className="mt-6 flex justify-end gap-2">
+              <Button
                 type="button"
+                variant="outline"
                 onClick={handleClearSearch}
-                className="flex items-center gap-1.5 rounded-lg bg-gray-100 px-5 py-2 text-sm font-bold text-gray-700 transition hover:bg-gray-200 active:scale-95 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
               >
-                <svg
-                  className="h-4 w-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                  />
-                </svg>
+                <RotateCcw className="h-4 w-4" />
                 ล้างค่า
-              </button>
-              <button
-                type="submit"
-                className="bg-brand-500 hover:bg-brand-600 flex items-center gap-1.5 rounded-lg px-7 py-2 text-sm font-bold text-white shadow-md transition active:scale-95"
-              >
-                <svg
-                  className="h-4 w-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                  />
-                </svg>
+              </Button>
+              <Button type="submit">
+                <Search className="h-4 w-4" />
                 ค้นหา
-              </button>
+              </Button>
             </div>
           </form>
         )}
@@ -406,7 +388,7 @@ export default function MaterialsContent() {
                 <th className={`${dt.thCenter} w-32`}>รายการเบิก</th>
                 <th className={`${dt.thCenter} w-32`}>เบิกรวม (ม้วน)</th>
                 <th className={dt.thCenter}>สถานะ</th>
-                <th className={`${dt.thCenter} w-24`}>Tool</th>
+                <th className={`${dt.thCenter} w-24`}>จัดการ</th>
               </tr>
             </thead>
             <tbody className={dt.tbody}>

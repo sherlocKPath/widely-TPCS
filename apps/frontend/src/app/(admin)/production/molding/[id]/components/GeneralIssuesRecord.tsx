@@ -66,8 +66,14 @@ export default function GeneralIssuesRecord({ productionOrderId, remark, onSaved
       newIssues = newIssues.map(i => i.id === editingIssue.id ? { ...i, text: issueText } : i);
     } else {
       const fullName = user ? `${user.fname || ""} ${user.lname || ""}`.trim() : "";
+      
+      // Fallback for crypto.randomUUID() in non-secure contexts (HTTP IP)
+      const uuid = typeof crypto !== 'undefined' && crypto.randomUUID 
+        ? crypto.randomUUID() 
+        : Math.random().toString(36).substring(2, 11) + '-' + Date.now();
+
       newIssues.push({
-        id: crypto.randomUUID(),
+        id: uuid,
         text: issueText,
         createdBy: fullName || user?.username || "Admin Staff",
         createdAt: new Date().toISOString()
@@ -142,38 +148,40 @@ export default function GeneralIssuesRecord({ productionOrderId, remark, onSaved
         </div>
       </div>
 
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} showCloseButton={false} className="max-w-2xl border-none !p-0">
-        <div className="flex items-center justify-between bg-brand-500 p-6 text-white rounded-t-[20px]">
-          <h3 className="font-black uppercase tracking-tight">
-            {editingIssue ? "ปัญหาที่พบระหว่างกระบวนการผลิต" : "เพิ่มปัญหาที่พบ"}
-          </h3>
-          <button onClick={() => setIsModalOpen(false)} className="rounded-full p-2 hover:bg-white/20">
-            <X size={20} />
-          </button>
-        </div>
-        <div className="p-8">
-          <div className={form.field}>
-            <label className={form.label}>รายละเอียดปัญหา</label>
-            <textarea
-              className={`${form.input} h-32 resize-none`}
-              placeholder="อธิบายปัญหาที่พบ..."
-              value={issueText}
-              onChange={(e) => setIssueText(e.target.value)}
-            />
+      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} showCloseButton={false} disableClickOutside={true} className="max-w-2xl border-none !p-0">
+        <form onSubmit={(e) => { e.preventDefault(); handleSaveModal(); }} className="flex flex-col">
+          <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
+            <h3 className="text-lg font-black tracking-tight uppercase">
+              {editingIssue ? "ปัญหาที่พบระหว่างกระบวนการผลิต" : "เพิ่มปัญหาที่พบ"}
+            </h3>
+            <button type="button" onClick={() => setIsModalOpen(false)} className="rounded-full p-2 transition-colors hover:bg-white/10">
+              <X size={24} />
+            </button>
           </div>
-        </div>
-        <div className="flex justify-end space-x-4 border-t border-slate-100 bg-slate-50 p-6 rounded-b-[20px]">
-          <button onClick={() => setIsModalOpen(false)} className={`${btn.base} ${btn.ghost} ${btn.md}`}>
-            ยกเลิก
-          </button>
-          <button
-            onClick={handleSaveModal}
-            disabled={isSaving}
-            className={`${btn.base} ${btn.primary} ${btn.md} px-8 disabled:opacity-50`}
-          >
-            <Save size={16} /> <span>{isSaving ? "กำลังบันทึก..." : "บันทึก"}</span>
-          </button>
-        </div>
+          <div className="p-8">
+            <div className={form.field}>
+              <label className={form.label}>รายละเอียดปัญหา</label>
+              <textarea
+                className={`${form.input} h-32 resize-none`}
+                placeholder="อธิบายปัญหาที่พบ..."
+                value={issueText}
+                onChange={(e) => setIssueText(e.target.value)}
+              />
+            </div>
+          </div>
+          <div className="flex justify-end space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
+            <button type="button" onClick={() => setIsModalOpen(false)} className={`${btn.base} ${btn.md} ${btn.secondary} uppercase`}>
+              ยกเลิก
+            </button>
+            <button
+              type="submit"
+              disabled={isSaving || !issueText.trim()}
+              className={`${btn.base} ${btn.md} ${btn.primary} px-8 uppercase`}
+            >
+              <Save size={16} /> <span>{isSaving ? "กำลังบันทึก..." : "บันทึกข้อมูล"}</span>
+            </button>
+          </div>
+        </form>
       </Modal>
     </>
   );

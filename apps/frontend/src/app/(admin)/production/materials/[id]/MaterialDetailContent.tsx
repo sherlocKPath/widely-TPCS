@@ -39,10 +39,11 @@ import { materialService } from "@/services/materialService";
 import { masterService } from "@/services/masterService";
 import PageLoader from "@/components/ui/PageLoader";
 import InlineLoader from "@/components/ui/InlineLoader";
+import MobileSearchSelect from "@/components/ui/MobileSearchSelect";
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm";
-import FlatpickrDateInput from "@/components/ui/datepicker/FlatpickrDateInput";
+import DatePickerModal from "@/components/ui/datepicker/DatePickerModal";
 import type {
   MaterialRequisitionDetailDto,
   MaterialRequisitionItemDto,
@@ -53,6 +54,7 @@ import type {
   InventoryLotLookupDto,
 } from "@/types/master";
 import { usePermission } from "@/hooks/usePermission";
+import { blockNegativeKeys, validateNonNegativeNumber } from "@/lib/validationForm";
 
 interface MaterialDetailContentProps {
   id: string;
@@ -264,6 +266,13 @@ export default function MaterialDetailContent({
 
     if (missing.length > 0) {
       setFormErrors(`กรุณากรอก ${missing.join(", ")} ให้ครบถ้วน`);
+      return;
+    }
+
+    // ── ตรวจสอบค่าติดลบ (safety-net สำหรับ Mobile) ──
+    const negErr = validateNonNegativeNumber(amtStr, "จำนวน (ม้วน)");
+    if (negErr) {
+      setFormErrors(negErr);
       return;
     }
 
@@ -633,64 +642,41 @@ export default function MaterialDetailContent({
             )}
 
             <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-              {/* Material Code — Combobox Search */}
+              {/* Material Code — Combobox Search (responsive: popover on desktop, full-screen on tablet/mobile) */}
               <div className={form.field}>
                 <label className={form.label}>รหัสวัตถุดิบ *</label>
-                <Popover open={materialPopoverOpen} onOpenChange={setMaterialPopoverOpen}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      role="combobox"
-                      aria-expanded={materialPopoverOpen}
-                      className="w-full justify-between font-normal text-slate-800 dark:text-gray-200"
+                <MobileSearchSelect
+                  open={materialPopoverOpen}
+                  onOpenChange={setMaterialPopoverOpen}
+                  value={formData.materialCode}
+                  placeholder="เลือกรหัสวัตถุดิบ..."
+                  searchPlaceholder="ค้นหารหัสหรือชื่อวัตถุดิบ..."
+                  searchValue={materialSearch}
+                  onSearchChange={setMaterialSearch}
+                  isLoading={isLoadingProducts}
+                >
+                  {productOptions.map((p) => (
+                    <CommandItem
+                      key={p.productCode}
+                      value={`${p.productCode} ${p.productName}`}
+                      onSelect={() => {
+                        setFormData((prev) => ({
+                          ...prev,
+                          materialCode: p.productCode,
+                          locationCode: "",
+                          lotNo: "",
+                        }));
+                        if (formErrors) setFormErrors(null);
+                        setMaterialPopoverOpen(false);
+                      }}
                     >
-                      {formData.materialCode
-                        ? formData.materialCode
-                        : "เลือกรหัสวัตถุดิบ..."}
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverPortal>
-                    <PopoverContent className="w-80 p-0" side="bottom" align="start">
-                      <Command>
-                        <CommandInput
-                          placeholder="ค้นหารหัสหรือชื่อวัตถุดิบ..."
-                          value={materialSearch}
-                          onValueChange={setMaterialSearch}
-                        />
-                        <CommandList>
-                          {isLoadingProducts && (
-                            <InlineLoader />
-                          )}
-                          <CommandEmpty>ไม่พบข้อมูล</CommandEmpty>
-                          <CommandGroup>
-                            {productOptions.map((p) => (
-                              <CommandItem
-                                key={p.productCode}
-                                value={`${p.productCode} ${p.productName}`}
-                                onSelect={() => {
-                                  setFormData((prev) => ({
-                                    ...prev,
-                                    materialCode: p.productCode,
-                                    locationCode: "",
-                                    lotNo: "",
-                                  }));
-                                  if (formErrors) setFormErrors(null);
-                                  setMaterialPopoverOpen(false);
-                                }}
-                              >
-                                <span className="font-semibold">{p.productCode}</span>
-                                <span className="ml-2 text-xs text-slate-400">
-                                  {p.productName}
-                                </span>
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </CommandList>
-                      </Command>
-                    </PopoverContent>
-                  </PopoverPortal>
-                </Popover>
+                      <span className="font-semibold">{p.productCode}</span>
+                      <span className="ml-2 text-xs text-slate-400">
+                        {p.productName}
+                      </span>
+                    </CommandItem>
+                  ))}
+                </MobileSearchSelect>
               </div>
 
               {/* Location — Combobox (depends on materialCode) */}
@@ -832,16 +818,13 @@ export default function MaterialDetailContent({
               {/* Production Date — exact styling like CuttingContent */}
               <div className={form.field}>
                 <label className={form.label}>วันที่ผลิตวัตถุดิบ</label>
-                <FlatpickrDateInput
-                  name="productionDate"
+                <DatePickerModal
                   value={formData.productionDate}
-                  onChange={(name, value) => {
-                    handleInputChange({
-                      target: { name, value },
-                    } as React.ChangeEvent<HTMLInputElement>);
-                  }}
+                  onSelect={(v) =>
+                    setFormData((prev) => ({ ...prev, productionDate: v }))
+                  }
                   placeholder="ระบุวันที่ผลิตวัตถุดิบ"
-                  maxDate={new Date().toISOString().split("T")[0]}
+                  maxDate={new Date()}
                 />
               </div>
 
@@ -850,11 +833,14 @@ export default function MaterialDetailContent({
                 <label className={form.label}>จำนวน (ม้วน) *</label>
                 <input
                   type="number"
+                  min="0"
+                  step="0.01"
                   name="amount"
-                  placeholder="0"
+                  placeholder="0.00"
                   className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                   value={formData.amount}
                   onChange={handleInputChange}
+                  onKeyDown={blockNegativeKeys}
                 />
                 {(() => {
                   const selectedLot = formData.lotNo

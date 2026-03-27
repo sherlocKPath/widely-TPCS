@@ -750,7 +750,9 @@ public partial class AppDbContext : DbContext
             entity.HasIndex(e => e.JobOrderId, "fk_mat_req_job");
 
             entity.Property(e => e.Id).HasColumnName("id");
-            entity.Property(e => e.Amount).HasColumnName("amount");
+            entity.Property(e => e.Amount)
+                .HasPrecision(10, 2)
+                .HasColumnName("amount");
             entity.Property(e => e.JobNo)
                 .HasMaxLength(20)
                 .HasColumnName("job_no");

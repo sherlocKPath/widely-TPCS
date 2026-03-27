@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/modal";
 import { LockIcon, CloseIcon, PencilIcon, TrashBinIcon } from "@/icons";
-import { Search, Plus, X, Trash2, KeyRound, ChevronDown, ChevronUp, RotateCcw, Pencil } from "lucide-react";
+import { Search, Plus, X, Trash2, KeyRound, ChevronDown, ChevronUp, RotateCcw, Pencil, Info, Shield } from "lucide-react";
 import { toast } from "sonner";
 import { usePermission } from "@/hooks/usePermission";
 import { roleService } from "@/services/roleService";
@@ -13,6 +13,11 @@ import { dt } from "@/styles/dataTable";
 import type { ApiResponse } from "@/types/auth";
 import type { RoleListItem, CreateRoleRequest } from "@/types/role";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import TableLoader from "@/components/ui/TableLoader";
+import { validateRoleCode } from "@/lib/validationForm";
+import { form } from "@/styles/inputForm";
 
 export default function RolesContent() {
   const router = useRouter();
@@ -78,6 +83,12 @@ export default function RolesContent() {
   }, [roles, searchTerm]);
 
   const handleAddRole = async () => {
+    const errorMsg = validateRoleCode(newRole.code);
+    if (errorMsg) {
+      toast.error(errorMsg);
+      return;
+    }
+
     try {
       setAddLoading(true);
       const res = await roleService.create(newRole);
@@ -129,7 +140,7 @@ export default function RolesContent() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <span className="text-brand-500">
-            <LockIcon />
+            <Shield />
           </span>
           <h2 className="text-xl font-semibold text-gray-700 dark:text-white/90">
             จัดการข้อมูลบทบาท
@@ -138,7 +149,7 @@ export default function RolesContent() {
         {canCreate && (
           <button
             onClick={() => setShowAddModal(true)}
-            className={`${btn.base} ${btn.primary} ${btn.md}`}
+            className="bg-brand-500 hover:bg-brand-600 flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-md transition active:scale-95"
           >
             <Plus className="h-4 w-4" />
             <span>เพิ่มบทบาท</span>
@@ -163,45 +174,30 @@ export default function RolesContent() {
           <form onSubmit={handleSearchSubmit} className={dt.searchForm}>
             <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
-                  ชื่อบทบาท (Role)
-                </label>
-                <div className="relative w-full overflow-hidden transition-all duration-300 md:w-80">
-                  <input
-                    type="text"
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                    placeholder="ระบุชื่อบทบาท"
-                    className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-                  />
-                  {searchInput && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchInput("")}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  )}
-                </div>
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">
+                  ชื่อบทบาท
+                </Label>
+                <Input
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="ระบุชื่อบทบาท"
+                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                />
               </div>
             </div>
             <div className="mt-6 flex justify-end gap-2">
-              <button
+              <Button
                 type="button"
+                variant="outline"
                 onClick={handleClearSearch}
-                className={`${btn.base} ${btn.secondary} ${btn.md}`}
               >
                 <RotateCcw className="h-4 w-4" />
                 ล้างค่า
-              </button>
-              <button
-                type="submit"
-                className={`${btn.base} ${btn.primary} ${btn.md}`}
-              >
+              </Button>
+              <Button type="submit">
                 <Search className="h-4 w-4" />
                 ค้นหา
-              </button>
+              </Button>
             </div>
           </form>
         )}
@@ -214,16 +210,12 @@ export default function RolesContent() {
                 <th className={`${dt.th} w-48`}>ชื่อบทบาท</th>
                 <th className={dt.th}>คำอธิบาย</th>
                 <th className={`${dt.thCenter} w-32`}>จำนวนผู้ใช้</th>
-                <th className={`${dt.thCenter} w-32`}>Tool</th>
+                <th className={`${dt.thCenter} w-32`}>จัดการ</th>
               </tr>
             </thead>
             <tbody className={dt.tbody}>
               {loading ? (
-                <tr>
-                  <td colSpan={4} className={dt.empty}>
-                    กำลังโหลดข้อมูล...
-                  </td>
-                </tr>
+                <TableLoader colSpan={4} />
               ) : filteredRoles.length === 0 ? (
                 <tr>
                   <td colSpan={4} className={dt.empty}>
@@ -290,89 +282,84 @@ export default function RolesContent() {
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}
         showCloseButton={false}
-        className="max-w-md"
+        disableClickOutside={true}
+        className="max-w-lg"
       >
         <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
           <div className="flex items-center space-x-3">
-            <LockIcon />
+            <Shield />
             <h3 className="text-lg font-black uppercase tracking-tight">
               เพิ่มบทบาทใหม่
             </h3>
           </div>
           <button
             onClick={() => setShowAddModal(false)}
-            className="rounded-full p-2 transition-colors hover:bg-white/20"
+            className="rounded-full p-2 transition-colors hover:bg-white/10"
           >
-            <CloseIcon />
+            <X size={24} />
           </button>
         </div>
 
         <div className="space-y-6 p-8">
-          <div className="space-y-2">
-            <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-              Role Code <span className="text-error-500">*</span>
-            </label>
+          <div className={form.field}>
+            <Label className={form.label}>
+              Role Code *
+            </Label>
             <Input
-              type="text"
               value={newRole.code}
               onChange={(e) => {
                 const filtered = e.target.value
                   .toUpperCase()
-                  .replace(/[^A-Z_]/g, "");
+                  .replace(/[^A-Z0-9!@#$%^&*()_+\-=\[\]{};':"\\|,.<>/? ]/g, "");
                 setNewRole({ ...newRole, code: filtered });
               }}
               placeholder="เช่น WAREHOUSE_MGR"
+              className={form.input}
             />
+            <div className="mt-1.5 flex items-center gap-1.5 text-blue-500 dark:text-blue-400">
+              <Info className="h-4 w-4 shrink-0" />
+              <span className="text-[11px] font-medium sm:text-xs">
+                อนุญาตเฉพาะตัวอักษรภาษาอังกฤษพิมพ์ใหญ่ ตัวเลข และเครื่องหมายพิเศษ
+              </span>
+            </div>
           </div>
 
-          <div className="space-y-2">
-            <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-              Description
-            </label>
+          <div className={form.field}>
+            <Label className={form.label}>
+              คำอธิบาย
+            </Label>
             <textarea
-              rows={3}
+              rows={4}
               value={newRole.description}
               onChange={(e) =>
                 setNewRole({ ...newRole, description: e.target.value })
               }
               placeholder="ระบุรายละเอียดหน้าที่ของบทบาทนี้..."
-              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 resize-none dark:bg-input/30"
+              className={`${form.input} resize-none`}
             />
-          </div>
-
-          <div className="rounded-lg border border-brand-200 bg-brand-50 p-4 dark:border-brand-800 dark:bg-brand-900/20">
-            <p className="text-xs font-medium text-brand-700 dark:text-brand-400">
-              หมายเหตุ: ชื่อบทบาทควรเป็นภาษาอังกฤษตัวพิมพ์ใหญ่และไม่มีช่องว่าง
-              เพื่อความถูกต้องในการประมวลผลสิทธิ์ในระบบ
-            </p>
           </div>
         </div>
 
-        <div className="flex justify-end space-x-3 border-t border-slate-200 bg-slate-50 p-4 dark:border-gray-700 dark:bg-gray-800/50">
+        <div className="flex space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
           <button
             onClick={() => setShowAddModal(false)}
-            className={`${btn.base} ${btn.secondary} ${btn.md}`}
+            className={`${btn.base} ${btn.md} ${btn.secondary} flex-1 uppercase`}
           >
             ยกเลิก
           </button>
           <button
             onClick={() => {
-              if (!newRole.code || !newRole.code.trim()) {
-                toast.error("กรุณาระบุ Role Code");
-                return;
-              }
-              if (!/^[A-Z][A-Z_]*$/.test(newRole.code.trim())) {
-                toast.error(
-                  "Role Code ต้องเป็นภาษาอังกฤษตัวพิมพ์ใหญ่ (A-Z) และ _ เท่านั้น"
-                );
+              const errorMsg = validateRoleCode(newRole.code);
+              if (errorMsg) {
+                toast.error(errorMsg);
                 return;
               }
               handleAddRole();
             }}
-            disabled={addLoading}
-            className={`${btn.base} ${btn.primary} ${btn.md}`}
+            disabled={addLoading || !newRole.code.trim()}
+            className={`${btn.base} ${btn.md} ${btn.primary} flex-1 uppercase`}
           >
-            <span>{addLoading ? "กำลังบันทึก..." : "บันทึก"}</span>
+            <span>{addLoading ? "กำลังบันทึก..." : "บันทึกข้อมูล"}</span>
           </button>
         </div>
       </Modal>
@@ -382,6 +369,7 @@ export default function RolesContent() {
         isOpen={showDeleteModal}
         onClose={() => setShowDeleteModal(false)}
         showCloseButton={false}
+        disableClickOutside={true}
         className="max-w-sm"
       >
         <div className="p-6">

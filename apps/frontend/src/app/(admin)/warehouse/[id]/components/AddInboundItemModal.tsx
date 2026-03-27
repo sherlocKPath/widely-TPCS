@@ -3,11 +3,13 @@
 import React, { useState, useEffect } from "react";
 import { Plus, Edit2, Save, X, ChevronsUpDown } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
+import MobileSearchSelect from "@/components/ui/MobileSearchSelect";
 import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm";
 import { jobOrderService } from "@/services/jobOrderService";
 import { demoldService } from "@/services/demoldService";
 import { masterService } from "@/services/masterService";
+import { validatePositiveQty, blockNonDigitKeys, validateSlots } from "@/lib/validationForm";
 import type { JobOrderItem } from "@/types/production";
 import type { PackSizeLookupDto } from "@/types/demold";
 import type { LocationOption } from "@/types/master";
@@ -29,6 +31,7 @@ import {
   PopoverPortal,
 } from "@/components/ui/popover";
 import ConfirmationModal from "./ConfirmationModal";
+import CreatePackSizeModal from "@/components/pack-size/CreatePackSizeModal";
 
 export interface InboundItemFormData {
   productCode: string;
@@ -130,6 +133,7 @@ export default function AddInboundItemModal({
   const [selectedPackSize, setSelectedPackSize] = useState<PackSizeLookupDto | null>(null);
   const [isLoadingPacks, setIsLoadingPacks] = useState(false);
   const [packPopoverOpen, setPackPopoverOpen] = useState(false);
+  const [showCreatePackSize, setShowCreatePackSize] = useState(false);
 
   // Reset packSize when modal closes
   useEffect(() => {
@@ -167,6 +171,25 @@ export default function AddInboundItemModal({
   const handleSelectJobProduct = (productCode: string) => {
     setSelectedPackSize(null);
     setFormData((prev) => ({ ...prev, qtyPerBox: "" }));
+  };
+
+  const handlePackSizeCreated = (newPack: { id: string; packSizeCode: string; amount: number }) => {
+    setShowCreatePackSize(false);
+    // Re-fetch pack sizes and auto-select the new one
+    if (formData.productCode) {
+      demoldService.lookupPackSizes(formData.productCode)
+        .then((res) => {
+          if (res.data.success && res.data.data) {
+            setPackSizes(res.data.data);
+            const matched = res.data.data.find((p) => p.id === newPack.id);
+            if (matched) {
+              setSelectedPackSize(matched);
+              setFormData((prev) => ({ ...prev, qtyPerBox: matched.amount }));
+            }
+          }
+        })
+        .catch(console.error);
+    }
   };
 
   // --- Load Job Options พร้อม Debounce ---
@@ -244,9 +267,42 @@ export default function AddInboundItemModal({
       return;
     }
 
-    if (!formData.qtyPerBox || Number(formData.qtyPerBox) <= 0) {
-      setError("กรุณาระบุจำนวนต่อกล่อง (Qty/Box) ให้ถูกต้อง");
+    // Validate qtyPerBox — ห้ามเป็น 0 หรือค่าติดลบ
+    const qtyErr = validatePositiveQty(formData.qtyPerBox, "จำนวนชิ้น/กล่อง (Qty/Box)");
+    if (qtyErr) {
+      setError(qtyErr);
       return;
+    }
+
+    if (!formData.location) {
+      setError("กรุณาเลือกที่จัดเก็บ");
+      return;
+    }
+
+    // Validate slots — ต้องมีการกรอกอย่างน้อย 1 ช่อง
+    const slotsErr = validateSlots(formData.slots);
+    if (slotsErr) {
+      setError(slotsErr);
+      return;
+    }
+
+    // Validate slots — ถ้ามีค่า ต้องมากกว่า 0 (ไม่ติดลบ / ไม่เป็น 0)
+    for (let i = 0; i < formData.slots.length; i++) {
+      const slotVal = formData.slots[i];
+      if (slotVal != null) {
+        if (slotVal <= 0) {
+          setError(`ช่อง ${i + 1}: จำนวนต้องมากกว่า 0 (ไม่อนุญาตค่า 0 หรือค่าติดลบ)`);
+          return;
+        }
+      }
+    }
+
+    // Validate remainderQty — ถ้ามีค่า ต้องมากกว่า 0
+    if (formData.remainderQty !== "" && formData.remainderQty != null) {
+      if (Number(formData.remainderQty) < 0) {
+        setError("เศษ (Remainder) ต้องไม่เป็นค่าติดลบ");
+        return;
+      }
     }
 
     onSave(formData);
@@ -263,6 +319,7 @@ export default function AddInboundItemModal({
         isOpen={isOpen}
         onClose={onClose}
         showCloseButton={false}
+        disableClickOutside={true}
         className="max-w-5xl"
       >
         {/* Modal Header */}
@@ -295,70 +352,47 @@ export default function AddInboundItemModal({
             {/* --- Job No. Combobox --- */}
             <div className={form.field}>
               <label className={form.label}>Job No.</label>
-              <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    role="combobox"
-                    aria-expanded={popoverOpen}
-                    className="w-full justify-between font-normal text-slate-800"
-                    disabled={isEditing}
+              <MobileSearchSelect
+                open={popoverOpen}
+                onOpenChange={setPopoverOpen}
+                value={formData.jobNo}
+                placeholder="เลือก Job Order..."
+                searchPlaceholder="ค้นหา Job No. หรือ รหัสสินค้า..."
+                searchValue={jobSearch}
+                onSearchChange={setJobSearch}
+                isLoading={isLoadingJobs}
+                disabled={isEditing}
+              >
+                {jobOrders.map((job) => (
+                  <CommandItem
+                    key={job.jobNo}
+                    value={job.jobNo}
+                    onSelect={(currentValue: string) => {
+                      const selectedJob = jobOrders.find(
+                        (j) =>
+                          j.jobNo.trim().toLowerCase() ===
+                          currentValue.trim().toLowerCase(),
+                      );
+                      if (selectedJob) {
+                        setError(null);
+                        setFormData((prev) => ({
+                          ...prev,
+                          jobNo: selectedJob.jobNo,
+                          jobOrderId: selectedJob.id,
+                          productCode: selectedJob.productCode,
+                        }));
+                        handleSelectJobProduct(selectedJob.productCode);
+                      }
+                      setPopoverOpen(false);
+                    }}
                   >
-                    {formData.jobNo ? formData.jobNo : "เลือก Job Order..."}
-                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverPortal>
-                  <PopoverContent className="w-75 p-0">
-                    <Command>
-                      <CommandInput
-                        placeholder="ค้นหา Job No. หรือ รหัสสินค้า..."
-                        value={jobSearch}
-                        onValueChange={setJobSearch}
-                      />
-                      <CommandList>
-                        {isLoadingJobs && (
-                          <div className="p-2 text-center text-xs">
-                            Loading...
-                          </div>
-                        )}
-                        <CommandEmpty>ไม่พบข้อมูล</CommandEmpty>
-                        <CommandGroup>
-                          {jobOrders.map((job) => (
-                            <CommandItem
-                              key={job.jobNo}
-                              value={job.jobNo}
-                              onSelect={(currentValue: string) => {
-                                const selectedJob = jobOrders.find(
-                                  (j) =>
-                                    j.jobNo.trim().toLowerCase() ===
-                                    currentValue.trim().toLowerCase(),
-                                );
-                                if (selectedJob) {
-                                  setError(null);
-                                  setFormData((prev) => ({
-                                    ...prev,
-                                    jobNo: selectedJob.jobNo,
-                                    jobOrderId: selectedJob.id,
-                                    productCode: selectedJob.productCode,
-                                  }));
-                                  handleSelectJobProduct(selectedJob.productCode);
-                                }
-                                setPopoverOpen(false);
-                              }}
-                            >
-                              {job.jobNo}
-                              <span className="ml-2 text-xs text-slate-400">
-                                ({job.productCode})
-                              </span>
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </PopoverPortal>
-              </Popover>
+                    {job.jobNo}
+                    <span className="ml-2 text-xs text-slate-400">
+                      ({job.productCode})
+                    </span>
+                  </CommandItem>
+                ))}
+              </MobileSearchSelect>
             </div>
 
             {/* Product Code (Disabled) */}
@@ -376,7 +410,19 @@ export default function AddInboundItemModal({
 
             {/* Pack Size (Qty/Box) */}
             <div className={form.field}>
-              <label className={form.label}>จำนวนชิ้น/กล่อง (Pack Size)</label>
+              <div className="flex items-center justify-between">
+                <label className={form.label}>จำนวนชิ้น/กล่อง (Pack Size)</label>
+                {formData.productCode && (
+                  <button
+                    type="button"
+                    onClick={() => setShowCreatePackSize(true)}
+                    className="flex h-6 w-6 items-center justify-center rounded-full border border-brand-200 bg-brand-50 text-brand-600 transition-colors hover:bg-brand-100"
+                    title="เพิ่ม Pack Size ใหม่"
+                  >
+                    <Plus size={14} />
+                  </button>
+                )}
+              </div>
               {isLoadingPacks ? (
                 <div className="text-center text-xs text-gray-400 py-3">กำลังโหลด Pack Size...</div>
               ) : packSizes.length > 0 ? (
@@ -444,52 +490,40 @@ export default function AddInboundItemModal({
               )}
             </div>
 
-            {/* Location Combobox */}
+            {/* Location — MobileSearchSelect */}
             <div className={form.field}>
-              <label className={form.label}>Location</label>
-              <Popover open={locationPopoverOpen} onOpenChange={setLocationPopoverOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    role="combobox"
-                    aria-expanded={locationPopoverOpen}
-                    className="w-full justify-between font-normal text-slate-800"
+              <label className={form.label}>ที่จัดเก็บ</label>
+              <MobileSearchSelect
+                open={locationPopoverOpen}
+                onOpenChange={setLocationPopoverOpen}
+                value={
+                  formData.location
+                    ? (locations.find((l) => l.locationCode === formData.location)?.locationName ?? "") +
+                      " (" + formData.location + ")"
+                    : ""
+                }
+                placeholder="เลือกที่จัดเก็บ..."
+                searchPlaceholder="ค้นหาที่จัดเก็บ..."
+                searchValue={locationSearch}
+                onSearchChange={setLocationSearch}
+              >
+                {locations.map((loc) => (
+                  <CommandItem
+                    key={loc.locationCode}
+                    value={`${loc.locationName} ${loc.locationCode}`}
+                    onSelect={() => {
+                      setFormData((prev) => ({ ...prev, location: loc.locationCode }));
+                      setLocationPopoverOpen(false);
+                      setError(null);
+                    }}
                   >
-                    {formData.location
-                      ? locations.find((l) => l.locationCode === formData.location)?.locationName + " (" + formData.location + ")" || formData.location
-                      : "เลือก Location..."}
-                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverPortal>
-                  <PopoverContent className="w-80 p-0" side="bottom">
-                    <Command>
-                      <CommandInput
-                        placeholder="ค้นหา Location..."
-                        value={locationSearch}
-                        onValueChange={setLocationSearch}
-                      />
-                      <CommandList className="max-h-[200px] overflow-y-auto">
-                        <CommandEmpty>ไม่พบข้อมูล</CommandEmpty>
-                        <CommandGroup>
-                          {locations.map((loc) => (
-                            <CommandItem
-                              key={loc.locationCode}
-                              value={`${loc.locationName} ${loc.locationCode}`}
-                              onSelect={() => {
-                                setFormData((prev) => ({ ...prev, location: loc.locationCode }));
-                                setLocationPopoverOpen(false);
-                              }}
-                            >
-                              {loc.locationName} <span className="ml-2 text-xs text-slate-400">({loc.locationCode})</span>
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </PopoverPortal>
-              </Popover>
+                    {loc.locationName}{" "}
+                    <span className="ml-2 text-xs text-slate-400">
+                      ({loc.locationCode})
+                    </span>
+                  </CommandItem>
+                ))}
+              </MobileSearchSelect>
             </div>
           </div>
 
@@ -497,7 +531,7 @@ export default function AddInboundItemModal({
           <div className="lg:col-span-8">
             <div className="mb-4 flex items-center justify-between border-b pb-2">
               <h4 className="text-xs font-black tracking-widest text-slate-400 uppercase">
-                ข้อมูลรายช่อง (Slots)
+                ข้อมูลรายช่อง
               </h4>
               <Button
                 variant="outline"
@@ -505,7 +539,7 @@ export default function AddInboundItemModal({
                 onClick={handleAddSlot}
                 className="h-8 gap-1 rounded-xl text-xs font-bold text-brand-600 border-brand-200 hover:bg-brand-50"
               >
-                <Plus size={14} /> เพิ่ม Slot
+                <Plus size={14} /> เพิ่มช่อง
               </Button>
             </div>
 
@@ -513,14 +547,16 @@ export default function AddInboundItemModal({
               {Array.from({ length: slotCount }, (_, i) => (
                 <div key={i} className="space-y-1">
                   <label className="block text-center text-[10px] font-bold text-slate-400 uppercase">
-                    Slot {i + 1}
+                    ช่อง {i + 1}
                   </label>
                   <input
                     type="number"
+                    min={0}
                     className={`${form.input} px-1 py-2 text-center text-sm`}
                     placeholder="-"
                     value={formData.slots[i] ?? ""}
                     onChange={(e) => handleSlotChange(i, e.target.value)}
+                    onKeyDown={(e) => blockNonDigitKeys(e as unknown as KeyboardEvent)}
                   />
                 </div>
               ))}
@@ -529,15 +565,17 @@ export default function AddInboundItemModal({
             {/* เศษ (Moved below slots) */}
             <div className="mr-auto max-w-xs border-t border-slate-100 pt-6">
               <label className="text-xs font-bold tracking-wider text-slate-500 mb-1.5 block">
-                เศษ (Remainder Qty)
+                เศษ
               </label>
               <input
                 name="remainderQty"
                 type="number"
+                min={0}
                 className={`${form.input} text-center`}
                 placeholder="-"
                 value={formData.remainderQty}
                 onChange={handleInputChange}
+                onKeyDown={(e) => blockNonDigitKeys(e as unknown as KeyboardEvent)}
               />
             </div>
           </div>
@@ -574,6 +612,13 @@ export default function AddInboundItemModal({
           variant="warning"
         />
       )}
+
+      <CreatePackSizeModal
+        isOpen={showCreatePackSize}
+        onClose={() => setShowCreatePackSize(false)}
+        onCreated={handlePackSizeCreated}
+        productCode={formData.productCode}
+      />
     </>
   );
 }

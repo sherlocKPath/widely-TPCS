@@ -2,7 +2,9 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Database, Plus, Edit2, Trash2 } from "lucide-react";
+import { ChevronLeft, Warehouse } from "lucide-react";
+import { PencilIcon, TrashBinIcon, PlusIcon } from "@/icons";
+import TableLoader from "@/components/ui/TableLoader";
 import { dt } from "@/styles/dataTable";
 import { btn } from "@/styles/button";
 import { warehouseService } from "@/services/warehouseService";
@@ -155,6 +157,7 @@ export default function WarehouseDetailsContent({
       // Call API
       const res = await warehouseService.saveInbound(payload);
 
+      const isEditing = !!editingItem;
       setShowModal(false);
       setEditingItem(undefined);
 
@@ -162,7 +165,7 @@ export default function WarehouseDetailsContent({
         // After a successful save (create or update), just refetch the data.
         // No need for router.push anymore. The fetchData function will handle the loading state.
         await fetchData(inboundId);
-        toast.success("บันทึกข้อมูลสำเร็จ");
+        toast.success(isEditing ? "แก้ไขข้อมูลสำเร็จ" : "เพิ่มรายการเข้าคลังสำเร็จ");
       } else {
         toast.error(`บันทึกไม่สำเร็จ: ${res.data.message}`);
         setLoading(false); // Manually stop loading on API-level failure
@@ -215,7 +218,7 @@ export default function WarehouseDetailsContent({
         {/* Left side: Icon & Title */}
         <div className="flex shrink-0 items-center gap-2.5">
           <div className="flex shrink-0 items-center justify-center rounded-lg bg-indigo-50 p-1.5 text-indigo-600 md:p-2 dark:bg-indigo-900/30 dark:text-indigo-400">
-            <Database size={18} className="md:h-5 md:w-5" />
+            <Warehouse size={18} className="md:h-5 md:w-5" />
           </div>
           <h1 className="text-base font-black tracking-tight text-slate-800 uppercase sm:text-lg md:text-xl dark:text-white shrink-0">
             <span className="hidden sm:inline">สินค้าส่งเข้าคลังประจำวันที่ : </span>
@@ -232,16 +235,15 @@ export default function WarehouseDetailsContent({
             className={`${btn.base} rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-[10px] font-bold text-gray-700 shadow-sm transition-all hover:bg-gray-50 active:scale-95 sm:px-3 sm:py-2 sm:text-xs md:px-4 md:py-2.5 md:text-sm lg:px-5 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 flex items-center gap-1 uppercase whitespace-nowrap`}
           >
             <ChevronLeft size={14} className="sm:h-4 sm:w-4" />
-            <span className="hidden lg:inline">กลับหน้าหลัก</span>
-            <span className="lg:hidden">กลับ</span>
+            <span>กลับ</span>
           </button>
           {canCreate && (
             <button
               onClick={handleAddClick}
               className={`${btn.base} bg-brand-500 rounded-lg px-2 py-1.5 text-[10px] font-bold text-white shadow-md transition-all hover:bg-brand-600 active:scale-95 sm:px-3 sm:py-2 sm:text-xs md:px-4 md:py-2.5 md:text-sm lg:px-5 flex items-center gap-1 uppercase whitespace-nowrap`}
             >
-              <Plus size={14} className="sm:h-[16px] sm:w-[16px]" />
-              <span className="hidden lg:inline">เพิ่มรายการสินค้า</span>
+              <PlusIcon />
+              <span className="hidden lg:inline">เพิ่มการส่งสินค้า</span>
               <span className="lg:hidden">เพิ่มรายการ</span>
             </button>
           )}
@@ -258,8 +260,8 @@ export default function WarehouseDetailsContent({
                   <th className={`${dt.thCenter} w-16`}>ลำดับ</th>
                   <th className={`${dt.th} w-48`}>รหัสสินค้า</th>
                   <th className={`${dt.thCenter} w-28`}>Job No.</th>
-                  <th className={`${dt.thCenter} w-20`}>Location</th>
-                  <th className={`${dt.thCenter} w-24 text-indigo-600`}>
+                  <th className={`${dt.thCenter} w-20`}>ที่จัดเก็บ</th>
+                  <th className={`${dt.thCenter} w-24`}>
                     รวม (กล่อง)
                   </th>
                   <th className={`${dt.thCenter} w-16`}>เศษ</th>
@@ -269,16 +271,12 @@ export default function WarehouseDetailsContent({
                   >
                     รวม (ชิ้น)
                   </th>
-                  <th className={`${dt.thCenter} w-32`}>Tool</th>
+                    <th className={`${dt.thCenter} w-32`}>จัดการ</th>
                 </tr>
               </thead>
               <tbody className={dt.tbody}>
                 {loading ? (
-                  <tr>
-                    <td colSpan={9} className={dt.empty}>
-                      Loading...
-                    </td>
-                  </tr>
+                  <TableLoader colSpan={9} />
                 ) : details.length === 0 ? (
                   <tr>
                     <td colSpan={9} className={dt.empty}>
@@ -296,10 +294,15 @@ export default function WarehouseDetailsContent({
                     return (
                       <tr key={row.id} className={dt.tr}>
                         <td className={`${dt.tdCenter} text-gray-400`}>
-                          #{idx + 1}
+                          {idx + 1}
                         </td>
-                        <td className={`${dt.td} font-bold text-slate-700`}>
-                          {row.productCode}
+                        <td className={`${dt.td}`}>
+                          <div className="font-bold text-slate-700">{row.productCode}</div>
+                          {row.productName && (
+                            <div className="text-[11px] text-gray-500 dark:text-gray-400">
+                              {row.productName}
+                            </div>
+                          )}
                         </td>
                         <td
                           className={`${dt.tdCenter} font-medium text-blue-600`}
@@ -310,7 +313,7 @@ export default function WarehouseDetailsContent({
                           {row.location || "-"}
                         </td>
                         <td
-                          className={`${dt.tdCenter} bg-indigo-50/30 font-black text-indigo-600 dark:bg-indigo-900/10`}
+                          className={`${dt.tdCenter} font-black text-slate-800 dark:text-slate-200`}
                         >
                           {rowSum}
                         </td>
@@ -336,27 +339,24 @@ export default function WarehouseDetailsContent({
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></svg>
                               </button>
                             )}
-                            {(canView && (canEdit || canDelete)) && (
-                              <div className="w-px h-6 bg-slate-200 mx-1"></div>
-                            )}
-                            {canEdit && (
-                              <button
-                                onClick={() => handleEditClick(row)}
-                                className={`${btn.icon} text-blue-400 hover:text-blue-600 hover:bg-blue-50`}
-                                title="Edit Item"
-                              >
-                                <Edit2 size={16} />
-                              </button>
-                            )}
-                            {canDelete && (
-                              <button
-                                onClick={() => handleDeleteClick(row)}
-                                className={`${btn.icon} text-red-400 hover:text-red-600 hover:bg-red-50`}
-                                title="Delete Item"
-                              >
-                                <Trash2 size={16} />
-                              </button>
-                            )}
+                             {canEdit && (
+                               <button
+                                 onClick={() => handleEditClick(row)}
+                                 className={`${btn.icon} text-blue-400 hover:text-blue-600 hover:bg-blue-50`}
+                                 title="Edit Item"
+                               >
+                                 <PencilIcon />
+                               </button>
+                             )}
+                             {canDelete && (
+                               <button
+                                 onClick={() => handleDeleteClick(row)}
+                                 className={`${btn.icon} text-red-400 hover:text-red-600 hover:bg-red-50`}
+                                 title="Delete Item"
+                               >
+                                 <TrashBinIcon />
+                               </button>
+                             )}
                           </div>
                         </td>
                       </tr>
@@ -372,16 +372,16 @@ export default function WarehouseDetailsContent({
                       colSpan={4}
                       className="px-6 py-4 text-right text-xs tracking-widest text-slate-500 uppercase dark:text-slate-400"
                     >
-                      รวมทั้งหมด (Grand Total)
+                      รวมทั้งหมด
                     </td>
-                    <td className="px-2 py-4 text-center text-base font-black text-indigo-700 dark:text-indigo-400">
+                    <td className="px-2 py-4 text-center text-base font-black text-blue-700 dark:text-blue-400">
                       {grandTotals.qty.toLocaleString()}
                     </td>
-                    <td className="px-2 py-4 text-center text-base font-black text-gray-500">
+                    <td className="px-2 py-4 text-center text-base font-black text-blue-700 dark:text-blue-400">
                       {grandTotals.remainder.toLocaleString()}
                     </td>
                     <td></td>
-                    <td className="bg-blue-100/50 px-2 py-4 text-center text-lg font-black text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
+                    <td className="px-2 py-4 text-center text-lg font-black text-blue-700 dark:text-blue-400">
                       {grandTotals.pcs.toLocaleString()}
                     </td>
                     <td></td>
@@ -426,7 +426,7 @@ export default function WarehouseDetailsContent({
           onConfirm={handleConfirmDelete}
           title="ยืนยันการลบรายการ"
           message={`คุณแน่ใจหรือไม่ว่าต้องการลบสินค้า ${itemToDelete.productCode} (Job No: ${itemToDelete.jobNo})? การกระทำนี้ไม่สามารถย้อนกลับได้`}
-          confirmText="ยืนยันการลบ"
+          confirmText="ลบ"
           cancelText="ยกเลิก"
           isLoading={loading}
         />

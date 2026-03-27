@@ -10,10 +10,26 @@ import {
   EyeCloseIcon,
 } from "@/icons";
 import { userService } from "@/services/userService";
+import PageLoader from "@/components/ui/PageLoader";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Info } from "lucide-react";
 import type { UserDetail, UpdateUserRequest, RoleOption } from "@/types/user";
 import { btn } from "@/styles/button"; // Import button styles
 import { form } from "@/styles/inputForm"; // Import form styles
 import { usePermission } from "@/hooks/usePermission";
+import { 
+  validatePassword, 
+  validateFullName, 
+  validateEmail 
+} from "@/lib/validationForm";
 
 const ROLE_BADGE_COLORS: Record<string, string> = {
   SUPERADMIN:
@@ -118,20 +134,21 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
 
     if (activeTab === "profile") {
       // Validate required fields
-      if (!formFname.trim()) {
-        setSaveMessage({ type: "error", text: "กรุณาระบุชื่อ (First Name)" });
+      const fnameErr = validateFullName(formFname, "ชื่อ (First Name)");
+      if (fnameErr) {
+        setSaveMessage({ type: "error", text: fnameErr });
         return;
       }
-      if (!formLname.trim()) {
-        setSaveMessage({ type: "error", text: "กรุณาระบุนามสกุล (Last Name)" });
+
+      const lnameErr = validateFullName(formLname, "นามสกุล (Last Name)");
+      if (lnameErr) {
+        setSaveMessage({ type: "error", text: lnameErr });
         return;
       }
-      if (!formEmail.trim()) {
-        setSaveMessage({ type: "error", text: "กรุณาระบุอีเมล (Email)" });
-        return;
-      }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formEmail.trim())) {
-        setSaveMessage({ type: "error", text: "รูปแบบอีเมลไม่ถูกต้อง (ตัวอย่าง: user@example.com)" });
+
+      const emailErr = validateEmail(formEmail);
+      if (emailErr) {
+        setSaveMessage({ type: "error", text: emailErr });
         return;
       }
       try {
@@ -161,10 +178,12 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
       }
     } else {
       // Password tab
-      if (!newPassword.trim()) {
-        setSaveMessage({ type: "error", text: "กรุณาระบุรหัสผ่านใหม่" });
+      const passwordErr = validatePassword(newPassword);
+      if (passwordErr) {
+        setSaveMessage({ type: "error", text: passwordErr });
         return;
       }
+
       if (newPassword !== confirmPassword) {
         setSaveMessage({ type: "error", text: "รหัสผ่านไม่ตรงกัน" });
         return;
@@ -194,11 +213,7 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-20 text-slate-400">
-        Loading...
-      </div>
-    );
+    return <PageLoader />;
   }
 
   if (!user) {
@@ -304,37 +319,41 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
                 {/* Email + Role */}
                 <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2">
                   <div className={form.field}>
-                    <label className={form.label}>Email*</label>
+                    <Label className={form.label}>อีเมล*</Label>
                     <div className="relative">
                       <span className="absolute top-1/2 left-4 -translate-y-1/2 text-slate-400">
                         <EnvelopeIcon />
                       </span>
-                      <input
+                      <Input
                         type="email"
                         value={formEmail}
                         onChange={(e) => setFormEmail(e.target.value)}
                         placeholder="ระบุอีเมล"
-                        className={`${form.input} pr-5 pl-12`} // ใช้ input style + padding
+                        className={`${form.input} pr-5 pl-12`}
                       />
                     </div>
                   </div>
                   <div className={form.field}>
-                    <label className={form.label}>System Role</label>
+                    <Label className={form.label}>บทบาท*</Label>
                     <div className="relative">
                       <span className="absolute top-1/2 left-4 z-10 -translate-y-1/2 text-slate-400">
                         <LockIcon />
                       </span>
-                      <select
+                      <Select
                         value={formRoleCode}
-                        onChange={(e) => setFormRoleCode(e.target.value)}
-                        className={`${form.select} pl-12`} // ใช้ select style + padding
+                        onValueChange={(val) => setFormRoleCode(val)}
                       >
-                        {roles.map((r) => (
-                          <option key={r.code} value={r.code}>
-                            {r.description || r.code}
-                          </option>
-                        ))}
-                      </select>
+                        <SelectTrigger className={`${form.select} pl-12`}>
+                          <SelectValue placeholder="เลือกบทบาท" />
+                        </SelectTrigger>
+                        <SelectContent position="popper" side="bottom">
+                          {roles.map((r) => (
+                            <SelectItem key={r.code} value={r.code}>
+                              {r.description || r.code}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
                 </div>
@@ -346,8 +365,8 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
                   </h4>
                   <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                     <div className={form.field}>
-                      <label className={form.label}>First Name*</label>
-                      <input
+                      <Label className={form.label}>ชื่อ*</Label>
+                      <Input
                         type="text"
                         value={formFname}
                         onChange={(e) => setFormFname(e.target.value)}
@@ -356,8 +375,8 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
                       />
                     </div>
                     <div className={form.field}>
-                      <label className={form.label}>Last Name*</label>
-                      <input
+                      <Label className={form.label}>นามสกุล*</Label>
+                      <Input
                         type="text"
                         value={formLname}
                         onChange={(e) => setFormLname(e.target.value)}
@@ -366,8 +385,8 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
                       />
                     </div>
                     <div className={form.field}>
-                      <label className={form.label}>Phone</label>
-                      <input
+                      <Label className={form.label}>เบอร์โทรศัพท์</Label>
+                      <Input
                         type="text"
                         value={formPhone}
                         onChange={(e) => setFormPhone(e.target.value)}
@@ -421,12 +440,12 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
               <div className="p-8">
                 <div className="max-w-md space-y-6">
                   <div className={form.field}>
-                    <label className={form.label}>New Password</label>
+                    <Label className={form.label}>รหัสผ่านใหม่</Label>
                     <div className="relative">
                       <span className="absolute top-1/2 left-4 -translate-y-1/2 text-slate-400">
                         <LockIcon />
                       </span>
-                      <input
+                      <Input
                         type={showNewPassword ? "text" : "password"}
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
@@ -442,13 +461,19 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
                       </button>
                     </div>
                   </div>
+                  <div className="mt-1.5 flex items-start gap-1.5 text-blue-500 dark:text-blue-400">
+                    <Info className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span className="text-[11px] font-medium sm:text-xs">
+                      ความยาวอย่างน้อย 8 ตัวอักษร และต้องประกอบด้วยตัวพิมพ์ใหญ่ พิมพ์เล็ก ตัวเลข และอักขระพิเศษ (@$!%*?&) อย่างละ 1 ตัว
+                    </span>
+                  </div>
                   <div className={form.field}>
-                    <label className={form.label}>Confirm New Password</label>
+                    <Label className={form.label}>ยืนยันรหัสผ่านใหม่</Label>
                     <div className="relative">
                       <span className="absolute top-1/2 left-4 -translate-y-1/2 text-slate-400">
                         <LockIcon />
                       </span>
-                      <input
+                      <Input
                         type={showConfirmPassword ? "text" : "password"}
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
@@ -496,7 +521,7 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
                   onClick={handleDiscardChanges}
                   className={`${btn.base} ${btn.md} ${btn.secondary}`} // ใช้ btn styles
                 >
-                  Cancel
+                  ยกเลิก
                 </button>
                 {canEdit && (
                   <button
@@ -504,7 +529,7 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
                     disabled={saving}
                     className={`${btn.base} ${btn.md} ${btn.primary}`}
                   >
-                    {saving ? "Saving..." : "Save & Exit"}
+                    {saving ? "กำลังบันทึก..." : "บันทึกและออก"}
                   </button>
                 )}
               </div>

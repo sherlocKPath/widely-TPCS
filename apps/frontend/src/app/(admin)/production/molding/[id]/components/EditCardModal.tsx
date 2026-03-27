@@ -1,45 +1,31 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import {
-  Save,
-  Settings,
-  ClipboardList,
-  Calendar,
-  Layers,
-  ChevronsUpDown,
-  Check,
-} from "lucide-react";
+import { Save, Settings, ClipboardList, X } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
-import ModalInput from "./ModalInput";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import DatePickerModal from "@/components/ui/datepicker/DatePickerModal";
 import type { ProductionOrderDetail } from "@/types/molding";
 import type { ShiftLookupItem, MachineLookupItem } from "@/types/master";
 import { masterService } from "@/services/masterService";
 import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm";
-
-// --- shadcn/ui components ---
-import { Button } from "@/components/ui/button";
 import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  PopoverPortal,
-} from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export interface UpdateProductionDetailsData {
   productionDate: string;
   machineId: number;
+  machineCode: string;
+  machineName: string;
   shiftId: number | null;
+  shift: string | null;
   startTime: string;
   endTime: string;
 }
@@ -78,16 +64,13 @@ export default function EditCardModal({
 }: EditCardModalProps) {
   // --- Production Details state ---
   const [prodDate, setProdDate] = useState("");
-  const [machineId, setMachineId] = useState<number | null>(null);
-  const [shiftId, setShiftId] = useState<number | null>(null);
+  const [machineCode, setMachineCode] = useState("");
+  const [shiftName, setShiftName] = useState("");
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
   const [machines, setMachines] = useState<MachineLookupItem[]>([]);
   const [shifts, setShifts] = useState<ShiftLookupItem[]>([]);
-
-  // Popover open state
-  const [shiftPopoverOpen, setShiftPopoverOpen] = useState(false);
-  const [machinePopoverOpen, setMachinePopoverOpen] = useState(false);
+  const [isLoadingOptions, setIsLoadingOptions] = useState(true); // Default to true
 
   // --- Quality Standards state ---
   const [filmCode, setFilmCode] = useState("");
@@ -103,8 +86,8 @@ export default function EditCardModal({
 
     if (activeModal === "production details") {
       setProdDate(displayDetail.productionDate ?? "");
-      setMachineId(displayDetail.machineId || null);
-      setShiftId(displayDetail.shiftId || null);
+      setMachineCode(displayDetail.machineCode ?? "");
+      setShiftName(displayDetail.shift ?? "");
       setStartTime((displayDetail.startTime ?? "").slice(0, 5));
       setEndTime((displayDetail.endTime ?? "").slice(0, 5));
     }
@@ -122,34 +105,45 @@ export default function EditCardModal({
   // Load machines and shifts when production details modal opens
   useEffect(() => {
     if (activeModal === "production details") {
-      masterService.getMachines("VAC").then((res) => {
-        if (res.data.success && res.data.data) setMachines(res.data.data);
-      }).catch(console.error);
-
-      masterService.getShifts().then((res) => {
-        if (res.data.success && res.data.data) setShifts(res.data.data);
-      }).catch(console.error);
+      setIsLoadingOptions(true);
+      Promise.all([
+        masterService.getMachines("VAC"),
+        masterService.getShifts()
+      ])
+        .then(([resMachines, resShifts]) => {
+          if (resMachines.data.success && resMachines.data.data) {
+            setMachines(resMachines.data.data);
+          }
+          if (resShifts.data.success && resShifts.data.data) {
+            setShifts(resShifts.data.data);
+          }
+        })
+        .catch((err) => console.error("Error loading options:", err))
+        .finally(() => setIsLoadingOptions(false));
+    } else {
+      setIsLoadingOptions(false);
     }
   }, [activeModal]);
-
-  // Derived selected items
-  const selectedShift = shifts.find((s) => s.id === shiftId);
-  const selectedMachine = machines.find((m) => m.id === machineId);
 
   const handleSave = () => {
     if (activeModal === "production details" && onSaveProductionDetails) {
       // ใช้เวลาจาก shift ที่เลือก (ถ้ามี) หรือจาก state
-      const finalStartTime = selectedShift
-        ? selectedShift.startTime.slice(0, 5)
+      const matchedShift = shifts.find((s) => s.name === shiftName);
+      const matchedMachine = machines.find((m) => m.machineCode === machineCode);
+      const finalStartTime = matchedShift
+        ? matchedShift.startTime.slice(0, 5)
         : startTime;
-      const finalEndTime = selectedShift
-        ? selectedShift.endTime.slice(0, 5)
+      const finalEndTime = matchedShift
+        ? matchedShift.endTime.slice(0, 5)
         : endTime;
 
       onSaveProductionDetails({
         productionDate: prodDate,
-        machineId: machineId ?? 0,
-        shiftId: shiftId ?? null,
+        machineId: matchedMachine?.id ?? displayDetail?.machineId ?? 0,
+        machineCode: machineCode,
+        machineName: matchedMachine?.machineName ?? displayDetail?.machineName ?? "",
+        shiftId: matchedShift?.id ?? displayDetail?.shiftId ?? null,
+        shift: shiftName,
         startTime: finalStartTime,
         endTime: finalEndTime,
       });
@@ -168,160 +162,119 @@ export default function EditCardModal({
   };
 
   return (
-    <Modal isOpen={!!activeModal} onClose={onClose} showCloseButton={false} className="max-w-lg border-none !p-0">
-      {/* Modal Header */}
-      <div className="flex items-center justify-between border-b border-slate-50 bg-brand-500 p-8 text-white rounded-t-[20px]">
+    <Modal isOpen={!!activeModal} onClose={onClose} showCloseButton={false} disableClickOutside={true} className="max-w-lg border-none !p-0">
+      <form onSubmit={(e) => { e.preventDefault(); handleSave(); }}>
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
         <div className="flex items-center space-x-3">
-          {activeModal === "production details" && <ClipboardList size={22} />}
-          {activeModal === "quality standards" && <Settings size={22} />}
-          <h3 className="text-lg font-black uppercase tracking-tight">
+          {activeModal === "production details" && <ClipboardList className="h-5 w-5" />}
+          {activeModal === "quality standards" && <Settings className="h-5 w-5" />}
+          <h3 className="text-lg font-black tracking-tight uppercase">
             {MODAL_TITLES[activeModal] ?? `Edit ${activeModal}`}
           </h3>
         </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-full p-2 transition-colors hover:bg-white/10"
+        >
+          <X size={24} />
+        </button>
       </div>
 
       {/* Modal Body */}
       <div className="space-y-6 p-8">
         {activeModal === "production details" && (
           <div className="space-y-5">
-            <ModalInput
-              label="วันที่ผลิต"
-              type="date"
-              icon={<Calendar size={16} />}
-              value={prodDate}
-              onChange={(e) => setProdDate(e.target.value)}
-            />
+            {/* วันที่ผลิต — DatePickerModal */}
+            <div className={form.field}>
+              <label className={form.label}>วันที่ผลิต</label>
+              <DatePickerModal
+                value={prodDate}
+                onSelect={(v) => setProdDate(v)}
+                placeholder="เลือกวันที่ผลิต"
+                maxDate={new Date()}
+              />
+            </div>
 
-            {/* เครื่องจักร — Combobox */}
+            {/* เครื่องจักร — Select */}
             <div className={form.field}>
               <label className={form.label}>เครื่องจักร</label>
-              <Popover open={machinePopoverOpen} onOpenChange={setMachinePopoverOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    role="combobox"
-                    aria-expanded={machinePopoverOpen}
-                    className="w-full justify-between font-normal text-slate-800"
-                  >
-                    {selectedMachine ? (
-                      <span>
-                        {selectedMachine.machineCode}
-                        {selectedMachine.machineName && (
-                          <span className="ml-1 text-gray-400">
-                            ({selectedMachine.machineName})
+              {isLoadingOptions ? (
+                <div className="flex h-10 w-full animate-pulse items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-400">
+                  กำลังโหลดข้อมูล...
+                </div>
+              ) : (
+                <Select
+                  value={machineCode || undefined}
+                  onValueChange={(v) => setMachineCode(v)}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="เลือกเครื่องจักร..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {/* Fallback item in case the original machine is not in the list (e.g., deleted or different category) */}
+                    {machineCode && !machines.find((m) => m.machineCode === machineCode) && (
+                      <SelectItem value={machineCode}>
+                        {machineCode}{" "}
+                        {displayDetail?.machineName ? `(${displayDetail.machineName})` : ""}
+                      </SelectItem>
+                    )}
+                    {machines.map((m) => (
+                      <SelectItem key={m.id} value={m.machineCode}>
+                        {m.machineCode}
+                        {m.machineName && (
+                          <span className="text-muted-foreground ml-1">
+                            ({m.machineName})
                           </span>
                         )}
-                      </span>
-                    ) : (
-                      "เลือกเครื่องจักร..."
-                    )}
-                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverPortal>
-                  <PopoverContent className="w-80 p-0" side="bottom">
-                    <Command>
-                      <CommandInput placeholder="ค้นหาเครื่องจักร..." />
-                      <CommandList>
-                        <CommandEmpty>ไม่พบข้อมูลเครื่องจักร</CommandEmpty>
-                        <CommandGroup>
-                          {machines.map((m) => (
-                            <CommandItem
-                              key={m.id}
-                              value={`${m.machineCode} ${m.machineName ?? ""}`}
-                              onSelect={() => {
-                                setMachineId(machineId === m.id ? null : m.id);
-                                setMachinePopoverOpen(false);
-                              }}
-                            >
-                              <Check
-                                className={cn(
-                                  "mr-2 h-4 w-4",
-                                  machineId === m.id ? "opacity-100" : "opacity-0"
-                                )}
-                              />
-                              <span className="font-bold">{m.machineCode}</span>
-                              {m.machineName && (
-                                <span className="ml-2 text-xs text-slate-400">
-                                  ({m.machineName})
-                                </span>
-                              )}
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </PopoverPortal>
-              </Popover>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
             </div>
 
-            {/* กะผลิต — Combobox */}
+            {/* กะผลิต — Select */}
             <div className={form.field}>
               <label className={form.label}>กะผลิต</label>
-              <Popover open={shiftPopoverOpen} onOpenChange={setShiftPopoverOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    role="combobox"
-                    aria-expanded={shiftPopoverOpen}
-                    className="w-full justify-between font-normal text-slate-800"
-                  >
-                    {selectedShift ? (
-                      <span>
-                        {selectedShift.name}{" "}
-                        <span className="text-gray-400">
-                          ({selectedShift.startTime.slice(0, 5)} -{" "}
-                          {selectedShift.endTime.slice(0, 5)})
-                        </span>
-                      </span>
-                    ) : (
-                      "เลือกกะผลิต..."
+              {isLoadingOptions ? (
+                <div className="flex h-10 w-full animate-pulse items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-400">
+                  กำลังโหลดข้อมูล...
+                </div>
+              ) : (
+                <Select
+                  value={shiftName || undefined}
+                  onValueChange={(v) => {
+                    setShiftName(v);
+                    const matched = shifts.find((s) => s.name === v);
+                    if (matched) {
+                      setStartTime(matched.startTime.slice(0, 5));
+                      setEndTime(matched.endTime.slice(0, 5));
+                    }
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="เลือกกะผลิต..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {shiftName && !shifts.find((s) => s.name === shiftName) && (
+                      <SelectItem value={shiftName}>
+                        {shiftName}
+                      </SelectItem>
                     )}
-                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverPortal>
-                  <PopoverContent className="w-80 p-0" side="bottom">
-                    <Command>
-                      <CommandInput placeholder="ค้นหากะผลิต..." />
-                      <CommandList>
-                        <CommandEmpty>ไม่พบข้อมูลกะผลิต</CommandEmpty>
-                        <CommandGroup>
-                          {shifts.map((s) => (
-                            <CommandItem
-                              key={s.id}
-                              value={`${s.name} ${s.startTime} ${s.endTime}`}
-                              onSelect={() => {
-                                const newId = shiftId === s.id ? null : s.id;
-                                setShiftId(newId);
-                                if (newId) {
-                                  setStartTime(s.startTime.slice(0, 5));
-                                  setEndTime(s.endTime.slice(0, 5));
-                                }
-                                setShiftPopoverOpen(false);
-                              }}
-                            >
-                              <Check
-                                className={cn(
-                                  "mr-2 h-4 w-4",
-                                  shiftId === s.id ? "opacity-100" : "opacity-0"
-                                )}
-                              />
-                              <span className="font-bold">{s.name}</span>
-                              <span className="ml-2 text-xs text-slate-400">
-                                {s.startTime.slice(0, 5)} - {s.endTime.slice(0, 5)}
-                              </span>
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </PopoverPortal>
-              </Popover>
+                    {shifts.map((s) => (
+                      <SelectItem key={s.id} value={s.name}>
+                        {s.name}{" "}
+                        <span className="text-muted-foreground">
+                          ({s.startTime.slice(0, 5)} - {s.endTime.slice(0, 5)})
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
             </div>
-
           </div>
         )}
 
@@ -349,64 +302,80 @@ export default function EditCardModal({
 
             {/* ขนาด (กxยxส) — editable */}
             <div className={form.field}>
-              <label className={form.label}>ขนาด (กxยxส) mm</label>
+              <Label>ขนาด (กxยxส) mm</Label>
               <div className="grid grid-cols-3 gap-3">
-                <ModalInput
-                  label="กว้าง"
-                  type="number"
-                  value={width}
-                  onChange={(e) => setWidth(e.target.value)}
-                />
-                <ModalInput
-                  label="ยาว"
-                  type="number"
-                  value={length}
-                  onChange={(e) => setLength(e.target.value)}
-                />
-                <ModalInput
-                  label="สูง"
-                  type="number"
-                  value={height}
-                  onChange={(e) => setHeight(e.target.value)}
-                />
+                <div className={form.field}>
+                  <Label className="text-xs text-muted-foreground">กว้าง</Label>
+                  <Input
+                    type="number"
+                    value={width}
+                    onChange={(e) => setWidth(e.target.value)}
+                    placeholder="กว้าง"
+                  />
+                </div>
+                <div className={form.field}>
+                  <Label className="text-xs text-muted-foreground">ยาว</Label>
+                  <Input
+                    type="number"
+                    value={length}
+                    onChange={(e) => setLength(e.target.value)}
+                    placeholder="ยาว"
+                  />
+                </div>
+                <div className={form.field}>
+                  <Label className="text-xs text-muted-foreground">สูง</Label>
+                  <Input
+                    type="number"
+                    value={height}
+                    onChange={(e) => setHeight(e.target.value)}
+                    placeholder="สูง"
+                  />
+                </div>
               </div>
             </div>
 
             {/* ความหนา — editable */}
-            <ModalInput
-              label="ความหนา (Micron)"
-              type="number"
-              value={thickness}
-              onChange={(e) => setThickness(e.target.value)}
-            />
+            <div className={form.field}>
+              <Label>ความหนา (Micron)</Label>
+              <Input
+                type="number"
+                value={thickness}
+                onChange={(e) => setThickness(e.target.value)}
+                placeholder="ความหนา"
+              />
+            </div>
 
-            {/* รหัสฟิลม์ — editable */}
-            <ModalInput
-              label="รหัสฟิลม์"
-              icon={<Layers size={16} />}
-              value={filmCode}
-              onChange={(e) => setFilmCode(e.target.value)}
-            />
+            {/* รหัสฟิล์ม — editable */}
+            <div className={form.field}>
+              <Label>รหัสฟิล์ม</Label>
+              <Input
+                value={filmCode}
+                onChange={(e) => setFilmCode(e.target.value)}
+                placeholder="รหัสฟิล์ม"
+              />
+            </div>
           </div>
         )}
 
       </div>
 
-      {/* Modal Footer */}
-      <div className="flex space-x-4 border-t bg-slate-50 p-6 rounded-b-[20px]">
+      {/* Footer */}
+      <div className="flex space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
         <button
+          type="button"
           onClick={onClose}
-          className={`${btn.base} ${btn.ghost} ${btn.md} flex-1 uppercase tracking-widest`}
+          className={`${btn.base} ${btn.md} ${btn.secondary} flex-1 uppercase`}
         >
           ยกเลิก
         </button>
         <button
-          onClick={handleSave}
-          className={`${btn.base} ${btn.primary} ${btn.md} flex-1 uppercase tracking-widest`}
+          type="submit"
+          className={`${btn.base} ${btn.md} ${btn.primary} flex-1 uppercase`}
         >
-          <Save size={16} /> <span>บันทึก</span>
+          <Save size={16} /> <span>บันทึกข้อมูล</span>
         </button>
       </div>
+      </form>
     </Modal>
   );
 }

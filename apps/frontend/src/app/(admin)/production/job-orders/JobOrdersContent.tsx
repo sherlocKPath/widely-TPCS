@@ -19,7 +19,17 @@ import {
 } from "lucide-react";
 import TableLoader from "@/components/ui/TableLoader";
 import Pagination from "@/components/ui/pagination/Pagination";
-import FlatpickrDateInput from "@/components/ui/datepicker/FlatpickrDateInput";
+import DatePickerModal from "@/components/ui/datepicker/DatePickerModal";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { usePermission } from "@/hooks/usePermission";
 
 const PAGE_SIZE = 10;
@@ -129,7 +139,6 @@ export default function JobOrdersContent() {
     setTempSearch((prev) => ({ ...prev, [name]: value }));
   };
 
-  // สำหรับ FlatpickrDateInput ที่ส่ง (name, value) โดยตรง
   const handleDateChange = (name: string, value: string) => {
     setTempSearch((prev) => ({ ...prev, [name]: value }));
   };
@@ -224,19 +233,16 @@ export default function JobOrdersContent() {
 
         {isSearchExpanded && (
           <form onSubmit={handleSearchSubmit} className={dt.searchForm}>
-            {/* ใช้ grid-cols-5: Job No.(1) | รหัสสินค้า(1) | date-from(1) | date-to(1) | สถานะ(1)
-                label "วันที่สั่งผลิต (จาก - ถึง)" ครอบ col 3–4 ด้วย absolute positioning */}
             <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_1fr]">
               {/* Job No. */}
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">
                   Job No.
-                </label>
-                <input
+                </Label>
+                <Input
                   name="jobNo"
                   value={tempSearch.jobNo}
                   onChange={handleInputChange}
-                  type="text"
                   placeholder="ระบุเลขที่ Job"
                   className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
@@ -244,14 +250,13 @@ export default function JobOrdersContent() {
 
               {/* รหัสสินค้า */}
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">
                   รหัสสินค้า
-                </label>
-                <input
+                </Label>
+                <Input
                   name="productCode"
                   value={tempSearch.productCode}
                   onChange={handleInputChange}
-                  type="text"
                   placeholder="ระบุรหัสสินค้า"
                   className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
@@ -259,63 +264,66 @@ export default function JobOrdersContent() {
 
               {/* วันที่สั่งผลิต (จาก - ถึง) — span 2 columns */}
               <div className="space-y-2 sm:col-span-2 lg:col-span-2">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">
                   วันที่สั่งผลิต (จาก - ถึง)
-                </label>
+                </Label>
                 <div className="flex items-center gap-2">
-                  <FlatpickrDateInput
-                    name="startDate"
+                  <DatePickerModal
                     value={tempSearch.startDate}
-                    onChange={handleDateChange}
-                    maxDate={tempSearch.endDate || undefined}
+                    onSelect={(v) => handleDateChange("startDate", v)}
+                    maxDate={new Date()}
                   />
                   <span className="shrink-0 text-xs text-gray-400">-</span>
-                  <FlatpickrDateInput
-                    name="endDate"
+                  <DatePickerModal
                     value={tempSearch.endDate}
-                    onChange={handleDateChange}
-                    minDate={tempSearch.startDate || undefined}
+                    onSelect={(v) => handleDateChange("endDate", v)}
+                    maxDate={new Date()}
                   />
                 </div>
               </div>
 
               {/* สถานะ */}
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">
-                  สถานะ Job Order
-                </label>
-                <select
-                  name="status"
-                  value={tempSearch.status}
-                  onChange={handleInputChange}
-                  className="focus:border-brand-500 w-full cursor-pointer rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">
+                  สถานะ
+                </Label>
+                <Select
+                  value={tempSearch.status || "ALL"}
+                  onValueChange={(v) =>
+                    setTempSearch((prev) => ({
+                      ...prev,
+                      status: v === "ALL" ? "" : v,
+                    }))
+                  }
                 >
-                  <option value="">ทั้งหมด</option>
-                  {jobStatuses.map((s) => (
-                    <option key={s.statusCode} value={s.statusCode}>
-                      {s.statusName}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="focus:border-brand-500 w-full cursor-pointer rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                    <SelectValue placeholder="ทั้งหมด" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">ทั้งหมด</SelectItem>
+                    {jobStatuses.map((s) => (
+                      <SelectItem key={s.statusCode} value={s.statusCode}>
+                        {s.statusName}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
             <div className="mt-6 flex justify-end gap-2">
-              <button
+              <Button
                 type="button"
+                variant="outline"
                 onClick={handleClearSearch}
-                className="flex items-center gap-1.5 rounded bg-gray-200 px-6 py-2 text-sm font-bold text-gray-700 transition hover:bg-gray-300 active:scale-95 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
               >
                 <RotateCcw className="h-4 w-4" />
                 ล้างค่า
-              </button>
-              <button
-                type="submit"
-                className="flex items-center gap-2 rounded-lg bg-brand-500 px-8 py-2 text-sm font-bold text-white shadow-md transition hover:bg-blue-800 active:scale-95"
-              >
+              </Button>
+              <Button type="submit">
                 <Search className="h-4 w-4" />
                 ค้นหา
-              </button>
+              </Button>
             </div>
           </form>
         )}
@@ -327,10 +335,10 @@ export default function JobOrdersContent() {
               <tr>
                 <th className={`${dt.thCenter} w-36`}>Job No.</th>
                 <th className={dt.th}>รายละเอียดสินค้า</th>
-                <th className={`${dt.th} w-40`}>จำนวนสั่งผลิต</th>
+                <th className={`${dt.th} w-40`}>จำนวนสั่งผลิต (ชิ้น)</th>
                 <th className={`${dt.th} w-40`}>วันที่สั่งผลิต</th>
                 <th className={`${dt.thCenter} w-36`}>สถานะ</th>
-                <th className={`${dt.thCenter} w-20`}>Tool</th>
+                <th className={`${dt.thCenter} w-20`}>จัดการ</th>
               </tr>
             </thead>
             <tbody className={dt.tbody}>
@@ -362,7 +370,7 @@ export default function JobOrdersContent() {
                         </div>
                       </td>
                       <td className={`${dt.td} font-semibold`}>
-                        {job.quantity.toLocaleString()} ชิ้น
+                        {job.quantity.toLocaleString()}
                       </td>
                       <td className={dt.tdMuted}>
                         {formatDate(job.orderDate)}

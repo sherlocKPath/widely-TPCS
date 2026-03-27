@@ -34,7 +34,7 @@ public class MoldingVsMaterialItemDto
     public string? MaterialDate { get; set; }
     public string? MaterialProductCode { get; set; }
     public string? MaterialLotNo { get; set; }
-    public int MaterialAmount { get; set; }
+    public decimal MaterialAmount { get; set; }
 
     // ขึ้นรูป (Molding)
     public string? MoldingDate { get; set; }
@@ -43,12 +43,12 @@ public class MoldingVsMaterialItemDto
     public int MoldingRolls { get; set; }
 
     // ผลต่าง (null = ข้อมูลไม่ครบทั้ง 2 ด้าน)
-    public int? Difference { get; set; }
+    public decimal? Difference { get; set; }
 }
 
 public class MoldingVsMaterialSummaryDto
 {
-    public int TotalMaterialAmount { get; set; }
+    public decimal TotalMaterialAmount { get; set; }
     public int TotalMoldingRolls { get; set; }
 }
 

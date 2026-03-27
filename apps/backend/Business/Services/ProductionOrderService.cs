@@ -463,15 +463,16 @@ public class ProductionOrderService : IProductionOrderService
     {
         var productionDate = request.ProductionDate ?? DateOnly.FromDateTime(DateTime.Today);
 
-        // ตรวจสอบข้อมูลซ้ำ: วันที่ผลิต + กะผลิต + เครื่องจักร
+        // ตรวจสอบข้อมูลซ้ำ: Job No + วันที่ผลิต + กะผลิต + เครื่องจักร
         var duplicate = await _unitOfWork.Repository<ProductionOrder>().Query()
             .AnyAsync(p =>
+                p.JobOrderId == request.JobOrderId &&
                 p.ProductionDate == productionDate &&
                 p.ShiftId == request.ShiftId &&
                 p.MachineId == request.MachineId);
 
         if (duplicate)
-            throw new InvalidOperationException("มีข้อมูลบันทึกขึ้นรูปของ วันที่ + กะผลิต + เครื่องจักร นี้อยู่แล้ว");
+            throw new InvalidOperationException("มีข้อมูลบันทึกขึ้นรูปของ Job No + วันที่ + กะผลิต + เครื่องจักร นี้อยู่แล้ว");
 
         var startTime = new TimeOnly(7, 0);
         var endTime = new TimeOnly(19, 0);

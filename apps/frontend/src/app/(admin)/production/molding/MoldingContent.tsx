@@ -2,13 +2,25 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { Layers, Plus, Edit2, ChevronDown, ChevronUp } from "lucide-react";
+import {
+  Layers,
+  Plus,
+  Edit2,
+  ChevronDown,
+  ChevronUp,
+  Search,
+  RotateCcw,
+} from "lucide-react";
 import TableLoader from "@/components/ui/TableLoader";
 import Pagination from "@/components/ui/pagination/Pagination";
 import { productionService } from "@/services/productionService";
 import { usePermission } from "@/hooks/usePermission";
 import Badge from "@/components/ui/badge/Badge";
 import { dt } from "@/styles/dataTable";
+import DatePickerModal from "@/components/ui/datepicker/DatePickerModal";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import type {
   ProductionOrderGroupDto,
   ProductionOrderFilterParams,
@@ -85,10 +97,10 @@ export default function MoldingContent() {
         pageSize: PAGE_SIZE,
         status: MOLDING_STATUSES,
       };
-      if (filters.jobNo.trim())       params.jobNo = filters.jobNo.trim();
+      if (filters.jobNo.trim()) params.jobNo = filters.jobNo.trim();
       if (filters.productCode.trim()) params.productCode = filters.productCode.trim();
-      if (filters.startDate)          params.startDate = filters.startDate;
-      if (filters.endDate)            params.endDate = filters.endDate;
+      if (filters.startDate) params.startDate = filters.startDate;
+      if (filters.endDate) params.endDate = filters.endDate;
 
       const res = await productionService.getGroupedOrders(params);
       if (res.data.success && res.data.data) {
@@ -160,76 +172,101 @@ export default function MoldingContent() {
     <div className="space-y-4 p-4 md:p-6 ">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-800 dark:text-white/90">
+        <div className="flex items-center gap-3">
           <span className="text-brand-500">
             <Layers className="h-8 w-8" fill="currentColor" stroke="white" strokeWidth={1.5} />
           </span>
-          รายการบันทึกขึ้นรูปสินค้า (Molding)
-        </h2>
+          <h2 className="text-xl font-semibold text-gray-700 dark:text-white/90">
+            รายการบันทึกขึ้นรูปสินค้า (Molding)
+          </h2>
+        </div>
       </div>
 
       <div className={dt.wrapper}>
         {/* Search Bar */}
         <div onClick={() => setIsSearchExpanded((v) => !v)} className={dt.searchBar}>
           <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
-            <svg className="text-brand-500 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
+            <Search className="text-brand-500 h-4 w-4" />
             <span className="text-sm font-bold">ค้นหา</span>
           </div>
-          <svg
-            className={`h-4 w-4 text-gray-500 transition-transform ${isSearchExpanded ? "rotate-180" : ""}`}
-            fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
+          {isSearchExpanded ? (
+            <ChevronUp className="h-4 w-4 text-gray-500" />
+          ) : (
+            <ChevronDown className="h-4 w-4 text-gray-500" />
+          )}
         </div>
 
         {isSearchExpanded && (
           <form onSubmit={handleSearchSubmit} className={dt.searchForm}>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-              {[
-                { name: "jobNo",       label: "Job No.",    placeholder: "ระบุเลขที่ Job" },
-                { name: "productCode", label: "รหัสสินค้า", placeholder: "ระบุรหัสสินค้า" },
-              ].map((f) => (
-                <div key={f.name} className="space-y-1.5">
-                  <label className="text-xs font-bold text-gray-600 dark:text-gray-400">{f.label}</label>
-                  <input
-                    name={f.name}
-                    value={tempSearch[f.name as keyof typeof tempSearch]}
-                    onChange={handleInputChange}
-                    type="text"
-                    placeholder={f.placeholder}
-                    className="focus:border-brand-500 focus:ring-brand-500 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800 transition outline-none focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-                  />
-                </div>
-              ))}
-              <div className="space-y-1.5 md:col-span-2">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400">วันที่สั่งผลิต (จาก - ถึง)</label>
+            <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+              {/* Job No. */}
+              <div className="space-y-2">
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">
+                  Job No.
+                </Label>
+                <Input
+                  name="jobNo"
+                  value={tempSearch.jobNo}
+                  onChange={handleInputChange}
+                  placeholder="ระบุเลขที่ Job"
+                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                />
+              </div>
+
+              {/* รหัสสินค้า */}
+              <div className="space-y-2">
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">
+                  รหัสสินค้า
+                </Label>
+                <Input
+                  name="productCode"
+                  value={tempSearch.productCode}
+                  onChange={handleInputChange}
+                  placeholder="ระบุรหัสสินค้า"
+                  className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                />
+              </div>
+
+              {/* วันที่ผลิต (จาก - ถึง) */}
+              <div className="space-y-2 sm:col-span-2">
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">
+                  วันที่ผลิต (จาก - ถึง)
+                </Label>
                 <div className="flex items-center gap-2">
-                  <input name="startDate" value={tempSearch.startDate} onChange={handleInputChange} type="date"
-                    className="focus:border-brand-500 w-full rounded-md border border-gray-300 bg-white px-2 py-2 text-xs outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
-                  <span className="text-xs text-gray-400">-</span>
-                  <input name="endDate" value={tempSearch.endDate} onChange={handleInputChange} type="date"
-                    className="focus:border-brand-500 w-full rounded-md border border-gray-300 bg-white px-2 py-2 text-xs outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
+                  <DatePickerModal
+                    value={tempSearch.startDate}
+                    onSelect={(v) =>
+                      setTempSearch((prev) => ({ ...prev, startDate: v }))
+                    }
+                    placeholder="จากวันที่"
+                    maxDate={new Date()}
+                  />
+                  <span className="shrink-0 text-xs text-gray-400">-</span>
+                  <DatePickerModal
+                    value={tempSearch.endDate}
+                    onSelect={(v) =>
+                      setTempSearch((prev) => ({ ...prev, endDate: v }))
+                    }
+                    placeholder="ถึงวันที่"
+                    maxDate={new Date()}
+                  />
                 </div>
               </div>
             </div>
-            <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={handleClearSearch}
-                className="flex items-center gap-1.5 rounded-lg bg-gray-100 px-5 py-2 text-sm font-bold text-gray-700 transition hover:bg-gray-200 active:scale-95 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700">
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                </svg>
+
+            <div className="mt-6 flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleClearSearch}
+              >
+                <RotateCcw className="h-4 w-4" />
                 ล้างค่า
-              </button>
-              <button type="submit"
-                className="bg-brand-500 hover:bg-brand-600 flex items-center gap-1.5 rounded-lg px-7 py-2 text-sm font-bold text-white shadow-md transition active:scale-95">
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
+              </Button>
+              <Button type="submit">
+                <Search className="h-4 w-4" />
                 ค้นหา
-              </button>
+              </Button>
             </div>
           </form>
         )}
@@ -244,7 +281,7 @@ export default function MoldingContent() {
                 <th className={dt.th}>รหัสสินค้า</th>
                 <th className={`${dt.thCenter} w-32`}>รายการผลิต</th>
                 <th className={`${dt.thCenter} w-44`}>สถานะ</th>
-                <th className={`${dt.thCenter} w-20`}>Tool</th>
+                <th className={`${dt.thCenter} w-20`}>จัดการ</th>
               </tr>
             </thead>
             <tbody className={dt.tbody}>
@@ -285,7 +322,7 @@ export default function MoldingContent() {
                         </td>
                         <td className={dt.tdCenter}>
                           <span className="text-sm font-semibold italic text-gray-500 dark:text-gray-400">
-                            {group.orderCount} รายการ
+                            {group.orderCount}
                           </span>
                         </td>
                         <td className={dt.tdCenter}>

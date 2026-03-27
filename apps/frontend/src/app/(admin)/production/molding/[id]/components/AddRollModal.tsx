@@ -1,42 +1,33 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { Edit2, Plus, Save, ChevronsUpDown, Check, ClipboardList } from "lucide-react";
+import { Edit2, Plus, Save, ClipboardList, X } from "lucide-react";
 import { toast } from "sonner";
 import { Modal } from "@/components/ui/modal";
 import { Input } from "@/components/ui/input";
-import FlatpickrDateInput from "@/components/ui/datepicker/FlatpickrDateInput";
+import DatePickerModal from "@/components/ui/datepicker/DatePickerModal";
 import { btn } from "@/styles/button";
 import { form } from "@/styles/inputForm";
 import { productionService } from "@/services/productionService";
 import { masterService } from "@/services/masterService";
 import { materialService } from "@/services/materialService";
+import { blockNegativeKeys, blockNonDigitKeys, validateNonNegativeNumber } from "@/lib/validationForm";
 import type { ProductionRecordItem } from "@/types/molding";
 import type { InventoryLotLookupDto } from "@/types/master";
 import type { MaterialRequisitionItemDto } from "@/types/production";
-
-// --- shadcn/ui components ---
-import { Button } from "@/components/ui/button";
 import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  PopoverPortal,
-} from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import MaterialListModal from "./MaterialListModal";
 
 interface AddRollModalProps {
   productionOrderId: string;
   productCode: string;
+  jobMaterialCode?: string;
   jobOrderId: string;
   jobNo?: string;
   rollNumber: number;
@@ -97,6 +88,7 @@ const EMPTY_QC_FLAGS: QcFlags = {
 export default function AddRollModal({
   productionOrderId,
   productCode,
+  jobMaterialCode,
   jobOrderId,
   jobNo,
   rollNumber,
@@ -123,14 +115,12 @@ export default function AddRollModal({
   const [materialItems, setMaterialItems] = useState<MaterialRequisitionItemDto[]>([]);
   const [selectedMaterialCode, setSelectedMaterialCode] = useState("");
   const [selectedLocationCode, setSelectedLocationCode] = useState("");
-  const [materialPopoverOpen, setMaterialPopoverOpen] = useState(false);
 
   // Material list modal state
   const [showMaterialModal, setShowMaterialModal] = useState(false);
 
-  // Lot No. combobox state
+  // Lot No. state
   const [lots, setLots] = useState<InventoryLotLookupDto[]>([]);
-  const [lotPopoverOpen, setLotPopoverOpen] = useState(false);
 
   // Unique material + location combinations from material requisition items
   const uniqueMaterials = useMemo(() => {
@@ -174,6 +164,22 @@ export default function AddRollModal({
       .catch(console.error);
   }, [selectedMaterialCode, selectedLocationCode]);
 
+  // Attempt to lock and pre-fill material code if not explicitly selected by user yet
+  useEffect(() => {
+    if (!selectedMaterialCode && uniqueMaterials.length > 0) {
+      // Find matching material from job order default
+      const mainMat = uniqueMaterials.find((m) => m.materialCode === jobMaterialCode);
+      if (mainMat) {
+        setSelectedMaterialCode(mainMat.materialCode);
+        setSelectedLocationCode(mainMat.locationCode || "");
+      } else {
+        // Fallback to first available material
+        setSelectedMaterialCode(uniqueMaterials[0].materialCode);
+        setSelectedLocationCode(uniqueMaterials[0].locationCode || "");
+      }
+    }
+  }, [uniqueMaterials, selectedMaterialCode, jobMaterialCode]);
+
   // Pre-fill form in edit mode
   useEffect(() => {
     if (initialData) {
@@ -205,6 +211,32 @@ export default function AddRollModal({
   }, [initialData]);
 
   const handleSave = async () => {
+    // ── ตรวจสอบฟิลด์ที่จำเป็น ──
+    const missing: string[] = [];
+    if (!selectedMaterialCode) missing.push("รหัสวัตถุดิบ");
+    if (!lotNo.trim()) missing.push("Lot No.");
+    if (!productionDate) missing.push("วันที่ผลิต");
+    if (missing.length > 0) {
+      toast.error(`กรุณากรอก ${missing.join(", ")} ให้ครบถ้วน`);
+      return;
+    }
+
+    // ── ตรวจสอบค่าติดลบ (safety-net สำหรับ Mobile) ──
+    const negativeChecks = [
+      validateNonNegativeNumber(seq, "SEQ"),
+      validateNonNegativeNumber(weight, "น้ำหนักม้วน"),
+      validateNonNegativeNumber(thicknessBeforeVac, "ความหนาก่อน VAC"),
+      validateNonNegativeNumber(thicknessAfterVac, "ความหนาหลัง VAC"),
+      validateNonNegativeNumber(qtyA, "ผลผลิต A"),
+      validateNonNegativeNumber(qtyB, "ผลผลิต B"),
+      validateNonNegativeNumber(qtyDefect, "เสีย"),
+    ];
+    const firstError = negativeChecks.find((msg) => msg !== null);
+    if (firstError) {
+      toast.error(firstError);
+      return;
+    }
+
     setIsSaving(true);
     try {
       const payload = {
@@ -244,30 +276,37 @@ export default function AddRollModal({
     }
   };
 
-  const selectedLot = lots.find((l) => l.lotNo === lotNo);
   const totalQty = (Number(qtyA) || 0) + (Number(qtyB) || 0);
 
   return (
-    <Modal isOpen={true} onClose={onClose} showCloseButton={false} className="max-w-4xl border-none !p-0">
+    <Modal isOpen={true} onClose={onClose} showCloseButton={false} disableClickOutside={true} className="max-w-4xl border-none !p-0">
       {/* Header */}
-      <div className="flex items-center justify-between bg-brand-500 p-6 text-white rounded-t-[20px]">
+      <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
         <div className="flex items-center space-x-3">
           {isEditMode ? (
-            <Edit2 className="rounded-lg bg-white/20 p-1.5" />
+            <Edit2 className="h-5 w-5" />
           ) : (
-            <Plus className="rounded-lg bg-white/20 p-1.5" />
+            <Plus className="h-5 w-5" />
           )}
-          <h3 className="font-black uppercase tracking-tight">
+          <h3 className="text-lg font-black tracking-tight uppercase">
             {isEditMode ? `แก้ไขข้อมูลม้วนที่ ${rollNumber}` : `บันทึกข้อมูลม้วนที่ ${rollNumber}`}
           </h3>
         </div>
-        <button
-          onClick={() => setShowMaterialModal(true)}
-          className="flex items-center gap-1.5 rounded-lg bg-white/20 px-3 py-1.5 text-xs font-bold transition hover:bg-white/30"
-        >
-          <ClipboardList size={14} />
-          <span>รายการเบิก</span>
-        </button>
+        <div className="flex items-center space-x-4">
+          <button
+            onClick={() => setShowMaterialModal(true)}
+            className="flex items-center gap-1.5 rounded-lg bg-white/20 px-3 py-1.5 text-xs font-bold transition hover:bg-white/30"
+          >
+            <ClipboardList size={14} />
+            <span>รายการเบิก</span>
+          </button>
+          <button
+            onClick={onClose}
+            className="rounded-full p-2 transition-colors hover:bg-white/10"
+          >
+            <X size={24} />
+          </button>
+        </div>
       </div>
 
       {/* Body */}
@@ -278,172 +317,102 @@ export default function AddRollModal({
             วัตถุดิบและสเปค
           </h4>
 
-          {/* รหัสวัตถุดิบ — Combobox */}
+          {/* รหัสวัตถุดิบ — Select */}
           <div className={form.field}>
-            <label className={form.label}>รหัสวัตถุดิบ</label>
-            <Popover open={materialPopoverOpen} onOpenChange={setMaterialPopoverOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  role="combobox"
-                  aria-expanded={materialPopoverOpen}
-                  className="w-full justify-between font-normal text-slate-800"
-                >
-                  {selectedMaterialCode ? (
-                    <span>
-                      {selectedMaterialCode}
-                      {selectedLocationCode && (
-                        <span className="ml-1 text-gray-400">({selectedLocationCode})</span>
-                      )}
-                    </span>
-                  ) : (
-                    "เลือกรหัสวัตถุดิบ..."
-                  )}
-                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverPortal>
-                <PopoverContent className="w-80 p-0" side="bottom">
-                  <Command>
-                    <CommandInput placeholder="ค้นหารหัสวัตถุดิบ..." />
-                    <CommandList>
-                      <CommandEmpty>ไม่พบข้อมูลวัตถุดิบ</CommandEmpty>
-                      <CommandGroup>
-                        {uniqueMaterials.map((mat, idx) => {
-                          const isSelected =
-                            selectedMaterialCode === mat.materialCode &&
-                            selectedLocationCode === (mat.locationCode ?? "");
-                          return (
-                            <CommandItem
-                              key={`${mat.materialCode}-${mat.locationCode ?? ""}-${idx}`}
-                              value={`${mat.materialCode} ${mat.locationCode ?? ""}`}
-                              onSelect={() => {
-                                if (isSelected) {
-                                  setSelectedMaterialCode("");
-                                  setSelectedLocationCode("");
-                                } else {
-                                  setSelectedMaterialCode(mat.materialCode);
-                                  setSelectedLocationCode(mat.locationCode ?? "");
-                                }
-                                setMaterialPopoverOpen(false);
-                                // Reset lot when material changes
-                                setLotNo("");
-                                setLots([]);
-                              }}
-                            >
-                              <Check
-                                className={cn(
-                                  "mr-2 h-4 w-4",
-                                  isSelected ? "opacity-100" : "opacity-0"
-                                )}
-                              />
-                              <span className="font-bold">{mat.materialCode}</span>
-                              {mat.locationCode && (
-                                <span className="ml-auto text-xs text-emerald-600">
-                                  {mat.locationCode}
-                                </span>
-                              )}
-                            </CommandItem>
-                          );
-                        })}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </PopoverPortal>
-            </Popover>
+            <label className={form.label}>รหัสวัตถุดิบ *</label>
+            <Select
+              disabled={isEditMode}
+              value={selectedMaterialCode ? `${selectedMaterialCode}|${selectedLocationCode}` : undefined}
+              onValueChange={(v) => {
+                const [matCode, locCode] = v.split("|");
+                setSelectedMaterialCode(matCode);
+                setSelectedLocationCode(locCode ?? "");
+                // Reset lot when material changes
+                setLotNo("");
+                setLots([]);
+              }}
+            >
+              <SelectTrigger className={isEditMode ? "bg-slate-100 opacity-70 cursor-not-allowed" : ""}>
+                <SelectValue placeholder="เลือกรหัสวัตถุดิบ..." />
+              </SelectTrigger>
+              <SelectContent>
+                {selectedMaterialCode && !uniqueMaterials.find((m) => m.materialCode === selectedMaterialCode && (m.locationCode || "") === selectedLocationCode) && (
+                  <SelectItem value={`${selectedMaterialCode}|${selectedLocationCode}`}>
+                    {selectedMaterialCode} {selectedLocationCode ? `(${selectedLocationCode})` : ""}
+                  </SelectItem>
+                )}
+                {uniqueMaterials.map((mat, idx) => (
+                  <SelectItem
+                    key={`${mat.materialCode}-${mat.locationCode ?? ""}-${idx}`}
+                    value={`${mat.materialCode}|${mat.locationCode ?? ""}`}
+                  >
+                    {mat.materialCode}
+                    {mat.locationCode && (
+                      <span className="ml-1 text-muted-foreground">({mat.locationCode})</span>
+                    )}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
-          {/* Lot No. — Combobox (Popover + Command) */}
+          {/* Lot No. — Select */}
           <div className={form.field}>
-            <label className={form.label}>Lot No.</label>
-            <Popover open={lotPopoverOpen} onOpenChange={setLotPopoverOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  role="combobox"
-                  aria-expanded={lotPopoverOpen}
-                  className="w-full justify-between font-normal text-slate-800"
-                >
-                  {selectedLot ? (
-                    <span>
-                      {selectedLot.lotNo}
-                      {selectedLot.currentStockQty != null && (
-                        <span className="ml-1 text-gray-400">
-                          (คงเหลือ {selectedLot.currentStockQty})
-                        </span>
-                      )}
-                    </span>
-                  ) : lotNo ? (
-                    <span>{lotNo}</span>
-                  ) : (
-                    "เลือก Lot No...."
-                  )}
-                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverPortal>
-                <PopoverContent className="w-80 p-0" side="bottom">
-                  <Command>
-                    <CommandInput placeholder="ค้นหา Lot No...." />
-                    <CommandList>
-                      <CommandEmpty>ไม่พบข้อมูล Lot</CommandEmpty>
-                      <CommandGroup>
-                        {lots.map((lot, idx) => (
-                          <CommandItem
-                            key={`${lot.lotNo}-${idx}`}
-                            value={`${lot.lotNo} ${idx}`}
-                            onSelect={() => {
-                              setLotNo(lotNo === lot.lotNo ? "" : lot.lotNo);
-                              setLotPopoverOpen(false);
-                            }}
-                          >
-                            <Check
-                              className={cn(
-                                "mr-2 h-4 w-4",
-                                lotNo === lot.lotNo ? "opacity-100" : "opacity-0"
-                              )}
-                            />
-                            <span className="font-bold">{lot.lotNo}</span>
-                            {lot.currentStockQty != null && (
-                              <span className="ml-auto text-xs text-emerald-600">
-                                คงเหลือ {lot.currentStockQty}
-                              </span>
-                            )}
-                          </CommandItem>
-                        ))}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </PopoverPortal>
-            </Popover>
+            <label className={form.label}>Lot No. *</label>
+            <Select
+              value={lotNo || undefined}
+              onValueChange={(v) => setLotNo(v)}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="เลือก Lot No...." />
+              </SelectTrigger>
+              <SelectContent>
+                {lotNo && !lots.find((l) => l.lotNo === lotNo) && (
+                  <SelectItem value={lotNo}>{lotNo}</SelectItem>
+                )}
+                {lots.map((lot, idx) => (
+                  <SelectItem key={`${lot.lotNo}-${idx}`} value={lot.lotNo}>
+                    {lot.lotNo}
+                    {lot.currentStockQty != null && (
+                      <span className="ml-1 text-muted-foreground">
+                        (คงเหลือ {lot.currentStockQty})
+                      </span>
+                    )}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className={form.field}>
-            <label className={form.label}>SEQ (ลำดับ)</label>
+            <label className={form.label}>SEQ</label>
             <Input
               type="number"
+              min="0"
               value={seq}
               onChange={(e) => setSeq(e.target.value)}
+              onKeyDown={blockNonDigitKeys}
               placeholder="ลำดับ"
             />
           </div>
           <div className={form.field}>
-            <label className={form.label}>วันที่ผลิต</label>
-            <FlatpickrDateInput
-              name="productionDate"
+            <label className={form.label}>วันที่ผลิต *</label>
+            <DatePickerModal
               value={productionDate}
-              onChange={(_name, value) => setProductionDate(value)}
-              maxDate={new Date().toISOString().split("T")[0]}
+              onSelect={(v) => setProductionDate(v)}
+              placeholder="เลือกวันที่ผลิต"
+              maxDate={new Date()}
             />
           </div>
           <div className={form.field}>
             <label className={form.label}>น้ำหนักม้วน (KG)</label>
             <Input
               type="number"
+              min="0"
+              step="0.01"
               value={weight}
               onChange={(e) => setWeight(e.target.value)}
+              onKeyDown={blockNegativeKeys}
               placeholder="0.00"
             />
           </div>
@@ -452,8 +421,11 @@ export default function AddRollModal({
               <label className={form.label}>ความหนาก่อน VAC</label>
               <Input
                 type="number"
+                min="0"
+                step="0.01"
                 value={thicknessBeforeVac}
                 onChange={(e) => setThicknessBeforeVac(e.target.value)}
+                onKeyDown={blockNegativeKeys}
                 placeholder="0.00"
               />
             </div>
@@ -461,8 +433,11 @@ export default function AddRollModal({
               <label className={form.label}>ความหนาหลัง VAC</label>
               <Input
                 type="number"
+                min="0"
+                step="0.01"
                 value={thicknessAfterVac}
                 onChange={(e) => setThicknessAfterVac(e.target.value)}
+                onKeyDown={blockNegativeKeys}
                 placeholder="0.00"
               />
             </div>
@@ -511,8 +486,10 @@ export default function AddRollModal({
               <label className={form.label}>ผลผลิต A</label>
               <Input
                 type="number"
+                min="0"
                 value={qtyA}
                 onChange={(e) => setQtyA(e.target.value)}
+                onKeyDown={blockNonDigitKeys}
                 placeholder="0"
               />
             </div>
@@ -520,8 +497,10 @@ export default function AddRollModal({
               <label className={form.label}>ผลผลิต B</label>
               <Input
                 type="number"
+                min="0"
                 value={qtyB}
                 onChange={(e) => setQtyB(e.target.value)}
+                onKeyDown={blockNonDigitKeys}
                 placeholder="0"
               />
             </div>
@@ -529,8 +508,10 @@ export default function AddRollModal({
               <label className={form.label}>เสีย</label>
               <Input
                 type="number"
+                min="0"
                 value={qtyDefect}
                 onChange={(e) => setQtyDefect(e.target.value)}
+                onKeyDown={blockNonDigitKeys}
                 placeholder="0"
               />
             </div>
@@ -554,19 +535,19 @@ export default function AddRollModal({
       </div>
 
       {/* Footer */}
-      <div className="flex justify-end space-x-4 border-t border-slate-200 bg-slate-50 p-6 rounded-b-[20px]">
+      <div className="flex justify-end space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
         <button
           onClick={onClose}
-          className={`${btn.base} ${btn.ghost} ${btn.md} uppercase tracking-widest`}
+          className={`${btn.base} ${btn.md} ${btn.secondary} uppercase`}
         >
           ยกเลิก
         </button>
         <button
           onClick={handleSave}
           disabled={isSaving}
-          className={`${btn.base} ${btn.primary} ${btn.md} px-10 disabled:opacity-60`}
+          className={`${btn.base} ${btn.md} ${btn.primary} px-8 uppercase`}
         >
-          <Save size={18} /> <span>{isSaving ? "กำลังบันทึก..." : "บันทึก"}</span>
+          <Save size={16} /> <span>{isSaving ? "กำลังบันทึก..." : "บันทึกข้อมูล"}</span>
         </button>
       </div>
 
