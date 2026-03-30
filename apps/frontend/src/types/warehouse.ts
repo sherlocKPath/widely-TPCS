@@ -48,6 +48,7 @@ export interface WarehouseInboundSaveRequestItem {
   productCode: string;
   jobOrderId: string;
   location: string;
+  itemPackId?: string;
   qtyPerBox: number;
   remainderQty?: number | null;
   slots: (number | null)[]; // Array of 17 slots (frontend sends list of nullable ints)

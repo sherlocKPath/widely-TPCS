@@ -122,3 +122,13 @@ export interface PackSizeLookupDto {
   amount: number;
   packAmount: number;
 }
+
+export interface DemoldValidationDto {
+  jobOrderId: string;
+  jobNo: string | null;
+  moldingTotalQty: number;
+  hasCutting: boolean;
+  molPiece: number | null;
+  existingDemoldPieces: number;
+  limit: number;
+}

@@ -9,6 +9,7 @@ import type {
   SaveDemoldRequest,
   JobOrderLookupDto,
   PackSizeLookupDto,
+  DemoldValidationDto,
 } from "@/types/demold";
 
 export const demoldService = {
@@ -26,4 +27,11 @@ export const demoldService = {
     }),
   lookupPackSizes: (productCode: string) =>
     api.get<ApiResponse<PackSizeLookupDto[]>>(`/production/demolds/lookup/pack-sizes/${productCode}`),
+  getValidationLimits: (jobOrderIds: string[], excludeDemoldId?: string) =>
+    api.get<ApiResponse<DemoldValidationDto[]>>("/production/demolds/lookup/validation-limits", {
+      params: {
+        jobOrderIds: jobOrderIds.join(","),
+        ...(excludeDemoldId ? { excludeDemoldId } : {}),
+      },
+    }),
 };

@@ -323,4 +323,83 @@ public class DemoldService : IDemoldService
             PackAmount = p.PackAmount ?? 0,
         }).ToList();
     }
+
+    public async Task<List<DemoldValidationDto>> GetDemoldValidationAsync(List<Guid> jobOrderIds, Guid? excludeDemoldId = null)
+    {
+        if (jobOrderIds == null || jobOrderIds.Count == 0)
+            return new List<DemoldValidationDto>();
+
+        // 1. Molding totals: SUM(QtyA + QtyB) per JobOrderId
+        var moldingTotals = await _unitOfWork.Repository<ProductionOrder>().Query()
+            .Where(po => po.JobOrderId.HasValue && jobOrderIds.Contains(po.JobOrderId.Value))
+            .SelectMany(po => po.ProductionRecords, (po, pr) => new
+            {
+                JobOrderId = po.JobOrderId!.Value,
+                QtyA = pr.QtyA ?? 0,
+                QtyB = pr.QtyB ?? 0,
+            })
+            .GroupBy(x => x.JobOrderId)
+            .Select(g => new
+            {
+                JobOrderId = g.Key,
+                TotalQty = g.Sum(x => x.QtyA + x.QtyB),
+            })
+            .ToDictionaryAsync(x => x.JobOrderId, x => x.TotalQty);
+
+        // 2. Has cutting: check which jobs have CuttingItem records
+        var jobsWithCutting = await _unitOfWork.Repository<CuttingItem>().Query()
+            .Where(ci => jobOrderIds.Contains(ci.JobOrderId))
+            .Select(ci => ci.JobOrderId)
+            .Distinct()
+            .ToHashSetAsync();
+
+        // 3. Existing demold pieces across ALL days (excluding current demold session)
+        var demoldStaffQuery = _unitOfWork.Repository<DemoldStaff>().Query()
+            .Where(ds => jobOrderIds.Contains(ds.DemoldItem.JobOrderId));
+
+        if (excludeDemoldId.HasValue)
+            demoldStaffQuery = demoldStaffQuery.Where(ds => ds.DemoldId != excludeDemoldId.Value);
+
+        var existingDemold = await demoldStaffQuery
+            .GroupBy(ds => new { ds.DemoldItem.JobOrderId, ds.DemoldItem.PackSizeAmount })
+            .Select(g => new
+            {
+                g.Key.JobOrderId,
+                g.Key.PackSizeAmount,
+                TotalPacks = g.Sum(ds => ds.QtySum ?? 0),
+            })
+            .ToListAsync();
+
+        // Convert packs to pieces and aggregate per JobOrderId
+        var existingDemoldPieces = existingDemold
+            .GroupBy(x => x.JobOrderId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Sum(x => (double)x.TotalPacks * x.PackSizeAmount)
+            );
+
+        // 4. Get JobNo for each job
+        var jobOrders = await _unitOfWork.Repository<JobOrder>().Query()
+            .Where(j => jobOrderIds.Contains(j.Id))
+            .Select(j => new { j.Id, j.JobNo })
+            .ToListAsync();
+
+        // 5. Get MolPiece from VwOrder by JobNo
+        var jobNos = jobOrders.Select(j => j.JobNo).Where(n => !string.IsNullOrEmpty(n)).ToList();
+        var vwOrders = await _thepvimolDb.VwOrders
+            .Where(v => jobNos.Contains(v.JobNo))
+            .Select(v => new { v.JobNo, v.MolPiece })
+            .ToDictionaryAsync(v => v.JobNo, v => v.MolPiece);
+
+        // 6. Build result
+        return jobOrders.Select(jo => new DemoldValidationDto
+        {
+            JobOrderId = jo.Id,
+            JobNo = jo.JobNo,
+            MoldingTotalQty = moldingTotals.GetValueOrDefault(jo.Id, 0),
+            HasCutting = jobsWithCutting.Contains(jo.Id),
+            MolPiece = !string.IsNullOrEmpty(jo.JobNo) && vwOrders.TryGetValue(jo.JobNo, out var mp) ? mp : null,
+            ExistingDemoldPieces = existingDemoldPieces.GetValueOrDefault(jo.Id, 0),
+        }).ToList();
+    }
 }

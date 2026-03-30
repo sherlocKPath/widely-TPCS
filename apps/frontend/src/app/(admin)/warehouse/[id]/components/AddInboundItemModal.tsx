@@ -38,6 +38,7 @@ export interface InboundItemFormData {
   jobNo: string;
   jobOrderId: string;
   location: string;
+  itemPackId: string;
   qtyPerBox: number | "";
   remainderQty: number | "";
   slots: (number | null)[];
@@ -57,6 +58,7 @@ const emptyForm: InboundItemFormData = {
   jobNo: "",
   jobOrderId: "",
   location: "",
+  itemPackId: "",
   qtyPerBox: "",
   remainderQty: "",
   slots: Array(17).fill(null),
@@ -77,6 +79,7 @@ export default function AddInboundItemModal({
         jobNo: initialData.jobNo ?? "",
         jobOrderId: initialData.jobOrderId ?? "",
         location: initialData.location ?? "",
+        itemPackId: initialData.itemPackId ?? "",
         qtyPerBox:
           initialData.qtyPerBox === undefined || initialData.qtyPerBox === null
             ? ""
@@ -162,12 +165,12 @@ export default function AddInboundItemModal({
                 res.data.data.find((p) => p.amount === formData.qtyPerBox);
               if (matched) {
                 setSelectedPackSize(matched);
-                setFormData((prev) => ({ ...prev, qtyPerBox: matched.packAmount }));
+                setFormData((prev) => ({ ...prev, itemPackId: matched.id, qtyPerBox: matched.packAmount }));
               }
             } else if (res.data.data.length === 1 && !isEditing) {
               const pack = res.data.data[0];
               setSelectedPackSize(pack);
-              setFormData((prev) => ({ ...prev, qtyPerBox: pack.packAmount }));
+              setFormData((prev) => ({ ...prev, itemPackId: pack.id, qtyPerBox: pack.packAmount }));
             }
           }
         })
@@ -180,7 +183,7 @@ export default function AddInboundItemModal({
   const handleSelectJobProduct = (productCode: string) => {
     setSelectedPackSize(null);
     setLocations([]);
-    setFormData((prev) => ({ ...prev, qtyPerBox: "", location: "" }));
+    setFormData((prev) => ({ ...prev, itemPackId: "", qtyPerBox: "", location: "" }));
   };
 
   const handlePackSizeCreated = (newPack: { id: string; packSizeCode: string; amount: number }) => {
@@ -470,7 +473,7 @@ export default function AddInboundItemModal({
                                 value={`${ps.packSizeCode ?? "Default"} ${ps.packAmount}`}
                                 onSelect={() => {
                                   setSelectedPackSize(ps);
-                                  setFormData((prev) => ({ ...prev, qtyPerBox: ps.packAmount }));
+                                  setFormData((prev) => ({ ...prev, itemPackId: ps.id, qtyPerBox: ps.packAmount }));
                                   setPackPopoverOpen(false);
                                 }}
                               >

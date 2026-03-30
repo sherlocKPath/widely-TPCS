@@ -33,6 +33,8 @@ public class WarehouseInboundSaveItemDto
 
     public Guid? JobOrderId { get; set; }
 
+    public Guid? ItemPackId { get; set; }
+
     [Required(ErrorMessage = "กรุณาระบุตำแหน่งจัดเก็บ")]
     [MaxLength(100, ErrorMessage = "ตำแหน่งจัดเก็บต้องไม่เกิน 100 ตัวอักษร")]
     public string Location { get; set; } = null!;

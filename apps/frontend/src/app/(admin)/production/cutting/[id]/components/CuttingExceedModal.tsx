@@ -1,0 +1,105 @@
+"use client";
+
+import React from "react";
+import { Modal } from "@/components/ui/modal";
+
+export interface ExceededJob {
+  jobNo: string;
+  cuttingTotal: number;
+  moldingTotal: number;
+  overAmount: number;
+}
+
+interface CuttingExceedModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  exceededJobs: ExceededJob[];
+}
+
+export default function CuttingExceedModal({
+  isOpen,
+  onClose,
+  exceededJobs,
+}: CuttingExceedModalProps) {
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} className="max-w-lg" showCloseButton={false}>
+      <div className="p-6">
+        {/* Icon + Title */}
+        <div className="mb-4 flex flex-col items-center text-center">
+          <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-amber-50 dark:bg-amber-900/20">
+            <svg
+              className="h-6 w-6 text-amber-500"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={1.5}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"
+              />
+            </svg>
+          </div>
+          <h3 className="text-lg font-bold text-gray-800 dark:text-white/90">
+            ไม่สามารถบันทึกได้
+          </h3>
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            ค่าบันทึกรวม (ตัด) เกินผลรวม VAC ในรายการต่อไปนี้
+          </p>
+        </div>
+
+        {/* Table */}
+        <div className="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700">
+          <table className="w-full text-sm">
+            <thead className="bg-gray-50 dark:bg-white/[0.05]">
+              <tr>
+                <th className="px-3 py-2.5 text-left text-xs font-bold text-gray-600 dark:text-gray-300">
+                  Job No.
+                </th>
+                <th className="px-3 py-2.5 text-right text-xs font-bold text-gray-600 dark:text-gray-300">
+                  ค่าตัด
+                </th>
+                <th className="px-3 py-2.5 text-right text-xs font-bold text-gray-600 dark:text-gray-300">
+                  VAC
+                </th>
+                <th className="px-3 py-2.5 text-right text-xs font-bold text-red-500">
+                  เกิน
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+              {exceededJobs.map((job, idx) => (
+                <tr key={idx}>
+                  <td className="px-3 py-2.5 font-medium text-gray-800 dark:text-gray-200">
+                    {job.jobNo}
+                  </td>
+                  <td className="px-3 py-2.5 text-right font-bold text-gray-700 dark:text-gray-300">
+                    {job.cuttingTotal.toLocaleString()}
+                  </td>
+                  <td className="px-3 py-2.5 text-right text-gray-500 dark:text-gray-400">
+                    {job.moldingTotal.toLocaleString()}
+                  </td>
+                  <td className="px-3 py-2.5 text-right font-bold text-red-500">
+                    +{job.overAmount.toLocaleString()}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Button */}
+        <div className="mt-5 flex justify-center">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl bg-amber-500 px-8 py-2.5 text-sm font-bold text-white shadow-md transition hover:bg-amber-600 active:scale-95 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2"
+          >
+            ปิด
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}

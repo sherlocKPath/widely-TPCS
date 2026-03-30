@@ -12,6 +12,8 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import AddJobModal from "./components/AddJobModal";
 import AddStaffModal from "./components/AddStaffModal";
+import CuttingExceedModal from "./components/CuttingExceedModal";
+import type { ExceededJob } from "./components/CuttingExceedModal";
 import { usePermission } from "@/hooks/usePermission";
 import { sanitizePositiveInteger, blockNonDigitKeys } from "@/lib/validationForm";
 
@@ -55,6 +57,12 @@ export default function CuttingDetailContent({ id }: CuttingDetailContentProps) 
 
   // Saving
   const [isSaving, setIsSaving] = useState(false);
+
+  // Exceed modal
+  const [exceedModal, setExceedModal] = useState<{
+    isOpen: boolean;
+    exceededJobs: ExceededJob[];
+  }>({ isOpen: false, exceededJobs: [] });
 
   // ── Load detail ──
   useEffect(() => {
@@ -233,6 +241,51 @@ export default function CuttingDetailContent({ id }: CuttingDetailContentProps) 
   const handleSave = async () => {
     try {
       setIsSaving(true);
+
+      // --- Validate: ค่าบันทึกรวมต้องไม่เกิน Molding ---
+      const uniqueJobOrderIds = [...new Set(localItems.map((item) => item.jobOrderId))];
+      if (uniqueJobOrderIds.length > 0) {
+        const moldingRes = await cuttingService.getMoldingTotals(uniqueJobOrderIds);
+        if (moldingRes.data.success && moldingRes.data.data) {
+          const moldingMap = new Map(
+            moldingRes.data.data.map((m) => [m.jobOrderId, m])
+          );
+
+          // Aggregate cutting totals per jobOrderId
+          const cuttingByJob: Record<string, { total: number; jobNo: string }> = {};
+          localItems.forEach((item) => {
+            const ct = columnTotals[item.id];
+            const itemTotal = (ct?.qtyA ?? 0) + (ct?.qtyB ?? 0);
+            if (!cuttingByJob[item.jobOrderId]) {
+              cuttingByJob[item.jobOrderId] = { total: 0, jobNo: item.jobNo ?? "-" };
+            }
+            cuttingByJob[item.jobOrderId].total += itemTotal;
+          });
+
+          // Compare
+          const exceeded: ExceededJob[] = [];
+          for (const [jobOrderId, cutting] of Object.entries(cuttingByJob)) {
+            const molding = moldingMap.get(jobOrderId);
+            const moldingTotal = molding?.totalQty ?? 0;
+            if (cutting.total > moldingTotal) {
+              exceeded.push({
+                jobNo: cutting.jobNo,
+                cuttingTotal: cutting.total,
+                moldingTotal,
+                overAmount: cutting.total - moldingTotal,
+              });
+            }
+          }
+
+          if (exceeded.length > 0) {
+            setExceedModal({ isOpen: true, exceededJobs: exceeded });
+            setIsSaving(false);
+            return;
+          }
+        }
+      }
+
+      // --- Save ---
       const payload: SaveCuttingRequest = {
         startTime,
         endTime,
@@ -592,6 +645,12 @@ export default function CuttingDetailContent({ id }: CuttingDetailContentProps) 
         message={confirmDialog.message}
         confirmLabel="ลบ"
         variant="danger"
+      />
+
+      <CuttingExceedModal
+        isOpen={exceedModal.isOpen}
+        onClose={() => setExceedModal({ isOpen: false, exceededJobs: [] })}
+        exceededJobs={exceedModal.exceededJobs}
       />
     </div>
   );

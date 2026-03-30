@@ -204,6 +204,7 @@ public class WarehouseService : IWarehouseService
 
             item.ProductCode = itemDto.ProductCode ?? "";
             item.JobOrderId = itemDto.JobOrderId;
+            item.ItemPackId = itemDto.ItemPackId;
             item.Location = itemDto.Location;
             item.QtyPerBox = itemDto.QtyPerBox;
             item.RemainderQty = itemDto.RemainderQty;

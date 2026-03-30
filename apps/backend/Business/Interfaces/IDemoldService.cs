@@ -11,4 +11,5 @@ public interface IDemoldService
     Task SaveAsync(Guid id, SaveDemoldRequest request, string? username);
     Task<List<JobOrderLookupDto>> LookupJobOrdersAsync(string? search);
     Task<List<PackSizeLookupDto>> LookupPackSizesAsync(string productCode);
+    Task<List<DemoldValidationDto>> GetDemoldValidationAsync(List<Guid> jobOrderIds, Guid? excludeDemoldId = null);
 }

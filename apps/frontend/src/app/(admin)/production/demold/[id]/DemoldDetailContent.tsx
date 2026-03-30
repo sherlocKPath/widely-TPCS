@@ -12,6 +12,8 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import AddJobModal from "./components/AddJobModal";
 import AddStaffModal from "./components/AddStaffModal";
+import DemoldExceedModal from "./components/DemoldExceedModal";
+import type { ExceededDemoldJob } from "./components/DemoldExceedModal";
 import { usePermission } from "@/hooks/usePermission";
 import { sanitizePositiveInteger, blockNonDigitKeys } from "@/lib/validationForm";
 
@@ -56,6 +58,12 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
 
   // Saving
   const [isSaving, setIsSaving] = useState(false);
+
+  // Exceed modal
+  const [exceedModal, setExceedModal] = useState<{
+    isOpen: boolean;
+    exceededJobs: ExceededDemoldJob[];
+  }>({ isOpen: false, exceededJobs: [] });
 
   // ── Load detail ──
   useEffect(() => {
@@ -256,6 +264,56 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
   const handleSave = async () => {
     try {
       setIsSaving(true);
+
+      // --- Validate: ค่าบันทึกรวม (ทุกวัน) ต้องไม่เกิน Limit (VAC) ---
+      const uniqueJobOrderIds = [...new Set(localItems.map((item) => item.jobOrderId))];
+      if (uniqueJobOrderIds.length > 0) {
+        // ส่ง excludeDemoldId = id ของ demold session ปัจจุบัน เพื่อไม่นับซ้ำ
+        const valRes = await demoldService.getValidationLimits(uniqueJobOrderIds, id);
+        if (valRes.data.success && valRes.data.data) {
+          const limitMap = new Map(
+            valRes.data.data.map((v) => [v.jobOrderId, v])
+          );
+
+          // Aggregate current demold totals per jobOrderId (in pieces = packs × packSizeAmount)
+          const demoldByJob: Record<string, { currentPieces: number; jobNo: string }> = {};
+          localItems.forEach((item) => {
+            const ct = columnTotals[item.id];
+            const packs = (ct?.qtyA ?? 0) + (ct?.qtyB ?? 0);
+            const pieces = packs * item.packSizeAmount;
+            if (!demoldByJob[item.jobOrderId]) {
+              demoldByJob[item.jobOrderId] = { currentPieces: 0, jobNo: item.jobNo ?? "-" };
+            }
+            demoldByJob[item.jobOrderId].currentPieces += pieces;
+          });
+
+          // Compare: existing (other days) + current (this session) vs limit
+          const exceeded: ExceededDemoldJob[] = [];
+          for (const [jobOrderId, demold] of Object.entries(demoldByJob)) {
+            const validation = limitMap.get(jobOrderId);
+            const limit = validation?.limit ?? 0;
+            const existingPieces = validation?.existingDemoldPieces ?? 0;
+            const grandTotal = existingPieces + demold.currentPieces;
+            if (grandTotal > limit) {
+              exceeded.push({
+                jobNo: demold.jobNo,
+                demoldTotal: grandTotal,
+                limit,
+                overAmount: grandTotal - limit,
+                hasCutting: validation?.hasCutting ?? false,
+              });
+            }
+          }
+
+          if (exceeded.length > 0) {
+            setExceedModal({ isOpen: true, exceededJobs: exceeded });
+            setIsSaving(false);
+            return;
+          }
+        }
+      }
+
+      // --- Save ---
       const payload: SaveDemoldRequest = {
         startTime,
         endTime,
@@ -649,6 +707,12 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
         message={confirmDialog.message}
         confirmLabel="ลบ"
         variant="danger"
+      />
+
+      <DemoldExceedModal
+        isOpen={exceedModal.isOpen}
+        onClose={() => setExceedModal({ isOpen: false, exceededJobs: [] })}
+        exceededJobs={exceedModal.exceededJobs}
       />
     </div>
   );

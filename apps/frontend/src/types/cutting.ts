@@ -113,3 +113,11 @@ export interface MachineLookupDto {
   machineCode: string;
   machineName: string | null;
 }
+
+export interface MoldingTotalDto {
+  jobOrderId: string;
+  jobNo: string | null;
+  totalQtyA: number;
+  totalQtyB: number;
+  totalQty: number;
+}

@@ -147,6 +147,7 @@ export default function WarehouseDetailsContent({
             productCode: data.productCode,
             jobOrderId: data.jobOrderId,
             location: data.location,
+            itemPackId: data.itemPackId || undefined,
             qtyPerBox: Number(data.qtyPerBox),
             remainderQty: data.remainderQty === "" ? null : Number(data.remainderQty),
             slots: data.slots,

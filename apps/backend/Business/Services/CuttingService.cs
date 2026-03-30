@@ -312,4 +312,53 @@ public class CuttingService : ICuttingService
             MachineName = m.MachineName,
         }).ToList();
     }
+
+    public async Task<List<MoldingTotalDto>> GetMoldingTotalsAsync(List<Guid> jobOrderIds)
+    {
+        if (jobOrderIds == null || jobOrderIds.Count == 0)
+            return new List<MoldingTotalDto>();
+
+        var results = await _unitOfWork.Repository<ProductionOrder>().Query()
+            .Where(po => po.JobOrderId.HasValue && jobOrderIds.Contains(po.JobOrderId.Value))
+            .Include(po => po.JobOrder)
+            .SelectMany(po => po.ProductionRecords, (po, pr) => new
+            {
+                JobOrderId = po.JobOrderId!.Value,
+                JobNo = po.JobOrder != null ? po.JobOrder.JobNo : null,
+                QtyA = pr.QtyA ?? 0,
+                QtyB = pr.QtyB ?? 0,
+            })
+            .GroupBy(x => new { x.JobOrderId, x.JobNo })
+            .Select(g => new MoldingTotalDto
+            {
+                JobOrderId = g.Key.JobOrderId,
+                JobNo = g.Key.JobNo,
+                TotalQtyA = g.Sum(x => x.QtyA),
+                TotalQtyB = g.Sum(x => x.QtyB),
+            })
+            .ToListAsync();
+
+        // Include jobs that have no production records (molding total = 0)
+        var foundIds = results.Select(r => r.JobOrderId).ToHashSet();
+        var missingIds = jobOrderIds.Where(id => !foundIds.Contains(id)).ToList();
+        if (missingIds.Any())
+        {
+            var jobOrders = await _unitOfWork.Repository<JobOrder>().Query()
+                .Where(j => missingIds.Contains(j.Id))
+                .ToListAsync();
+
+            foreach (var jo in jobOrders)
+            {
+                results.Add(new MoldingTotalDto
+                {
+                    JobOrderId = jo.Id,
+                    JobNo = jo.JobNo,
+                    TotalQtyA = 0,
+                    TotalQtyB = 0,
+                });
+            }
+        }
+
+        return results;
+    }
 }

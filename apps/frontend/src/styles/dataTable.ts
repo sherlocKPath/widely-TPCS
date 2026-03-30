@@ -15,9 +15,9 @@ export const dt = {
   tbody: "divide-y divide-gray-100 dark:divide-gray-800",
   // Hover effect ที่นุ่มนวลขึ้น
   tr: "transition duration-200 hover:bg-gray-50/80 dark:hover:bg-white/[0.02]", 
-  td: "px-5 py-4 text-sm font-medium text-gray-700 dark:text-gray-300",
-  tdCenter: "px-5 py-4 text-sm font-medium text-center text-gray-700 dark:text-gray-300",
-  tdMuted: "px-5 py-4 text-sm text-gray-500 dark:text-gray-400",
+  td: "px-5 py-4 align-top text-sm font-medium text-gray-700 dark:text-gray-300",
+  tdCenter: "px-5 py-4 align-top text-sm font-medium text-center text-gray-700 dark:text-gray-300",
+  tdMuted: "px-5 py-4 align-top text-sm text-gray-500 dark:text-gray-400",
 
   // Empty state
   empty: "px-6 py-16 text-center text-sm text-gray-500 dark:text-gray-400",
