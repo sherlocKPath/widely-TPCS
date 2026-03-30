@@ -20,6 +20,8 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<AppUser> AppUsers { get; set; }
 
+    public virtual DbSet<AppUserSession> AppUserSessions { get; set; }
+
     public virtual DbSet<Cutting> Cuttings { get; set; }
 
     public virtual DbSet<CuttingItem> CuttingItems { get; set; }
@@ -212,6 +214,43 @@ public partial class AppDbContext : DbContext
                 .HasForeignKey(d => d.AppRoleCode)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_app_user_app_role1");
+        });
+
+        modelBuilder.Entity<AppUserSession>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PRIMARY");
+
+            entity.ToTable("app_user_session");
+
+            entity.HasIndex(e => e.UserId, "fk_app_user_session_user_idx");
+
+            entity.HasIndex(e => e.Jti, "idx_jti");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("created_at");
+            entity.Property(e => e.DeviceInfo)
+                .HasMaxLength(255)
+                .HasColumnName("device_info");
+            entity.Property(e => e.IpAddress)
+                .HasMaxLength(45)
+                .HasColumnName("ip_address");
+            entity.Property(e => e.IsActive)
+                .IsRequired()
+                .HasDefaultValueSql("'1'")
+                .HasColumnName("is_active");
+            entity.Property(e => e.Jti)
+                .HasMaxLength(100)
+                .HasColumnName("jti");
+            entity.Property(e => e.LastActivityAt)
+                .HasColumnType("datetime")
+                .HasColumnName("last_activity_at");
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+
+            entity.HasOne(d => d.User).WithMany(p => p.AppUserSessions)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_app_user_session_user");
         });
 
         modelBuilder.Entity<Cutting>(entity =>
