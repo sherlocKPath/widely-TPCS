@@ -320,6 +320,7 @@ public class DemoldService : IDemoldService
             Id = p.Id,
             PackSizeCode = p.PackSizeCode,
             Amount = p.Amount ?? 0,
+            PackAmount = p.PackAmount ?? 0,
         }).ToList();
     }
 }

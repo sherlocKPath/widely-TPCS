@@ -10,6 +10,7 @@ public interface IMasterService
     Task<List<InventoryLotLookupDto>> GetInventoryLotLookupAsync(string productCode, string? locationCode = null);
     Task<List<InventoryLocationLookupDto>> GetInventoryLocationLookupAsync(string itemCode);
     Task<List<LocationDto>> GetLocationsAsync();
+    Task<List<LocationDto>> GetLocationsByItemCodeAsync(string itemCode);
     Task<List<ShiftLookupDto>> GetShiftLookupAsync();
     Task<List<MachineLookupDto>> GetMachineLookupAsync(string? type = null);
 }

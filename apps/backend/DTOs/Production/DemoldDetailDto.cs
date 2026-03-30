@@ -53,4 +53,5 @@ public class PackSizeLookupDto
     public Guid Id { get; set; }
     public string? PackSizeCode { get; set; }
     public int Amount { get; set; }
+    public int PackAmount { get; set; }
 }

@@ -120,4 +120,5 @@ export interface PackSizeLookupDto {
   id: string;
   packSizeCode: string | null;
   amount: number;
+  packAmount: number;
 }

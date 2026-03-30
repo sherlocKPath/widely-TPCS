@@ -527,6 +527,8 @@ public partial class AppDbContext : DbContext
 
             entity.HasIndex(e => e.JobOrderId, "fk_gr_item_job_order");
 
+            entity.HasIndex(e => e.ItemPackId, "fk_gr_item_pack_size");
+
             entity.HasIndex(e => e.GoodsReceiptId, "fk_gr_item_receipt");
 
             entity.Property(e => e.Id).HasColumnName("id");
@@ -537,6 +539,7 @@ public partial class AppDbContext : DbContext
                 .HasMaxLength(100)
                 .HasColumnName("created_by");
             entity.Property(e => e.GoodsReceiptId).HasColumnName("goods_receipt_id");
+            entity.Property(e => e.ItemPackId).HasColumnName("item_pack_id");
             entity.Property(e => e.JobOrderId).HasColumnName("job_order_id");
             entity.Property(e => e.Location)
                 .HasMaxLength(50)
@@ -562,6 +565,10 @@ public partial class AppDbContext : DbContext
                 .HasForeignKey(d => d.GoodsReceiptId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_gr_item_receipt");
+
+            entity.HasOne(d => d.ItemPack).WithMany(p => p.GoodsReceiptItems)
+                .HasForeignKey(d => d.ItemPackId)
+                .HasConstraintName("fk_gr_item_pack_size");
 
             entity.HasOne(d => d.JobOrder).WithMany(p => p.GoodsReceiptItems)
                 .HasForeignKey(d => d.JobOrderId)
@@ -608,6 +615,7 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.IsActive)
                 .HasDefaultValueSql("'1'")
                 .HasColumnName("is_active");
+            entity.Property(e => e.PackAmount).HasColumnName("pack_amount");
             entity.Property(e => e.PackSizeCode)
                 .HasMaxLength(50)
                 .HasColumnName("pack_size_code");

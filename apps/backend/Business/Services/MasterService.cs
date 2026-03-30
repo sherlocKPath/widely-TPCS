@@ -139,6 +139,19 @@ public class MasterService : IMasterService
             .ToListAsync();
     }
 
+    public async Task<List<LocationDto>> GetLocationsByItemCodeAsync(string itemCode)
+    {
+        return await _thepvimolDb.VwLocationItems
+            .Where(l => l.ItemCode == itemCode)
+            .OrderBy(l => l.LocationCode)
+            .Select(l => new LocationDto
+            {
+                LocationCode = l.LocationCode,
+                LocationName = l.LocationName
+            })
+            .ToListAsync();
+    }
+
     public async Task<List<ShiftLookupDto>> GetShiftLookupAsync()
     {
         return await _unitOfWork.Repository<Shift>().Query()

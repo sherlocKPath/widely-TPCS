@@ -29,7 +29,9 @@ export interface WarehouseInboundDetailItem {
   jobOrderId: string;
   jobNo: string;
   location: string;
+  locationName?: string | null;
   qtyPerBox: number;
+  pieceQty?: number | null;
   remainderQty?: number | null;
   remark?: string;
   slots: (number | null)[]; // Array of 17 slots (backend sends list of nullable ints)

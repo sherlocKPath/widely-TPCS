@@ -110,7 +110,7 @@ export default function WarehouseDetailsContent({
       }
 
       totalQty += rowSum;
-      totalPcs += rowSum * Number(row.qtyPerBox || 0);
+      totalPcs += row.pieceQty != null ? row.pieceQty : rowSum * Number(row.qtyPerBox || 0);
       totalRemainder += Number(row.remainderQty || 0);
     });
 
@@ -260,12 +260,12 @@ export default function WarehouseDetailsContent({
                   <th className={`${dt.thCenter} w-16`}>ลำดับ</th>
                   <th className={`${dt.th} w-48`}>รหัสสินค้า</th>
                   <th className={`${dt.thCenter} w-28`}>Job No.</th>
-                  <th className={`${dt.thCenter} w-20`}>ที่จัดเก็บ</th>
+                  <th className={`${dt.thCenter} w-28`}>ที่จัดเก็บ</th>
+                  <th className={`${dt.thCenter} w-24`}>จน. ชิ้น/กล่อง</th>
                   <th className={`${dt.thCenter} w-24`}>
                     รวม (กล่อง)
                   </th>
                   <th className={`${dt.thCenter} w-16`}>เศษ</th>
-                  <th className={`${dt.thCenter} w-24`}>ชิ้น/กล่อง</th>
                   <th
                     className={`${dt.thCenter} w-32 bg-blue-50/50 text-blue-700 dark:bg-blue-900/10 dark:text-blue-400`}
                   >
@@ -310,7 +310,13 @@ export default function WarehouseDetailsContent({
                           {row.jobNo}
                         </td>
                         <td className={`${dt.tdCenter} text-slate-500`}>
-                          {row.location || "-"}
+                          {row.locationName && (
+                            <div className="font-semibold text-slate-700 dark:text-slate-300">{row.locationName}</div>
+                          )}
+                          <div className="text-[11px] text-gray-400">{row.location || "-"}</div>
+                        </td>
+                        <td className={`${dt.tdCenter} text-slate-600`}>
+                          {row.qtyPerBox}
                         </td>
                         <td
                           className={`${dt.tdCenter} font-black text-slate-800 dark:text-slate-200`}
@@ -320,13 +326,10 @@ export default function WarehouseDetailsContent({
                         <td className={`${dt.tdCenter} text-gray-400 font-bold`}>
                           {row.remainderQty || "-"}
                         </td>
-                        <td className={`${dt.tdCenter} text-slate-600`}>
-                          {row.qtyPerBox}
-                        </td>
                         <td
                           className={`${dt.tdCenter} bg-blue-50/50 font-black text-blue-700 dark:bg-blue-900/20`}
                         >
-                          {rowTotalPcs.toLocaleString()}
+                          {(row.pieceQty ?? rowTotalPcs).toLocaleString()}
                         </td>
                         <td className={dt.tdCenter}>
                           <div className="flex justify-center space-x-1">
@@ -369,7 +372,7 @@ export default function WarehouseDetailsContent({
                 <tfoot className="border-t-2 border-gray-200 bg-gray-50 font-bold dark:border-gray-700 dark:bg-gray-800">
                   <tr>
                     <td
-                      colSpan={4}
+                      colSpan={5}
                       className="px-6 py-4 text-right text-xs tracking-widest text-slate-500 uppercase dark:text-slate-400"
                     >
                       รวมทั้งหมด
@@ -380,7 +383,6 @@ export default function WarehouseDetailsContent({
                     <td className="px-2 py-4 text-center text-base font-black text-blue-700 dark:text-blue-400">
                       {grandTotals.remainder.toLocaleString()}
                     </td>
-                    <td></td>
                     <td className="px-2 py-4 text-center text-lg font-black text-blue-700 dark:text-blue-400">
                       {grandTotals.pcs.toLocaleString()}
                     </td>

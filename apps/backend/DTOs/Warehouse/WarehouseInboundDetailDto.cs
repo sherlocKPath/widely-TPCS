@@ -16,7 +16,9 @@ public class WarehouseInboundDetailItemDto
     public Guid? JobOrderId { get; set; }
     public string? JobNo { get; set; }
     public required string Location { get; set; }
+    public string? LocationName { get; set; }
     public int QtyPerBox { get; set; }
+    public int? PieceQty { get; set; }
     public string? Remark { get; set; }
     public int? RemainderQty { get; set; }
     public List<int?> Slots { get; set; } = new(); // เก็บยอดของ Slot 1-17
