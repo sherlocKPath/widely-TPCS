@@ -56,12 +56,11 @@ export default function DashboardContent() {
         // Production flow
         "/production/job-orders",
         "/production/materials",
-        "/production/cutting",
         "/production/molding",
+        "/production/cutting",
         "/production/demold",
         // Warehouse
         "/warehouse",
-        "/warehouse/outbound",
         // Reports
         "/reports/production-report",
         "/reports/warehouse-report",
@@ -427,31 +426,6 @@ const ShortcutCard: React.FC<ShortcutCardProps> = ({ icon, label, detail, color,
         </Link>
     );
 };
-
-// --- Quick Link Card ---
-interface QuickLinkCardProps {
-    icon: React.ReactNode;
-    title: string;
-    subtitle: string;
-    href: string;
-}
-
-const QuickLinkCard: React.FC<QuickLinkCardProps> = ({ icon, title, subtitle, href }) => (
-    <Link
-        href={href}
-        className="group flex min-h-[10rem] flex-col items-center justify-center rounded-3xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 text-center transition-all hover:border-brand-500 hover:bg-brand-50 active:scale-95 dark:border-gray-700 dark:bg-gray-800/50 dark:hover:border-brand-500 dark:hover:bg-brand-900/20"
-    >
-        <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-white text-slate-400 shadow-sm transition-all group-hover:bg-brand-500 group-hover:text-white dark:bg-gray-800 dark:text-gray-400">
-            {icon}
-        </div>
-        <h3 className="text-xs font-bold uppercase tracking-tight text-slate-500 group-hover:text-brand-600 dark:text-gray-400 dark:group-hover:text-brand-400">
-            {title}
-        </h3>
-        <p className="mt-1 text-[9px] font-semibold uppercase leading-none tracking-widest text-slate-400 dark:text-gray-500">
-            {subtitle}
-        </p>
-    </Link>
-);
 
 // --- Active Warehouse Card ---
 interface ActiveWarehouseCardProps {

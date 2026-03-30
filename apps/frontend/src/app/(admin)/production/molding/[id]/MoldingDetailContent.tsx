@@ -401,7 +401,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                   <th className={dt.th}>Lot No. / Seq</th>
                   <th className={dt.thCenter}>นน.ม้วน (kg)</th>
                   <th className={dt.thCenter}>หนาก่อน/หลัง VAC</th>
-                  <th className={dt.thCenter}>วันที่ผลิต</th>
+                  <th className={dt.thCenter}>วันที่ผลิตวัตถุดิบ</th>
                   <th className={dt.thCenter}>ผลผลิต A</th>
                   <th className={dt.thCenter}>ผลผลิต B</th>
                   <th className={dt.thCenter}>เสีย</th>

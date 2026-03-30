@@ -177,7 +177,7 @@ export default function MoldingContent() {
             <Layers className="h-8 w-8" fill="currentColor" stroke="white" strokeWidth={1.5} />
           </span>
           <h2 className="text-xl font-semibold text-gray-700 dark:text-white/90">
-            รายการบันทึกขึ้นรูปสินค้า (Molding)
+            รายการบันทึกขึ้นรูปสินค้า (VAC)
           </h2>
         </div>
       </div>

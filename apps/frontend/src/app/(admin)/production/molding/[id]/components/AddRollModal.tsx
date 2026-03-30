@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { Edit2, Plus, Save, ClipboardList, X } from "lucide-react";
+import { Edit2, Plus, Save, ClipboardList, X, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { Modal } from "@/components/ui/modal";
 import { Input } from "@/components/ui/input";
@@ -110,6 +110,7 @@ export default function AddRollModal({
   const [qtyDefect, setQtyDefect] = useState("");
   const [qcFlags, setQcFlags] = useState<QcFlags>(EMPTY_QC_FLAGS);
   const [isSaving, setIsSaving] = useState(false);
+  const [prodDateWarning, setProdDateWarning] = useState("");
 
   // Material code combobox state
   const [materialItems, setMaterialItems] = useState<MaterialRequisitionItemDto[]>([]);
@@ -182,6 +183,36 @@ export default function AddRollModal({
       }
     }
   }, [uniqueMaterials, selectedMaterialCode, jobMaterialCode]);
+
+  // Validate production date against material requisition
+  useEffect(() => {
+    if (!productionDate || !selectedMaterialCode || !lotNo) {
+      setProdDateWarning("");
+      return;
+    }
+    const matchedItem = materialItems.find(
+      (item) =>
+        item.materialCode === selectedMaterialCode && item.lotNo === lotNo
+    );
+    if (matchedItem?.productionDate) {
+      const matDate = matchedItem.productionDate.slice(0, 10);
+      const inputDate = productionDate.slice(0, 10);
+      if (matDate !== inputDate) {
+        const formatted = new Date(matDate).toLocaleDateString("en-GB", {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+        });
+        setProdDateWarning(
+          `วันที่ผลิตวัตถุดิบไม่ตรงกับรายการเบิก (${formatted})`
+        );
+      } else {
+        setProdDateWarning("");
+      }
+    } else {
+      setProdDateWarning("");
+    }
+  }, [productionDate, selectedMaterialCode, lotNo, materialItems]);
 
   // Pre-fill form in edit mode
   useEffect(() => {
@@ -410,9 +441,15 @@ export default function AddRollModal({
             <DatePickerModal
               value={materialProductionDate || ""}
               onSelect={(v) => setMaterialProductionDate(v)}
-              placeholder="เลือกวันที่"
+              placeholder="เลือกวันที่ผลิตวัตถุดิบ"
               maxDate={new Date()}
             />
+            {prodDateWarning && (
+              <p className="mt-1 flex items-center gap-1 text-xs text-amber-600">
+                <AlertTriangle size={12} />
+                {prodDateWarning}
+              </p>
+            )}
           </div>
           <div className={form.field}>
             <label className={form.label}>น้ำหนักม้วน (KG)</label>

@@ -48,4 +48,6 @@ public partial class AppUser
     public DateTime? UpdatedAt { get; set; }
 
     public virtual AppRole AppRoleCodeNavigation { get; set; } = null!;
+
+    public virtual ICollection<AppUserSession> AppUserSessions { get; set; } = new List<AppUserSession>();
 }

@@ -3,10 +3,19 @@ export interface LoginRequest {
   password: string;
 }
 
+export interface ActiveSessionInfo {
+  deviceInfo: string | null;
+  ipAddress: string | null;
+  createdAt: string;
+  lastActivityAt: string;
+}
+
 export interface LoginResponse {
-  token: string;
-  user: UserInfo;
+  token: string | null;
+  user: UserInfo | null;
   modules: ModuleItem[];
+  hasActiveSession: boolean;
+  activeSession: ActiveSessionInfo | null;
 }
 
 export interface UserInfo {

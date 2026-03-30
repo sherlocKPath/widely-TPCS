@@ -1,11 +1,12 @@
 "use client";
-import { CheckCircleIcon, UserIcon, LockIcon } from "@/icons";
+import { UserIcon, LockIcon } from "@/icons";
 import { useAuth } from "@/context/AuthContext";
 import Image from "next/image";
 import React, { useEffect, useState } from "react";
-import { CheckCircle2, LogIn, Smartphone, X, Download } from "lucide-react";
+import { CheckCircle2, LogIn, Smartphone, X, Download, AlertTriangle, Monitor } from "lucide-react";
 import QRCode from "react-qr-code";
 import { btn } from "@/styles/button";
+import type { ActiveSessionInfo } from "@/types/auth";
 
 export default function SignInForm() {
   const { login } = useAuth();
@@ -16,6 +17,11 @@ export default function SignInForm() {
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState<string>("");
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  // Session conflict state
+  const [showSessionConflict, setShowSessionConflict] = useState(false);
+  const [activeSessionInfo, setActiveSessionInfo] = useState<ActiveSessionInfo | null>(null);
+  const [isForceLoading, setIsForceLoading] = useState(false);
 
   useEffect(() => {
     fetch("http://localhost:5002/api/version")
@@ -30,7 +36,15 @@ export default function SignInForm() {
     setError(null);
 
     try {
-      await login(usernameOrEmail, password);
+      const result = await login(usernameOrEmail, password);
+
+      if (result?.hasActiveSession) {
+        setActiveSessionInfo(result.activeSession);
+        setShowSessionConflict(true);
+        setIsLoading(false);
+        return;
+      }
+
       setIsSuccess(true);
       setTimeout(() => {
         window.location.href = "/";
@@ -44,6 +58,40 @@ export default function SignInForm() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleForceLogin = async () => {
+    setIsForceLoading(true);
+    setError(null);
+
+    try {
+      await login(usernameOrEmail, password, true);
+      setShowSessionConflict(false);
+      setIsSuccess(true);
+      setTimeout(() => {
+        window.location.href = "/";
+      }, 1500);
+    } catch (err: unknown) {
+      const axiosError = err as { response?: { data?: { message?: string } } };
+      setError(
+        axiosError.response?.data?.message ??
+          "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้",
+      );
+      setShowSessionConflict(false);
+    } finally {
+      setIsForceLoading(false);
+    }
+  };
+
+  const formatDateTime = (dateStr: string) => {
+    const date = new Date(dateStr);
+    return date.toLocaleString("th-TH", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
   };
 
   const APP_APK_VERSION = "1.0.2";
@@ -180,12 +228,84 @@ export default function SignInForm() {
             <Smartphone className="h-4 w-4" />
             <span>ดาวน์โหลดแอปพลิเคชัน (Android)</span>
           </button>
-          
+
           {version && (
             <p className="text-xs text-slate-400">v{version}</p>
           )}
         </div>
       </div>
+
+      {/* Session Conflict Modal */}
+      {showSessionConflict && activeSessionInfo && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
+          <div className="relative w-full max-w-sm rounded-[2rem] bg-white p-8 shadow-2xl">
+            <button
+              onClick={() => setShowSessionConflict(false)}
+              className="absolute right-4 top-4 rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
+            >
+              <X size={20} />
+            </button>
+
+            <div className="text-center">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-amber-50 text-amber-600">
+                <AlertTriangle size={28} />
+              </div>
+              <h3 className="mb-2 text-xl font-black text-slate-800">
+                มีผู้ใช้กำลังใช้งานอยู่
+              </h3>
+              <p className="mb-5 text-xs font-medium text-slate-500">
+                บัญชีนี้กำลังถูกใช้งานอยู่ในอุปกรณ์อื่น
+              </p>
+
+              {/* Session Info */}
+              <div className="mb-6 space-y-2 rounded-2xl border border-slate-100 bg-slate-50 p-4 text-left text-sm">
+                <div className="flex items-start gap-2">
+                  <Monitor size={16} className="mt-0.5 shrink-0 text-slate-400" />
+                  <div>
+                    <p className="font-bold text-slate-700">อุปกรณ์</p>
+                    <p className="text-xs text-slate-500 break-all">
+                      {activeSessionInfo.deviceInfo || "ไม่ทราบ"}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2">
+                  <div className="mt-0.5 h-4 w-4 shrink-0 text-center text-xs font-bold text-slate-400">IP</div>
+                  <div>
+                    <p className="font-bold text-slate-700">IP Address</p>
+                    <p className="text-xs text-slate-500">
+                      {activeSessionInfo.ipAddress || "ไม่ทราบ"}
+                    </p>
+                  </div>
+                </div>
+                <div className="border-t border-slate-200 pt-2 text-xs text-slate-500">
+                  <p>เข้าใช้เมื่อ: {formatDateTime(activeSessionInfo.createdAt)}</p>
+                  <p>ใช้งานล่าสุด: {formatDateTime(activeSessionInfo.lastActivityAt)}</p>
+                </div>
+              </div>
+
+              <p className="mb-4 text-xs text-red-500 font-medium">
+                หากบังคับเข้าใช้งาน ผู้ใช้คนก่อนจะถูกนำออกจากระบบทันที
+              </p>
+
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setShowSessionConflict(false)}
+                  className="flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-600 transition-all hover:bg-slate-50"
+                >
+                  ยกเลิก
+                </button>
+                <button
+                  onClick={handleForceLogin}
+                  disabled={isForceLoading}
+                  className="flex-1 rounded-2xl bg-amber-500 px-4 py-3 text-sm font-bold text-white shadow-lg transition-all hover:bg-amber-600 disabled:opacity-50"
+                >
+                  {isForceLoading ? "กำลังดำเนินการ..." : "บังคับเข้าใช้งาน"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* QR Code Modal Overlay */}
       {isModalOpen && (

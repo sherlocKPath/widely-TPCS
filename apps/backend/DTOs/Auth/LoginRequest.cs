@@ -9,4 +9,6 @@ public class LoginRequest
 
     [Required]
     public string Password { get; set; } = null!;
+
+    public bool ForceLogin { get; set; } = false;
 }
