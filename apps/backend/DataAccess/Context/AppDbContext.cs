@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
 using TPCS.Api.DataAccess.Entities;
@@ -886,6 +886,10 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.LotNo)
                 .HasMaxLength(50)
                 .HasColumnName("lot_no");
+            entity.Property(e => e.MaterialCode)
+                .HasMaxLength(50)
+                .HasColumnName("material_code");
+            entity.Property(e => e.MaterialProductionDate).HasColumnName("material_production_date");
             entity.Property(e => e.ProductionDate).HasColumnName("production_date");
             entity.Property(e => e.ProductionOrderId).HasColumnName("production_order_id");
             entity.Property(e => e.QtyA).HasColumnName("qty_a");

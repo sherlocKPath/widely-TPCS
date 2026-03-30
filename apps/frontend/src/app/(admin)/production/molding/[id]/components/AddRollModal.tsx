@@ -119,6 +119,9 @@ export default function AddRollModal({
   // Material list modal state
   const [showMaterialModal, setShowMaterialModal] = useState(false);
 
+  // Material production date (looked up from material requisition)
+  const [materialProductionDate, setMaterialProductionDate] = useState<string | null>(null);
+
   // Lot No. state
   const [lots, setLots] = useState<InventoryLotLookupDto[]>([]);
 
@@ -184,6 +187,10 @@ export default function AddRollModal({
   useEffect(() => {
     if (initialData) {
       setLotNo(initialData.lotNo ?? "");
+      if (initialData.materialCode) {
+        setSelectedMaterialCode(initialData.materialCode);
+      }
+      setMaterialProductionDate(initialData.materialProductionDate ?? null);
       setSeq(initialData.seq?.toString() ?? "");
       setProductionDate(initialData.productionDate ?? "");
       setWeight(initialData.weight?.toString() ?? "");
@@ -215,7 +222,7 @@ export default function AddRollModal({
     const missing: string[] = [];
     if (!selectedMaterialCode) missing.push("รหัสวัตถุดิบ");
     if (!lotNo.trim()) missing.push("Lot No.");
-    if (!productionDate) missing.push("วันที่ผลิต");
+    if (!materialProductionDate) missing.push("วันที่ผลิตวัตถุดิบ");
     if (missing.length > 0) {
       toast.error(`กรุณากรอก ${missing.join(", ")} ให้ครบถ้วน`);
       return;
@@ -241,6 +248,8 @@ export default function AddRollModal({
     try {
       const payload = {
         lotNo: lotNo || null,
+        materialCode: selectedMaterialCode || null,
+        materialProductionDate: materialProductionDate || null,
         seq: seq !== "" ? Number(seq) : null,
         productionDate: productionDate || null,
         shift: null,
@@ -330,6 +339,7 @@ export default function AddRollModal({
                 // Reset lot when material changes
                 setLotNo("");
                 setLots([]);
+                setMaterialProductionDate(null);
               }}
             >
               <SelectTrigger className={isEditMode ? "bg-slate-100 opacity-70 cursor-not-allowed" : ""}>
@@ -396,11 +406,11 @@ export default function AddRollModal({
             />
           </div>
           <div className={form.field}>
-            <label className={form.label}>วันที่ผลิต *</label>
+            <label className={form.label}>วันที่ผลิตวัตถุดิบ *</label>
             <DatePickerModal
-              value={productionDate}
-              onSelect={(v) => setProductionDate(v)}
-              placeholder="เลือกวันที่ผลิต"
+              value={materialProductionDate || ""}
+              onSelect={(v) => setMaterialProductionDate(v)}
+              placeholder="เลือกวันที่"
               maxDate={new Date()}
             />
           </div>
