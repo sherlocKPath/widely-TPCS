@@ -94,7 +94,7 @@ export default function SignInForm() {
     });
   };
 
-  const APP_APK_VERSION = "1.0.2";
+  const APP_APK_VERSION = "1.0.4";
   const apkPath = `/download/app-debug_v${APP_APK_VERSION}.apk`;
   const apkUrl = `${typeof window !== "undefined" ? window.location.origin : ""}${apkPath}`;
 

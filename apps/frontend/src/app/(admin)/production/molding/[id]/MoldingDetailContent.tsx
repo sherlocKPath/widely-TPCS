@@ -519,8 +519,8 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                                     {rec.thicknessBeforeVac ?? "-"} / {rec.thicknessAfterVac ?? "-"}
                                   </td>
                                   <td className="px-6 py-4 text-center font-bold italic text-slate-400">
-                                    {rec.productionDate
-                                      ? new Date(rec.productionDate).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" })
+                                    {rec.materialProductionDate
+                                      ? new Date(rec.materialProductionDate).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" })
                                       : "-"}
                                   </td>
                                   <td className="px-6 py-4 text-center text-base font-black text-emerald-600">
