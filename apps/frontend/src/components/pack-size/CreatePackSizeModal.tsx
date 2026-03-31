@@ -20,6 +20,7 @@ interface CreatePackSizeModalProps {
     id: string;
     packSizeCode: string;
     amount: number;
+    packAmount: number;
   }) => void;
   productCode: string;
 }
@@ -85,6 +86,7 @@ export default function CreatePackSizeModal({
           id: created.id,
           packSizeCode: created.packSizeCode ?? formState.packSizeCode,
           amount: created.amount ?? formState.amount,
+          packAmount: created.packAmount ?? formState.packAmount,
         });
         setFormState(EMPTY_FORM);
         setError("");
