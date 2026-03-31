@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { Edit2, Plus, Save, ClipboardList, X, AlertTriangle } from "lucide-react";
+import { Edit2, Plus, Save, ClipboardList, X, AlertTriangle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Modal } from "@/components/ui/modal";
 import { Input } from "@/components/ui/input";
@@ -35,6 +35,7 @@ interface AddRollModalProps {
   onSaved: () => void;
   initialData?: ProductionRecordItem | null;
   recordId?: string | null;
+  existingRecords?: ProductionRecordItem[];
 }
 
 const QC_ISSUES: { label: string; key: keyof QcFlags }[] = [
@@ -96,6 +97,7 @@ export default function AddRollModal({
   onSaved,
   initialData,
   recordId,
+  existingRecords = [],
 }: AddRollModalProps) {
   const isEditMode = !!recordId;
 
@@ -125,6 +127,7 @@ export default function AddRollModal({
 
   // Lot No. state
   const [lots, setLots] = useState<InventoryLotLookupDto[]>([]);
+  const [isLotsLoading, setIsLotsLoading] = useState(false);
 
   // Unique material + location combinations from material requisition items
   const uniqueMaterials = useMemo(() => {
@@ -158,15 +161,28 @@ export default function AddRollModal({
   useEffect(() => {
     if (!selectedMaterialCode) {
       setLots([]);
+      setIsLotsLoading(false);
       return;
     }
+    // In edit mode, wait for materialItems to load before fetching lots
+    if (isEditMode && materialItems.length === 0) {
+      setIsLotsLoading(true);
+      return;
+    }
+    // Wait for locationCode to be resolved from material requisition before loading
+    if (!selectedLocationCode && uniqueMaterials.some((m) => m.materialCode === selectedMaterialCode && m.locationCode)) {
+      setIsLotsLoading(true);
+      return;
+    }
+    setIsLotsLoading(true);
     masterService
       .getInventoryLotLookup(selectedMaterialCode, selectedLocationCode || undefined)
       .then((res) => {
         if (res.data.success && res.data.data) setLots(res.data.data);
       })
-      .catch(console.error);
-  }, [selectedMaterialCode, selectedLocationCode]);
+      .catch(console.error)
+      .finally(() => setIsLotsLoading(false));
+  }, [selectedMaterialCode, selectedLocationCode, uniqueMaterials, isEditMode, materialItems]);
 
   // Attempt to lock and pre-fill material code if not explicitly selected by user yet
   useEffect(() => {
@@ -184,9 +200,19 @@ export default function AddRollModal({
     }
   }, [uniqueMaterials, selectedMaterialCode, jobMaterialCode]);
 
-  // Validate production date against material requisition
+  // In edit mode, look up locationCode from material requisition once materialItems are loaded
   useEffect(() => {
-    if (!productionDate || !selectedMaterialCode || !lotNo) {
+    if (!selectedLocationCode && selectedMaterialCode && uniqueMaterials.length > 0) {
+      const matched = uniqueMaterials.find((m) => m.materialCode === selectedMaterialCode);
+      if (matched) {
+        setSelectedLocationCode(matched.locationCode || "");
+      }
+    }
+  }, [uniqueMaterials, selectedMaterialCode, selectedLocationCode]);
+
+  // Validate material production date against material requisition
+  useEffect(() => {
+    if (!materialProductionDate || !selectedMaterialCode || !lotNo) {
       setProdDateWarning("");
       return;
     }
@@ -196,7 +222,7 @@ export default function AddRollModal({
     );
     if (matchedItem?.productionDate) {
       const matDate = matchedItem.productionDate.slice(0, 10);
-      const inputDate = productionDate.slice(0, 10);
+      const inputDate = materialProductionDate.slice(0, 10);
       if (matDate !== inputDate) {
         const formatted = new Date(matDate).toLocaleDateString("en-GB", {
           day: "2-digit",
@@ -212,7 +238,7 @@ export default function AddRollModal({
     } else {
       setProdDateWarning("");
     }
-  }, [productionDate, selectedMaterialCode, lotNo, materialItems]);
+  }, [materialProductionDate, selectedMaterialCode, lotNo, materialItems]);
 
   // Pre-fill form in edit mode
   useEffect(() => {
@@ -257,6 +283,21 @@ export default function AddRollModal({
     if (missing.length > 0) {
       toast.error(`กรุณากรอก ${missing.join(", ")} ให้ครบถ้วน`);
       return;
+    }
+
+    // ── ตรวจสอบ SEQ ซ้ำในกลุ่มเดียวกัน (materialCode + lotNo + materialProductionDate) ──
+    if (seq) {
+      const sameGroupRecords = existingRecords.filter(
+        (r) =>
+          r.materialCode === selectedMaterialCode &&
+          r.lotNo === lotNo &&
+          r.materialProductionDate?.slice(0, 10) === materialProductionDate?.slice(0, 10) &&
+          r.id !== recordId // ไม่เทียบกับตัวเอง (กรณี edit)
+      );
+      if (sameGroupRecords.some((r) => r.seq === Number(seq))) {
+        toast.error(`SEQ ${seq} ซ้ำกับม้วนอื่นในกลุ่มเดียวกัน กรุณาระบุ SEQ ใหม่`);
+        return;
+      }
     }
 
     // ── ตรวจสอบค่าติดลบ (safety-net สำหรับ Mobile) ──
@@ -400,29 +441,36 @@ export default function AddRollModal({
           {/* Lot No. — Select */}
           <div className={form.field}>
             <label className={form.label}>Lot No. *</label>
-            <Select
-              value={lotNo || undefined}
-              onValueChange={(v) => setLotNo(v)}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="เลือก Lot No...." />
-              </SelectTrigger>
-              <SelectContent>
-                {lotNo && !lots.find((l) => l.lotNo === lotNo) && (
-                  <SelectItem value={lotNo}>{lotNo}</SelectItem>
-                )}
-                {lots.map((lot, idx) => (
-                  <SelectItem key={`${lot.lotNo}-${idx}`} value={lot.lotNo}>
-                    {lot.lotNo}
-                    {lot.currentStockQty != null && (
-                      <span className="ml-1 text-muted-foreground">
-                        (คงเหลือ {lot.currentStockQty})
-                      </span>
-                    )}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {isLotsLoading ? (
+              <div className="flex h-10 items-center gap-2 rounded-md border border-input bg-slate-50 px-3 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>กำลังโหลด Lot No....</span>
+              </div>
+            ) : (
+              <Select
+                value={lotNo || undefined}
+                onValueChange={(v) => setLotNo(v)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="เลือก Lot No...." />
+                </SelectTrigger>
+                <SelectContent>
+                  {lotNo && !lots.find((l) => l.lotNo === lotNo) && (
+                    <SelectItem value={lotNo}>{lotNo}</SelectItem>
+                  )}
+                  {lots.map((lot, idx) => (
+                    <SelectItem key={`${lot.lotNo}-${idx}`} value={lot.lotNo}>
+                      {lot.lotNo}
+                      {lot.currentStockQty != null && (
+                        <span className="ml-1 text-muted-foreground">
+                          (คงเหลือ {lot.currentStockQty})
+                        </span>
+                      )}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </div>
 
           <div className={form.field}>
