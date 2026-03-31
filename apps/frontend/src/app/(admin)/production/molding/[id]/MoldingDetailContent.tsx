@@ -661,6 +661,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
           rollNumber={(detail?.records.length ?? 0) + 1}
           onClose={() => setShowAddModal(false)}
           onSaved={loadDetail}
+          existingRecords={detail?.records || []}
         />
       )}
       {editingRoll && (
@@ -675,6 +676,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
           initialData={editingRoll}
           onClose={() => setEditingRoll(null)}
           onSaved={loadDetail}
+          existingRecords={detail?.records || []}
         />
       )}
 
