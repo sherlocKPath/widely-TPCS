@@ -96,11 +96,12 @@ export default function AddJobModal({ isOpen, onClose, onConfirm, existingJobOrd
     }
   };
 
-  const handlePackSizeCreated = (newPs: { id: string; packSizeCode: string; amount: number }) => {
+  const handlePackSizeCreated = (newPs: { id: string; packSizeCode: string; amount: number; packAmount: number }) => {
     const newItem: PackSizeLookupDto = {
       id: newPs.id,
       packSizeCode: newPs.packSizeCode,
       amount: newPs.amount,
+      packAmount: newPs.packAmount,
     };
     setPackSizes((prev) => [...prev, newItem]);
     setSelectedPackSize(newItem);
