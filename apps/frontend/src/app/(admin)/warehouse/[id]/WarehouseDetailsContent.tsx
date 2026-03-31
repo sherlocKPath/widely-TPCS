@@ -63,6 +63,7 @@ export default function WarehouseDetailsContent({
   const [isSlotsModalOpen, setIsSlotsModalOpen] = useState(false);
   const [slotsModalData, setSlotsModalData] = useState<{
     slots: (number | null)[];
+    remainderQty: number | null;
     productCode: string;
     jobNo: string;
   } | null>(null);
@@ -206,6 +207,7 @@ export default function WarehouseDetailsContent({
   const handleViewSlotsClick = (item: WarehouseInboundDetailItem) => {
     setSlotsModalData({
       slots: item.slots || [],
+      remainderQty: item.remainderQty ?? null,
       productCode: item.productCode,
       jobNo: item.jobNo
     });
@@ -441,6 +443,7 @@ export default function WarehouseDetailsContent({
           isOpen={isSlotsModalOpen}
           onClose={() => setIsSlotsModalOpen(false)}
           slots={slotsModalData.slots}
+          remainderQty={slotsModalData.remainderQty}
           productCode={slotsModalData.productCode}
           jobNo={slotsModalData.jobNo}
         />

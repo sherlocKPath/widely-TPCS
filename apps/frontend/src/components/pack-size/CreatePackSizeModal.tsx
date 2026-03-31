@@ -106,6 +106,7 @@ export default function CreatePackSizeModal({
       isOpen={isOpen}
       onClose={handleClose}
       showCloseButton={false}
+      disableClickOutside={true}
       className="max-w-lg"
     >
       {/* Header */}

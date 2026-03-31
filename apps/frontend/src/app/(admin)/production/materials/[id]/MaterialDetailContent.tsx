@@ -181,7 +181,7 @@ export default function MaterialDetailContent({
       .getInventoryLocationLookup(formData.materialCode)
       .then((res) => {
         if (isMounted && res.data.success && res.data.data) {
-          setLocationOptions(res.data.data);
+          setLocationOptions(res.data.data.filter((loc) => loc.totalStockQty > 0));
         }
       })
       .catch(() => { })
@@ -208,7 +208,7 @@ export default function MaterialDetailContent({
       .getInventoryLotLookup(formData.materialCode, formData.locationCode)
       .then((res) => {
         if (isMounted && res.data.success && res.data.data) {
-          setLotOptions(res.data.data);
+          setLotOptions(res.data.data.filter((lot) => (lot.currentStockQty ?? 0) > 0));
         }
       })
       .catch(() => { })
