@@ -191,13 +191,13 @@ const AppHeader: React.FC = () => {
           </div>
 
           <div className="flex flex-shrink-0 items-center gap-2">
-            <button
+            {/* <button
               onClick={toggleFullscreen}
               className="flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 shadow-sm transition-all hover:bg-gray-50 hover:text-gray-700 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-300"
               title="Full Screen"
             >
               {isFullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
-            </button>
+            </button> */}
             <div className="border-l border-gray-200 pl-2 ml-1 dark:border-gray-800 h-8">
               <UserDropdown />
             </div>
