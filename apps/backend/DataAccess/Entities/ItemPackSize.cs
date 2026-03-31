@@ -15,6 +15,8 @@ public partial class ItemPackSize
 
     public int? Amount { get; set; }
 
+    public int? PackAmount { get; set; }
+
     public sbyte IsActive { get; set; }
 
     public string? Description { get; set; }
@@ -28,4 +30,6 @@ public partial class ItemPackSize
     public string? UpdatedBy { get; set; }
 
     public virtual ICollection<DemoldItem> DemoldItems { get; set; } = new List<DemoldItem>();
+
+    public virtual ICollection<GoodsReceiptItem> GoodsReceiptItems { get; set; } = new List<GoodsReceiptItem>();
 }

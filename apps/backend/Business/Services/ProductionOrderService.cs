@@ -351,6 +351,8 @@ public class ProductionOrderService : IProductionOrderService
             Id = Guid.NewGuid(),
             ProductionOrderId = productionOrderId,
             LotNo = request.LotNo,
+            MaterialCode = request.MaterialCode,
+            MaterialProductionDate = request.MaterialProductionDate,
             Seq = request.Seq,
             ProductionDate = request.ProductionDate,
             Shift = request.Shift,
@@ -428,6 +430,8 @@ public class ProductionOrderService : IProductionOrderService
         if (record == null) return false;
 
         record.LotNo = request.LotNo;
+        record.MaterialCode = request.MaterialCode;
+        record.MaterialProductionDate = request.MaterialProductionDate;
         record.Seq = request.Seq;
         record.ProductionDate = request.ProductionDate;
         record.Shift = request.Shift;
@@ -576,6 +580,8 @@ public class ProductionOrderService : IProductionOrderService
                     Id                 = r.Id,
                     Seq                = r.Seq,
                     LotNo              = r.LotNo,
+                    MaterialCode       = r.MaterialCode,
+                    MaterialProductionDate = r.MaterialProductionDate,
                     ProductionDate     = r.ProductionDate,
                     Shift              = r.Shift,
                     Weight             = r.Weight,

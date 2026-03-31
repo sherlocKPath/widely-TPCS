@@ -121,6 +121,7 @@ try
 
     app.UseAuthentication();
     app.UseAuthorization();
+    app.UseSessionValidation();
 
     app.MapControllers();
 

@@ -11,10 +11,12 @@ namespace TPCS.Api.Business.Services;
 public class WarehouseService : IWarehouseService
 {
     private readonly AppDbContext _context;
+    private readonly ThepvimolDbContext _thepvimolDb;
 
-    public WarehouseService(AppDbContext context)
+    public WarehouseService(AppDbContext context, ThepvimolDbContext thepvimolDb)
     {
         _context = context;
+        _thepvimolDb = thepvimolDb;
     }
 
     // ... GetDailyInboundSummaryAsync method is here ...
@@ -84,6 +86,16 @@ public class WarehouseService : IWarehouseService
         if (receipt == null)
             return ApiResponse<WarehouseInboundDetailDto>.Fail("Data not found");
 
+        // Lookup location names
+        var locationCodes = receipt.GoodsReceiptItems
+            .Where(i => !string.IsNullOrEmpty(i.Location))
+            .Select(i => i.Location!)
+            .Distinct()
+            .ToList();
+        var locationLookup = await _thepvimolDb.VwStockLocations
+            .Where(l => locationCodes.Contains(l.LocationCode))
+            .ToDictionaryAsync(l => l.LocationCode, l => l.LocationName);
+
         var dto = new WarehouseInboundDetailDto
         {
             Id = receipt.Id,
@@ -116,7 +128,9 @@ public class WarehouseService : IWarehouseService
                     JobOrderId = item.JobOrderId,
                     JobNo = item.JobOrder != null ? item.JobOrder.JobNo : "",
                     Location = item.Location ?? string.Empty,
+                    LocationName = !string.IsNullOrEmpty(item.Location) && locationLookup.TryGetValue(item.Location, out var locName) ? locName : null,
                     QtyPerBox = item.QtyPerBox ?? 0,
+                    PieceQty = item.PieceQty,
                     RemainderQty = item.RemainderQty,
                     Slots = slots
                 };
@@ -190,6 +204,7 @@ public class WarehouseService : IWarehouseService
 
             item.ProductCode = itemDto.ProductCode ?? "";
             item.JobOrderId = itemDto.JobOrderId;
+            item.ItemPackId = itemDto.ItemPackId;
             item.Location = itemDto.Location;
             item.QtyPerBox = itemDto.QtyPerBox;
             item.RemainderQty = itemDto.RemainderQty;

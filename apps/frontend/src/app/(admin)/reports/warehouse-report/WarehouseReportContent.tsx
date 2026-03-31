@@ -50,7 +50,7 @@ function toDisplayDate(dateStr: string): string {
 function getDefaultDates() {
     const today = new Date();
     const from = new Date(today);
-    from.setDate(from.getDate() - 30);
+    from.setFullYear(from.getFullYear() - 1);
     return { startDate: toISODate(from), endDate: toISODate(today) };
 }
 
@@ -381,7 +381,7 @@ export default function WarehouseReportContent() {
                                     ข้อมูลเข้าคลัง (Warehouse)
                                 </th>
                                 <th colSpan={4} className="border-b border-r border-gray-200 bg-blue-50 px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-blue-700 dark:border-gray-700 dark:bg-blue-900/20 dark:text-blue-400">
-                                    ข้อมูลการแกะสินค้า (Demold)
+                                    ข้อมูลการแกะสินค้า (KAE)
                                 </th>
                                 <th colSpan={1} className="border-b border-gray-200 bg-amber-50 px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-amber-700 dark:border-gray-700 dark:bg-amber-900/20 dark:text-amber-400">
                                     ผลต่าง

@@ -11,4 +11,5 @@ public interface ICuttingService
     Task SaveAsync(Guid id, SaveCuttingRequest request);
     Task<List<JobOrderLookupDto>> LookupJobOrdersAsync(string? search);
     Task<List<MachineLookupDto>> LookupMachinesAsync();
+    Task<List<MoldingTotalDto>> GetMoldingTotalsAsync(List<Guid> jobOrderIds);
 }

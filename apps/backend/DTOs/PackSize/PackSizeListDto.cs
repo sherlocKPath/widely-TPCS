@@ -9,4 +9,5 @@ public class PackSizeListDto
     public string? PackSizeCode { get; set; }
     public string? PackSizeDesc { get; set; }
     public int? Amount { get; set; }
+    public int? PackAmount { get; set; }
 }

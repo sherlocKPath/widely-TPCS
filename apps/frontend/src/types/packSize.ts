@@ -12,6 +12,7 @@ export interface PackSizeListItem {
   packSizeCode: string | null;
   packSizeDesc: string | null;
   amount: number | null;
+  packAmount: number | null;
 }
 
 export interface CreatePackSizeRequest {
@@ -19,10 +20,12 @@ export interface CreatePackSizeRequest {
   packSizeCode: string;
   packSizeDesc: string;
   amount: number | null;
+  packAmount: number | null;
 }
 
 export interface UpdatePackSizeRequest {
   packSizeCode?: string;
   packSizeDesc?: string;
   amount?: number | null;
+  packAmount?: number | null;
 }

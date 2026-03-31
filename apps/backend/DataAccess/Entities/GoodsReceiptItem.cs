@@ -13,6 +13,8 @@ public partial class GoodsReceiptItem
 
     public Guid? JobOrderId { get; set; }
 
+    public Guid? ItemPackId { get; set; }
+
     public string? Location { get; set; }
 
     public int? TotalQty { get; set; }
@@ -36,6 +38,8 @@ public partial class GoodsReceiptItem
     public virtual GoodsReceipt GoodsReceipt { get; set; } = null!;
 
     public virtual ICollection<GoodsReceiptSlot> GoodsReceiptSlots { get; set; } = new List<GoodsReceiptSlot>();
+
+    public virtual ItemPackSize? ItemPack { get; set; }
 
     public virtual JobOrder? JobOrder { get; set; }
 }

@@ -60,6 +60,13 @@ public class MasterController : ControllerBase
         return Ok(ApiResponse<object>.Ok(result));
     }
 
+    [HttpGet("locations/by-item")]
+    public async Task<IActionResult> GetLocationsByItemCode([FromQuery] string itemCode)
+    {
+        var result = await _masterService.GetLocationsByItemCodeAsync(itemCode);
+        return Ok(ApiResponse<List<LocationDto>>.Ok(result));
+    }
+
     [HttpGet("shifts")]
     public async Task<IActionResult> GetShifts()
     {

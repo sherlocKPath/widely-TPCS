@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
 using TPCS.Api.DataAccess.Entities;
@@ -19,6 +19,8 @@ public partial class AppDbContext : DbContext
     public virtual DbSet<AppRoleModule> AppRoleModules { get; set; }
 
     public virtual DbSet<AppUser> AppUsers { get; set; }
+
+    public virtual DbSet<AppUserSession> AppUserSessions { get; set; }
 
     public virtual DbSet<Cutting> Cuttings { get; set; }
 
@@ -212,6 +214,43 @@ public partial class AppDbContext : DbContext
                 .HasForeignKey(d => d.AppRoleCode)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_app_user_app_role1");
+        });
+
+        modelBuilder.Entity<AppUserSession>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PRIMARY");
+
+            entity.ToTable("app_user_session");
+
+            entity.HasIndex(e => e.UserId, "fk_app_user_session_user_idx");
+
+            entity.HasIndex(e => e.Jti, "idx_jti");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("created_at");
+            entity.Property(e => e.DeviceInfo)
+                .HasMaxLength(255)
+                .HasColumnName("device_info");
+            entity.Property(e => e.IpAddress)
+                .HasMaxLength(45)
+                .HasColumnName("ip_address");
+            entity.Property(e => e.IsActive)
+                .IsRequired()
+                .HasDefaultValueSql("'1'")
+                .HasColumnName("is_active");
+            entity.Property(e => e.Jti)
+                .HasMaxLength(100)
+                .HasColumnName("jti");
+            entity.Property(e => e.LastActivityAt)
+                .HasColumnType("datetime")
+                .HasColumnName("last_activity_at");
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+
+            entity.HasOne(d => d.User).WithMany(p => p.AppUserSessions)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_app_user_session_user");
         });
 
         modelBuilder.Entity<Cutting>(entity =>
@@ -527,6 +566,8 @@ public partial class AppDbContext : DbContext
 
             entity.HasIndex(e => e.JobOrderId, "fk_gr_item_job_order");
 
+            entity.HasIndex(e => e.ItemPackId, "fk_gr_item_pack_size");
+
             entity.HasIndex(e => e.GoodsReceiptId, "fk_gr_item_receipt");
 
             entity.Property(e => e.Id).HasColumnName("id");
@@ -537,6 +578,7 @@ public partial class AppDbContext : DbContext
                 .HasMaxLength(100)
                 .HasColumnName("created_by");
             entity.Property(e => e.GoodsReceiptId).HasColumnName("goods_receipt_id");
+            entity.Property(e => e.ItemPackId).HasColumnName("item_pack_id");
             entity.Property(e => e.JobOrderId).HasColumnName("job_order_id");
             entity.Property(e => e.Location)
                 .HasMaxLength(50)
@@ -562,6 +604,10 @@ public partial class AppDbContext : DbContext
                 .HasForeignKey(d => d.GoodsReceiptId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_gr_item_receipt");
+
+            entity.HasOne(d => d.ItemPack).WithMany(p => p.GoodsReceiptItems)
+                .HasForeignKey(d => d.ItemPackId)
+                .HasConstraintName("fk_gr_item_pack_size");
 
             entity.HasOne(d => d.JobOrder).WithMany(p => p.GoodsReceiptItems)
                 .HasForeignKey(d => d.JobOrderId)
@@ -608,6 +654,7 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.IsActive)
                 .HasDefaultValueSql("'1'")
                 .HasColumnName("is_active");
+            entity.Property(e => e.PackAmount).HasColumnName("pack_amount");
             entity.Property(e => e.PackSizeCode)
                 .HasMaxLength(50)
                 .HasColumnName("pack_size_code");
@@ -878,6 +925,10 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.LotNo)
                 .HasMaxLength(50)
                 .HasColumnName("lot_no");
+            entity.Property(e => e.MaterialCode)
+                .HasMaxLength(50)
+                .HasColumnName("material_code");
+            entity.Property(e => e.MaterialProductionDate).HasColumnName("material_production_date");
             entity.Property(e => e.ProductionDate).HasColumnName("production_date");
             entity.Property(e => e.ProductionOrderId).HasColumnName("production_order_id");
             entity.Property(e => e.QtyA).HasColumnName("qty_a");

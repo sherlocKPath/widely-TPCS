@@ -28,6 +28,7 @@ const EMPTY_FORM: Omit<CreatePackSizeRequest, "productCode"> = {
   packSizeCode: "",
   packSizeDesc: "",
   amount: null,
+  packAmount: null,
 };
 
 export default function CreatePackSizeModal({
@@ -57,7 +58,13 @@ export default function CreatePackSizeModal({
 
     // Validate amount
     if (formState.amount == null || formState.amount <= 0) {
-      setError("กรุณากรอกจำนวนชิ้นต่อแพ็ค");
+      setError("กรุณากรอกจำนวนชิ้นต่อแพ็ค (แกะ)");
+      return;
+    }
+
+    // Validate packAmount
+    if (formState.packAmount == null || formState.packAmount <= 0) {
+      setError("กรุณากรอกจำนวนชิ้นต่อแพ็ค (เข้าคลัง)");
       return;
     }
 
@@ -69,6 +76,7 @@ export default function CreatePackSizeModal({
         packSizeCode: formState.packSizeCode,
         packSizeDesc: formState.packSizeDesc,
         amount: formState.amount,
+        packAmount: formState.packAmount,
       });
       if (res.data.success && res.data.data) {
         toast.success("เพิ่ม Pack Size สำเร็จ");
@@ -98,6 +106,7 @@ export default function CreatePackSizeModal({
       isOpen={isOpen}
       onClose={handleClose}
       showCloseButton={false}
+      disableClickOutside={true}
       className="max-w-lg"
     >
       {/* Header */}
@@ -130,7 +139,7 @@ export default function CreatePackSizeModal({
         </div>
 
         <div className={form.field}>
-          <label className={form.label}>รหัส Pack Size*</label>
+          <label className={form.label}>รหัส Pack Size<span className="text-red-500">*</span></label>
           <input
             type="text"
             value={formState.packSizeCode}
@@ -165,7 +174,7 @@ export default function CreatePackSizeModal({
         </div>
 
         <div className={form.field}>
-          <label className={form.label}>จำนวนชิ้น/แพ็ค (Amount)*</label>
+          <label className={form.label}>จำนวนชิ้น/แพ็ค<span className="text-red-500">*</span> (แกะ)</label>
           <input
             type="number"
             min={1}
@@ -174,6 +183,24 @@ export default function CreatePackSizeModal({
               setFormState({
                 ...formState,
                 amount: e.target.value ? parseInt(e.target.value) : null,
+              });
+              setError("");
+            }}
+            placeholder="ตัวอย่าง : 12"
+            className={form.input}
+          />
+        </div>
+
+        <div className={form.field}>
+          <label className={form.label}>จำนวนชิ้น/แพ็ค<span className="text-red-500">*</span> (เข้าคลัง)</label>
+          <input
+            type="number"
+            min={1}
+            value={formState.packAmount ?? ""}
+            onChange={(e) => {
+              setFormState({
+                ...formState,
+                packAmount: e.target.value ? parseInt(e.target.value) : null,
               });
               setError("");
             }}
@@ -203,7 +230,9 @@ export default function CreatePackSizeModal({
             loading ||
             !formState.packSizeCode.trim() ||
             formState.amount == null ||
-            formState.amount <= 0
+            formState.amount <= 0 ||
+            formState.packAmount == null ||
+            formState.packAmount <= 0
           }
           className={`${btn.base} ${btn.md} ${btn.primary} flex-1 uppercase`}
         >

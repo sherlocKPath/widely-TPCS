@@ -38,6 +38,7 @@ export interface InboundItemFormData {
   jobNo: string;
   jobOrderId: string;
   location: string;
+  itemPackId: string;
   qtyPerBox: number | "";
   remainderQty: number | "";
   slots: (number | null)[];
@@ -57,6 +58,7 @@ const emptyForm: InboundItemFormData = {
   jobNo: "",
   jobOrderId: "",
   location: "",
+  itemPackId: "",
   qtyPerBox: "",
   remainderQty: "",
   slots: Array(17).fill(null),
@@ -77,6 +79,7 @@ export default function AddInboundItemModal({
         jobNo: initialData.jobNo ?? "",
         jobOrderId: initialData.jobOrderId ?? "",
         location: initialData.location ?? "",
+        itemPackId: initialData.itemPackId ?? "",
         qtyPerBox:
           initialData.qtyPerBox === undefined || initialData.qtyPerBox === null
             ? ""
@@ -110,15 +113,19 @@ export default function AddInboundItemModal({
   const [locationPopoverOpen, setLocationPopoverOpen] = useState(false);
   const [locationSearch, setLocationSearch] = useState("");
 
-  // Load Locations when modal opens
+  // Load Locations by productCode
   useEffect(() => {
     if (!isOpen) {
       setLocationPopoverOpen(false);
       setLocationSearch("");
       return;
     }
+    if (!formData.productCode) {
+      setLocations([]);
+      return;
+    }
     let isMounted = true;
-    masterService.getLocations()
+    masterService.getLocationsByItemCode(formData.productCode)
       .then((res) => {
         if (isMounted && res.data.success && res.data.data) {
           setLocations(res.data.data);
@@ -126,7 +133,7 @@ export default function AddInboundItemModal({
       })
       .catch(console.error);
     return () => { isMounted = false; };
-  }, [isOpen]);
+  }, [isOpen, formData.productCode]);
 
   // --- State สำหรับ Pack Size Combobox ---
   const [packSizes, setPackSizes] = useState<PackSizeLookupDto[]>([]);
@@ -153,12 +160,17 @@ export default function AddInboundItemModal({
           if (isMounted && res.data.success && res.data.data) {
             setPackSizes(res.data.data);
             if (formData.qtyPerBox) {
-              const matched = res.data.data.find((p) => p.amount === formData.qtyPerBox);
-              if (matched) setSelectedPackSize(matched);
+              const matched =
+                res.data.data.find((p) => p.packAmount === formData.qtyPerBox) ??
+                res.data.data.find((p) => p.amount === formData.qtyPerBox);
+              if (matched) {
+                setSelectedPackSize(matched);
+                setFormData((prev) => ({ ...prev, itemPackId: matched.id, qtyPerBox: matched.packAmount }));
+              }
             } else if (res.data.data.length === 1 && !isEditing) {
               const pack = res.data.data[0];
               setSelectedPackSize(pack);
-              setFormData((prev) => ({ ...prev, qtyPerBox: pack.amount }));
+              setFormData((prev) => ({ ...prev, itemPackId: pack.id, qtyPerBox: pack.packAmount }));
             }
           }
         })
@@ -170,7 +182,8 @@ export default function AddInboundItemModal({
 
   const handleSelectJobProduct = (productCode: string) => {
     setSelectedPackSize(null);
-    setFormData((prev) => ({ ...prev, qtyPerBox: "" }));
+    setLocations([]);
+    setFormData((prev) => ({ ...prev, itemPackId: "", qtyPerBox: "", location: "" }));
   };
 
   const handlePackSizeCreated = (newPack: { id: string; packSizeCode: string; amount: number }) => {
@@ -184,7 +197,7 @@ export default function AddInboundItemModal({
             const matched = res.data.data.find((p) => p.id === newPack.id);
             if (matched) {
               setSelectedPackSize(matched);
-              setFormData((prev) => ({ ...prev, qtyPerBox: matched.amount }));
+              setFormData((prev) => ({ ...prev, qtyPerBox: matched.packAmount }));
             }
           }
         })
@@ -268,7 +281,7 @@ export default function AddInboundItemModal({
     }
 
     // Validate qtyPerBox — ห้ามเป็น 0 หรือค่าติดลบ
-    const qtyErr = validatePositiveQty(formData.qtyPerBox, "จำนวนชิ้น/กล่อง (Qty/Box)");
+    const qtyErr = validatePositiveQty(formData.qtyPerBox, "จำนวนชิ้น/แพ็ค (เข้าคลัง)");
     if (qtyErr) {
       setError(qtyErr);
       return;
@@ -411,7 +424,7 @@ export default function AddInboundItemModal({
             {/* Pack Size (Qty/Box) */}
             <div className={form.field}>
               <div className="flex items-center justify-between">
-                <label className={form.label}>จำนวนชิ้น/กล่อง (Pack Size)</label>
+                <label className={form.label}>จำนวนชิ้น/แพ็ค (เข้าคลัง)</label>
                 {formData.productCode && (
                   <button
                     type="button"
@@ -438,7 +451,7 @@ export default function AddInboundItemModal({
                         <span>
                           {selectedPackSize.packSizeCode ?? "Default"}{" "}
                           <span className="text-gray-400">
-                            — บรรจุ {selectedPackSize.amount} ชิ้น
+                            — บรรจุ {selectedPackSize.packAmount} ชิ้น
                           </span>
                         </span>
                       ) : (
@@ -457,10 +470,10 @@ export default function AddInboundItemModal({
                             {packSizes.map((ps) => (
                               <CommandItem
                                 key={ps.id}
-                                value={`${ps.packSizeCode ?? "Default"} ${ps.amount}`}
+                                value={`${ps.packSizeCode ?? "Default"} ${ps.packAmount}`}
                                 onSelect={() => {
                                   setSelectedPackSize(ps);
-                                  setFormData((prev) => ({ ...prev, qtyPerBox: ps.amount }));
+                                  setFormData((prev) => ({ ...prev, itemPackId: ps.id, qtyPerBox: ps.packAmount }));
                                   setPackPopoverOpen(false);
                                 }}
                               >
@@ -468,7 +481,7 @@ export default function AddInboundItemModal({
                                   {ps.packSizeCode ?? "Default"}
                                 </span>
                                 <span className="ml-2 text-xs text-gray-400">
-                                  — บรรจุ {ps.amount} ชิ้น
+                                  — บรรจุ {ps.packAmount} ชิ้น
                                 </span>
                               </CommandItem>
                             ))}

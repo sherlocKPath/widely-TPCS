@@ -113,12 +113,12 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
     setExpandedGroups((prev) => ({ ...prev, [groupKey]: !prev[groupKey] }));
   };
 
-  // Group records by LotNo + ProductionDate
+  // Group records by LotNo + MaterialCode + MaterialProductionDate
   const groupedRecords = useMemo(() => {
     if (!detail?.records) return [];
     const groups: Record<string, ProductionRecordItem[]> = {};
     for (const rec of detail.records) {
-      const key = `${rec.lotNo ?? "N/A"}-${rec.productionDate ?? "N/A"}`;
+      const key = `${rec.lotNo ?? "N/A"}|${rec.materialCode ?? "N/A"}|${rec.materialProductionDate ?? "N/A"}`;
       if (!groups[key]) groups[key] = [];
       groups[key].push(rec);
     }
@@ -133,7 +133,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
         qtyA: acc.qtyA + (r.qtyA ?? 0),
         qtyB: acc.qtyB + (r.qtyB ?? 0),
         qtyDefect: acc.qtyDefect + (r.qtyDefect ?? 0),
-        total: acc.total + (r.qtyA ?? 0) + (r.qtyB ?? 0) + (r.qtyDefect ?? 0),
+        total: acc.total + (r.qtyA ?? 0) + (r.qtyB ?? 0),
         weight: acc.weight + (r.weight ?? 0),
       }),
       { qtyA: 0, qtyB: 0, qtyDefect: 0, total: 0, weight: 0 }
@@ -401,7 +401,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                   <th className={dt.th}>Lot No. / Seq</th>
                   <th className={dt.thCenter}>นน.ม้วน (kg)</th>
                   <th className={dt.thCenter}>หนาก่อน/หลัง VAC</th>
-                  <th className={dt.thCenter}>วันที่ผลิต</th>
+                  <th className={dt.thCenter}>วันที่ผลิตวัตถุดิบ</th>
                   <th className={dt.thCenter}>ผลผลิต A</th>
                   <th className={dt.thCenter}>ผลผลิต B</th>
                   <th className={dt.thCenter}>เสีย</th>
@@ -422,7 +422,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                     const groupQtyA = records.reduce((sum, r) => sum + (r.qtyA ?? 0), 0);
                     const groupQtyB = records.reduce((sum, r) => sum + (r.qtyB ?? 0), 0);
                     const groupDefect = records.reduce((sum, r) => sum + (r.qtyDefect ?? 0), 0);
-                    const groupTotal = groupQtyA + groupQtyB + groupDefect;
+                    const groupTotal = groupQtyA + groupQtyB;
                     const groupWeight = records.reduce((sum, r) => sum + (r.weight ?? 0), 0);
 
                     const isExpanded = expandedGroups[groupKey] !== false;
@@ -439,8 +439,18 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                               <div className="flex items-center space-x-4">
                                 <div className="flex items-center space-x-2 rounded-lg bg-indigo-600 px-3 py-1 text-[10px] font-black uppercase text-white shadow-sm">
                                   <Package size={12} />
-                                  <span>Lot: {records[0].lotNo ?? "N/A"}</span>
+                                  <span>Lot : {records[0].lotNo ?? "N/A"}</span>
                                 </div>
+                                {records[0].materialCode && (
+                                  <div className="rounded-lg bg-emerald-600 px-3 py-1 text-[10px] font-black uppercase text-white shadow-sm">
+                                    รหัสวัตถุดิบ : {records[0].materialCode}
+                                  </div>
+                                )}
+                                {records[0].materialProductionDate && (
+                                  <div className="rounded-lg bg-amber-600 px-3 py-1 text-[10px] font-black uppercase text-white shadow-sm">
+                                    วันที่ผลิตวัตถุดิบ : {new Date(records[0].materialProductionDate).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" })}
+                                  </div>
+                                )}
                               </div>
                               {isExpanded ? (
                                 <ChevronUp size={16} className="text-indigo-400" />
@@ -523,7 +533,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                                     {rec.qtyDefect ?? 0}
                                   </td>
                                   <td className="bg-slate-50/30 px-6 py-4 text-center font-black text-slate-800">
-                                    {(rec.qtyA ?? 0) + (rec.qtyB ?? 0) + (rec.qtyDefect ?? 0)}
+                                    {(rec.qtyA ?? 0) + (rec.qtyB ?? 0)}
                                   </td>
                                 </tr>
 

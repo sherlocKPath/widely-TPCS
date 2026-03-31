@@ -71,6 +71,7 @@ namespace TPCS.Api.Business.Services
                     PackSizeCode = p.PackSizeCode,
                     PackSizeDesc = p.PackSizeDesc,
                     Amount = p.Amount,
+                    PackAmount = p.PackAmount,
                 };
             }).ToList();
         }
@@ -106,6 +107,7 @@ namespace TPCS.Api.Business.Services
                 PackSizeCode = packSizeCode,
                 PackSizeDesc = request.PackSizeDesc?.Trim(),
                 Amount = request.Amount,
+                PackAmount = request.PackAmount,
             };
 
             await repo.AddAsync(entity);
@@ -138,6 +140,9 @@ namespace TPCS.Api.Business.Services
 
             if (request.Amount.HasValue)
                 entity.Amount = request.Amount.Value;
+
+            if (request.PackAmount.HasValue)
+                entity.PackAmount = request.PackAmount.Value;
 
             repo.Update(entity);
             await _unitOfWork.SaveChangesAsync();
