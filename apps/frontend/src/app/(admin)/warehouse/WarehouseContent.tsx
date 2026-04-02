@@ -419,12 +419,12 @@ export default function WarehouseContent() {
       >
         {/* Modal Header */}
         <div className="bg-brand-500 flex items-center justify-between border-b border-slate-100 p-6 text-white">
-            <div className="flex items-center space-x-3">
-              <PlusIcon />
-              <h3 className="text-lg font-black tracking-tight uppercase">
-                สร้างใบรับสินค้าใหม่
-              </h3>
-            </div>
+          <div className="flex items-center space-x-3">
+            <PlusIcon />
+            <h3 className="text-lg font-black tracking-tight uppercase">
+              สร้างใบรับสินค้าใหม่
+            </h3>
+          </div>
           <button
             onClick={() => setShowCreateModal(false)}
             className="rounded-full p-2 transition-colors hover:bg-white/10"

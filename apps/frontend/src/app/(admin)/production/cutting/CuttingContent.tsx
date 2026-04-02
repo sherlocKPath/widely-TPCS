@@ -204,10 +204,10 @@ export default function CuttingContent() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <span className="text-brand-500">
-            <Scissors className="h-8 w-8" fill="currentColor" />
+            <Scissors className="h-8 w-8" />
           </span>
           <h2 className="text-xl font-semibold text-gray-700 dark:text-white/90">
-            บันทึกสรุปตัดสินค้า
+            บันทึกสรุปตัดสินค้า (CUT)
           </h2>
         </div>
         {canCreate && (
@@ -392,9 +392,9 @@ export default function CuttingContent() {
       </div>
 
       {/* Create Modal */}
-      <Modal 
-        isOpen={showCreateModal} 
-        onClose={() => setShowCreateModal(false)} 
+      <Modal
+        isOpen={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
         showCloseButton={false}
         disableClickOutside={true}
         className="max-w-md"
@@ -421,42 +421,42 @@ export default function CuttingContent() {
               <label className="text-xs font-bold tracking-wider text-gray-500 dark:text-gray-400">
                 วันที่ตัดสินค้า *
               </label>
-            <DatePickerModal
-              value={createForm.cuttingDate}
-              onSelect={(v) => setCreateForm((prev) => ({ ...prev, cuttingDate: v }))}
-              maxDate={new Date()}
-            />
-          </div>
-          {/* กะผลิต */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold tracking-wider text-gray-500 dark:text-gray-400">
-              กะผลิต *
-            </label>
-            <Select
-              value={createForm.shiftId?.toString() ?? ""}
-              onValueChange={(v) =>
-                setCreateForm((prev) => ({ ...prev, shiftId: Number(v) }))
-              }
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="เลือกกะผลิต..." />
-              </SelectTrigger>
-              <SelectContent>
-                {shifts.map((s) => (
-                  <SelectItem key={s.id} value={s.id.toString()}>
-                    {s.name} ({s.startTime.slice(0, 5)} - {s.endTime.slice(0, 5)})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Error message */}
-          {createError && (
-            <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400">
-              {createError}
+              <DatePickerModal
+                value={createForm.cuttingDate}
+                onSelect={(v) => setCreateForm((prev) => ({ ...prev, cuttingDate: v }))}
+                maxDate={new Date()}
+              />
             </div>
-          )}
+            {/* กะผลิต */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold tracking-wider text-gray-500 dark:text-gray-400">
+                กะผลิต *
+              </label>
+              <Select
+                value={createForm.shiftId?.toString() ?? ""}
+                onValueChange={(v) =>
+                  setCreateForm((prev) => ({ ...prev, shiftId: Number(v) }))
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="เลือกกะผลิต..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {shifts.map((s) => (
+                    <SelectItem key={s.id} value={s.id.toString()}>
+                      {s.name} ({s.startTime.slice(0, 5)} - {s.endTime.slice(0, 5)})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Error message */}
+            {createError && (
+              <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400">
+                {createError}
+              </div>
+            )}
           </div>
 
           {/* Footer */}

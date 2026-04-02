@@ -89,29 +89,28 @@ export default function CreateMoldingModal({
       isOpen
       onClose={onClose}
       showCloseButton={false}
-      className="max-w-lg border-none !p-0"
+      disableClickOutside={true}
+      className="max-w-lg"
     >
       {/* Header */}
-      <div className="relative flex items-center justify-between rounded-t-[20px] border-b border-slate-50 bg-emerald-600 p-8 text-white">
-        <div className="flex items-start space-x-3">
-          <Clock size={22} className="mt-2 shrink-0" />
-          <div>
-            <h3 className="text-lg font-black uppercase tracking-tight">
+      <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
+        <div className="flex items-center space-x-3">
+          <Clock className="h-5 w-5" />
+          <div className="flex flex-col">
+            <h3 className="text-lg font-black tracking-tight uppercase">
               สร้างบันทึกขึ้นรูป
             </h3>
-            <p className="text-xs font-medium text-emerald-100">
-              Job No: {jobOrder.jobNo}
-            </p>
-            <p className="text-xs font-medium text-emerald-100">
-              รหัสสินค้า: {jobOrder.productCode}
-            </p>
+            <div className="flex gap-4 text-xs font-medium text-white/80 mt-1">
+              <span>Job No: {jobOrder.jobNo}</span>
+              <span>รหัสสินค้า: {jobOrder.productCode}</span>
+            </div>
           </div>
         </div>
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 rounded-full p-2 transition-colors hover:bg-white/20"
+          className="rounded-full p-2 transition-colors hover:bg-white/10"
         >
-          <X size={20} />
+          <X size={24} />
         </button>
       </div>
 
@@ -120,7 +119,7 @@ export default function CreateMoldingModal({
         {/* วันที่ผลิต */}
         <div className={form.field}>
           <label className={form.label}>
-            วันที่ผลิต <span className="text-red-500">*</span>
+            วันที่ผลิต <span className="text-black-500">*</span>
           </label>
           <DatePickerModal
             value={productionDate}
@@ -133,7 +132,7 @@ export default function CreateMoldingModal({
         {/* กะผลิต — Select */}
         <div className={form.field}>
           <label className={form.label}>
-            กะผลิต <span className="text-red-500">*</span>
+            กะผลิต <span className="text-black-500">*</span>
           </label>
           <Select
             value={shiftId ? String(shiftId) : undefined}
@@ -158,7 +157,7 @@ export default function CreateMoldingModal({
         {/* เครื่องจักร — Select */}
         <div className={form.field}>
           <label className={form.label}>
-            เครื่องจักร <span className="text-red-500">*</span>
+            เครื่องจักร <span className="text-black-500">*</span>
           </label>
           <Select
             value={machineId ? String(machineId) : undefined}

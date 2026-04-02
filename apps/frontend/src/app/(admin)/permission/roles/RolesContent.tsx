@@ -316,10 +316,12 @@ export default function RolesContent() {
               placeholder="เช่น WAREHOUSE_MGR"
               className={form.input}
             />
-            <div className="mt-1.5 flex items-center gap-1.5 text-blue-500 dark:text-blue-400">
-              <Info className="h-4 w-4 shrink-0" />
-              <span className="text-[11px] font-medium sm:text-xs">
+            <div className="mt-1.5 flex items-start gap-1.5 text-blue-500 dark:text-blue-400">
+              <Info className="h-4 w-4 mt-0.5 shrink-0" />
+              <span className="text-[11px] font-medium leading-tight sm:text-xs">
                 อนุญาตเฉพาะตัวอักษรภาษาอังกฤษพิมพ์ใหญ่ ตัวเลข และเครื่องหมายพิเศษ
+                <br />
+                <span className="font-normal opacity-90">(! @ # $ % ^ & * ( ) _ + - = [ ] {"{"} {"}"} ; &apos; : &quot; \ | , . &lt; &gt; / ?)</span>
               </span>
             </div>
           </div>

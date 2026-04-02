@@ -123,7 +123,7 @@ export default function JobOrdersContent() {
           setJobStatuses(res.data.data);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     fetchJobOrders(EMPTY_SEARCH, 1);
 
@@ -183,7 +183,7 @@ export default function JobOrdersContent() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <span className="text-brand-500">
-            <Package className="h-8 w-8" fill="currentColor" stroke="white" strokeWidth={1.5} />
+            <Package className="h-8 w-8" />
           </span>
           <h2 className="text-xl font-semibold text-gray-700 dark:text-white/90">
             รายการสั่งผลิต (Job Order)
@@ -384,20 +384,20 @@ export default function JobOrdersContent() {
                         <div className="flex items-center justify-center gap-2">
                           {canCreate && (job.statusCode === "PENDING_MAT" ||
                             job.statusCode === "MAT_ISSUED") && (
-                            <button
-                              title={
-                                job.statusCode === "PENDING_MAT"
-                                  ? "สร้างใบเบิกวัตถุดิบ"
-                                  : "แก้ไขใบเบิกวัตถุดิบ"
-                              }
-                              onClick={() =>
-                                router.push(`/production/materials/${job.id}`)
-                              }
-                              className="border-success-200 bg-success-50 text-success-600 hover:border-success-600 hover:bg-success-600 dark:border-success-800 dark:bg-success-900/30 dark:text-success-400 flex items-center justify-center rounded-lg border p-2 shadow-sm transition hover:text-white active:scale-90"
-                            >
-                              <Plus className="h-4 w-4" />
-                            </button>
-                          )}
+                              <button
+                                title={
+                                  job.statusCode === "PENDING_MAT"
+                                    ? "สร้างใบเบิกวัตถุดิบ"
+                                    : "แก้ไขใบเบิกวัตถุดิบ"
+                                }
+                                onClick={() =>
+                                  router.push(`/production/materials/${job.id}`)
+                                }
+                                className="border-success-200 bg-success-50 text-success-600 hover:border-success-600 hover:bg-success-600 dark:border-success-800 dark:bg-success-900/30 dark:text-success-400 flex items-center justify-center rounded-lg border p-2 shadow-sm transition hover:text-white active:scale-90"
+                              >
+                                <Plus className="h-4 w-4" />
+                              </button>
+                            )}
                         </div>
                       </td>
                     </tr>

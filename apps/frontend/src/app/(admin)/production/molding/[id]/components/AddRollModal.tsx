@@ -360,19 +360,17 @@ export default function AddRollModal({
   const totalQty = (Number(qtyA) || 0) + (Number(qtyB) || 0);
 
   return (
-    <Modal isOpen={true} onClose={onClose} showCloseButton={false} disableClickOutside={true} className="max-w-4xl border-none !p-0">
+    <Modal isOpen={true} onClose={onClose} showCloseButton={false} disableClickOutside={true} className="max-w-4xl">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
-        <div className="flex items-center space-x-3">
+        <h3 className="flex items-center text-lg font-black tracking-tight uppercase">
           {isEditMode ? (
-            <Edit2 className="h-5 w-5" />
+            <Edit2 size={18} className="mr-2" />
           ) : (
-            <Plus className="h-5 w-5" />
+            <Plus size={18} className="mr-2" />
           )}
-          <h3 className="text-lg font-black tracking-tight uppercase">
-            {isEditMode ? `แก้ไขข้อมูลม้วนที่ ${rollNumber}` : `บันทึกข้อมูลม้วนที่ ${rollNumber}`}
-          </h3>
-        </div>
+          {isEditMode ? `แก้ไขข้อมูลม้วนที่ ${rollNumber}` : `บันทึกข้อมูลม้วนที่ ${rollNumber}`}
+        </h3>
         <div className="flex items-center space-x-4">
           <button
             onClick={() => setShowMaterialModal(true)}
@@ -383,9 +381,9 @@ export default function AddRollModal({
           </button>
           <button
             onClick={onClose}
-            className="rounded-full p-2 transition-colors hover:bg-white/10"
+            className="rounded-full p-2 transition-colors hover:bg-white/20"
           >
-            <X size={24} />
+            <X size={20} />
           </button>
         </div>
       </div>
@@ -630,7 +628,7 @@ export default function AddRollModal({
       </div>
 
       {/* Footer */}
-      <div className="flex justify-end space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
+      <div className="flex justify-end space-x-3 border-t border-slate-200 bg-slate-50 p-6 dark:border-gray-700 dark:bg-gray-800">
         <button
           onClick={onClose}
           className={`${btn.base} ${btn.md} ${btn.secondary} uppercase`}
@@ -642,7 +640,8 @@ export default function AddRollModal({
           disabled={isSaving}
           className={`${btn.base} ${btn.md} ${btn.primary} px-8 uppercase`}
         >
-          <Save size={16} /> <span>{isSaving ? "กำลังบันทึก..." : "บันทึกข้อมูล"}</span>
+          <Save size={16} className="mr-2" />
+          <span>{isSaving ? "กำลังบันทึก..." : "บันทึกข้อมูล"}</span>
         </button>
       </div>
 

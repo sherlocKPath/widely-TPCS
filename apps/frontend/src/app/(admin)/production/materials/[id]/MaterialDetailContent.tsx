@@ -973,8 +973,8 @@ const InfoCard: React.FC<InfoCardProps> = ({
         {onEdit && (
           <button
             onClick={onEdit}
-            // ปุ่มแก้ไขใน Card: ปรับเป็นปุ่มเล็กๆ
-            className="rounded-lg bg-blue-600 p-1.5 text-white shadow-sm transition-all hover:bg-blue-700 active:scale-90"
+            title="แก้ไขข้อมูล"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition-all hover:bg-blue-50 hover:text-blue-600 active:scale-90"
           >
             <Edit3 size={14} />
           </button>

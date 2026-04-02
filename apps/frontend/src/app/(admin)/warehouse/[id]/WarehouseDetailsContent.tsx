@@ -219,17 +219,19 @@ export default function WarehouseDetailsContent({
       {/* --- 1. TOP HEADER BAR (sticky within this container) --- */}
       <div className="sticky top-0 z-30 flex shrink-0 flex-row items-center justify-between gap-4 border-b border-slate-200 bg-white p-4 shadow-sm md:px-6 md:py-4 lg:px-8 w-full">
         {/* Left side: Icon & Title */}
-        <div className="flex shrink-0 items-center gap-2.5">
-          <div className="flex shrink-0 items-center justify-center rounded-lg bg-indigo-50 p-1.5 text-indigo-600 md:p-2 dark:bg-indigo-900/30 dark:text-indigo-400">
-            <Warehouse size={18} className="md:h-5 md:w-5" />
+        <div className="flex shrink-0 items-center space-x-3">
+          <span className="text-blue-600 dark:text-blue-400">
+            <Warehouse size={24} />
+          </span>
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-slate-800 dark:text-white shrink-0">
+              <span className="hidden sm:inline">สินค้าส่งเข้าคลังประจำวันที่ : </span>
+              <span className="sm:hidden">วันที่ : </span>
+              <span className="text-brand-600 dark:text-brand-400">
+                {loading ? "Loading..." : formatDate(headerDate)}
+              </span>
+            </h1>
           </div>
-          <h1 className="text-base font-black tracking-tight text-slate-800 uppercase sm:text-lg md:text-xl dark:text-white shrink-0">
-            <span className="hidden sm:inline">สินค้าส่งเข้าคลังประจำวันที่ : </span>
-            <span className="sm:hidden">วันที่ : </span>
-            <span className="text-indigo-600 dark:text-indigo-400">
-              {loading ? "Loading..." : formatDate(headerDate)}
-            </span>
-          </h1>
         </div>
 
         <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2 lg:gap-3">

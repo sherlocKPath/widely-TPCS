@@ -422,7 +422,7 @@ export default function ShiftContent() {
         {/* Body */}
         <div className="space-y-5 p-8">
           <div className={form.field}>
-            <Label className={form.label}>ชื่อกะ*</Label>
+            <Label className={form.label}>ชื่อกะ *</Label>
             <Input
               type="text"
               value={newShift.name}
@@ -435,7 +435,7 @@ export default function ShiftContent() {
 
           <div className="grid grid-cols-2 gap-4">
             <div className={form.field}>
-              <Label className={form.label}>เวลาเริ่ม*</Label>
+              <Label className={form.label}>เวลาเริ่ม *</Label>
               <TimePickerModal
                 value={newShift.startTime}
                 onChange={(val) => setNewShift({ ...newShift, startTime: val })}
@@ -443,7 +443,7 @@ export default function ShiftContent() {
               />
             </div>
             <div className={form.field}>
-              <Label className={form.label}>เวลาสิ้นสุด*</Label>
+              <Label className={form.label}>เวลาสิ้นสุด *</Label>
               <TimePickerModal
                 value={newShift.endTime}
                 onChange={(val) => setNewShift({ ...newShift, endTime: val })}
