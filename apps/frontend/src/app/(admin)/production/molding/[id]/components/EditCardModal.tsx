@@ -162,219 +162,219 @@ export default function EditCardModal({
   };
 
   return (
-    <Modal isOpen={!!activeModal} onClose={onClose} showCloseButton={false} disableClickOutside={true} className="max-w-lg border-none !p-0">
+    <Modal isOpen={!!activeModal} onClose={onClose} showCloseButton={false} disableClickOutside={true} className="max-w-lg">
       <form onSubmit={(e) => { e.preventDefault(); handleSave(); }}>
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
-        <div className="flex items-center space-x-3">
-          {activeModal === "production details" && <ClipboardList className="h-5 w-5" />}
-          {activeModal === "quality standards" && <Settings className="h-5 w-5" />}
-          <h3 className="text-lg font-black tracking-tight uppercase">
-            {MODAL_TITLES[activeModal] ?? `Edit ${activeModal}`}
-          </h3>
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
+          <div className="flex items-center space-x-3">
+            {activeModal === "production details" && <ClipboardList className="h-5 w-5" />}
+            {activeModal === "quality standards" && <Settings className="h-5 w-5" />}
+            <h3 className="text-lg font-black tracking-tight uppercase">
+              {MODAL_TITLES[activeModal] ?? `Edit ${activeModal}`}
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-full p-2 transition-colors hover:bg-white/10"
+          >
+            <X size={24} />
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded-full p-2 transition-colors hover:bg-white/10"
-        >
-          <X size={24} />
-        </button>
-      </div>
 
-      {/* Modal Body */}
-      <div className="space-y-6 p-8">
-        {activeModal === "production details" && (
-          <div className="space-y-5">
-            {/* วันที่ผลิต — DatePickerModal */}
-            <div className={form.field}>
-              <label className={form.label}>วันที่ผลิต</label>
-              <DatePickerModal
-                value={prodDate}
-                onSelect={(v) => setProdDate(v)}
-                placeholder="เลือกวันที่ผลิต"
-                maxDate={new Date()}
-              />
-            </div>
+        {/* Modal Body */}
+        <div className="space-y-6 p-8">
+          {activeModal === "production details" && (
+            <div className="space-y-5">
+              {/* วันที่ผลิต — DatePickerModal */}
+              <div className={form.field}>
+                <label className={form.label}>วันที่ผลิต</label>
+                <DatePickerModal
+                  value={prodDate}
+                  onSelect={(v) => setProdDate(v)}
+                  placeholder="เลือกวันที่ผลิต"
+                  maxDate={new Date()}
+                />
+              </div>
 
-            {/* เครื่องจักร — Select */}
-            <div className={form.field}>
-              <label className={form.label}>เครื่องจักร</label>
-              {isLoadingOptions ? (
-                <div className="flex h-10 w-full animate-pulse items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-400">
-                  กำลังโหลดข้อมูล...
-                </div>
-              ) : (
-                <Select
-                  value={machineCode || undefined}
-                  onValueChange={(v) => setMachineCode(v)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="เลือกเครื่องจักร..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {/* Fallback item in case the original machine is not in the list (e.g., deleted or different category) */}
-                    {machineCode && !machines.find((m) => m.machineCode === machineCode) && (
-                      <SelectItem value={machineCode}>
-                        {machineCode}{" "}
-                        {displayDetail?.machineName ? `(${displayDetail.machineName})` : ""}
-                      </SelectItem>
-                    )}
-                    {machines.map((m) => (
-                      <SelectItem key={m.id} value={m.machineCode}>
-                        {m.machineCode}
-                        {m.machineName && (
-                          <span className="text-muted-foreground ml-1">
-                            ({m.machineName})
+              {/* เครื่องจักร — Select */}
+              <div className={form.field}>
+                <label className={form.label}>เครื่องจักร</label>
+                {isLoadingOptions ? (
+                  <div className="flex h-10 w-full animate-pulse items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-400">
+                    กำลังโหลดข้อมูล...
+                  </div>
+                ) : (
+                  <Select
+                    value={machineCode || undefined}
+                    onValueChange={(v) => setMachineCode(v)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="เลือกเครื่องจักร..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {/* Fallback item in case the original machine is not in the list (e.g., deleted or different category) */}
+                      {machineCode && !machines.find((m) => m.machineCode === machineCode) && (
+                        <SelectItem value={machineCode}>
+                          {machineCode}{" "}
+                          {displayDetail?.machineName ? `(${displayDetail.machineName})` : ""}
+                        </SelectItem>
+                      )}
+                      {machines.map((m) => (
+                        <SelectItem key={m.id} value={m.machineCode}>
+                          {m.machineCode}
+                          {m.machineName && (
+                            <span className="text-muted-foreground ml-1">
+                              ({m.machineName})
+                            </span>
+                          )}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
+
+              {/* กะผลิต — Select */}
+              <div className={form.field}>
+                <label className={form.label}>กะผลิต</label>
+                {isLoadingOptions ? (
+                  <div className="flex h-10 w-full animate-pulse items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-400">
+                    กำลังโหลดข้อมูล...
+                  </div>
+                ) : (
+                  <Select
+                    value={shiftName || undefined}
+                    onValueChange={(v) => {
+                      setShiftName(v);
+                      const matched = shifts.find((s) => s.name === v);
+                      if (matched) {
+                        setStartTime(matched.startTime.slice(0, 5));
+                        setEndTime(matched.endTime.slice(0, 5));
+                      }
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="เลือกกะผลิต..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {shiftName && !shifts.find((s) => s.name === shiftName) && (
+                        <SelectItem value={shiftName}>
+                          {shiftName}
+                        </SelectItem>
+                      )}
+                      {shifts.map((s) => (
+                        <SelectItem key={s.id} value={s.name}>
+                          {s.name}{" "}
+                          <span className="text-muted-foreground">
+                            ({s.startTime.slice(0, 5)} - {s.endTime.slice(0, 5)})
                           </span>
-                        )}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-
-            {/* กะผลิต — Select */}
-            <div className={form.field}>
-              <label className={form.label}>กะผลิต</label>
-              {isLoadingOptions ? (
-                <div className="flex h-10 w-full animate-pulse items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-400">
-                  กำลังโหลดข้อมูล...
-                </div>
-              ) : (
-                <Select
-                  value={shiftName || undefined}
-                  onValueChange={(v) => {
-                    setShiftName(v);
-                    const matched = shifts.find((s) => s.name === v);
-                    if (matched) {
-                      setStartTime(matched.startTime.slice(0, 5));
-                      setEndTime(matched.endTime.slice(0, 5));
-                    }
-                  }}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="เลือกกะผลิต..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {shiftName && !shifts.find((s) => s.name === shiftName) && (
-                      <SelectItem value={shiftName}>
-                        {shiftName}
-                      </SelectItem>
-                    )}
-                    {shifts.map((s) => (
-                      <SelectItem key={s.id} value={s.name}>
-                        {s.name}{" "}
-                        <span className="text-muted-foreground">
-                          ({s.startTime.slice(0, 5)} - {s.endTime.slice(0, 5)})
-                        </span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-          </div>
-        )}
-
-        {activeModal === "quality standards" && (
-          <div className="space-y-5">
-            {/* ข้อมูล read-only: รหัสสินค้า, สี */}
-            <div className="rounded-xl border border-slate-100 bg-slate-50 p-4 space-y-2">
-              <div className="flex justify-between">
-                <span className="text-[10px] font-bold uppercase text-slate-400">
-                  รหัสสินค้า
-                </span>
-                <span className="text-sm font-black text-slate-700">
-                  {displayDetail?.productCode || "-"}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[10px] font-bold uppercase text-slate-400">
-                  สี
-                </span>
-                <span className="text-sm font-bold text-slate-700">
-                  {displayDetail?.color || "-"}
-                </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
             </div>
+          )}
 
-            {/* ขนาด (กxยxส) — editable */}
-            <div className={form.field}>
-              <Label>ขนาด (กxยxส) mm</Label>
-              <div className="grid grid-cols-3 gap-3">
-                <div className={form.field}>
-                  <Label className="text-xs text-muted-foreground">กว้าง</Label>
-                  <Input
-                    type="number"
-                    value={width}
-                    onChange={(e) => setWidth(e.target.value)}
-                    placeholder="กว้าง"
-                  />
+          {activeModal === "quality standards" && (
+            <div className="space-y-5">
+              {/* ข้อมูล read-only: รหัสสินค้า, สี */}
+              <div className="rounded-xl border border-slate-100 bg-slate-50 p-4 space-y-2">
+                <div className="flex justify-between">
+                  <span className="text-[10px] font-bold uppercase text-slate-400">
+                    รหัสสินค้า
+                  </span>
+                  <span className="text-sm font-black text-slate-700">
+                    {displayDetail?.productCode || "-"}
+                  </span>
                 </div>
-                <div className={form.field}>
-                  <Label className="text-xs text-muted-foreground">ยาว</Label>
-                  <Input
-                    type="number"
-                    value={length}
-                    onChange={(e) => setLength(e.target.value)}
-                    placeholder="ยาว"
-                  />
-                </div>
-                <div className={form.field}>
-                  <Label className="text-xs text-muted-foreground">สูง</Label>
-                  <Input
-                    type="number"
-                    value={height}
-                    onChange={(e) => setHeight(e.target.value)}
-                    placeholder="สูง"
-                  />
+                <div className="flex justify-between">
+                  <span className="text-[10px] font-bold uppercase text-slate-400">
+                    สี
+                  </span>
+                  <span className="text-sm font-bold text-slate-700">
+                    {displayDetail?.color || "-"}
+                  </span>
                 </div>
               </div>
+
+              {/* ขนาด (กxยxส) — editable */}
+              <div className={form.field}>
+                <Label>ขนาด (กxยxส) mm</Label>
+                <div className="grid grid-cols-3 gap-3">
+                  <div className={form.field}>
+                    <Label className="text-xs text-muted-foreground">กว้าง</Label>
+                    <Input
+                      type="number"
+                      value={width}
+                      onChange={(e) => setWidth(e.target.value)}
+                      placeholder="กว้าง"
+                    />
+                  </div>
+                  <div className={form.field}>
+                    <Label className="text-xs text-muted-foreground">ยาว</Label>
+                    <Input
+                      type="number"
+                      value={length}
+                      onChange={(e) => setLength(e.target.value)}
+                      placeholder="ยาว"
+                    />
+                  </div>
+                  <div className={form.field}>
+                    <Label className="text-xs text-muted-foreground">สูง</Label>
+                    <Input
+                      type="number"
+                      value={height}
+                      onChange={(e) => setHeight(e.target.value)}
+                      placeholder="สูง"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* ความหนา — editable */}
+              <div className={form.field}>
+                <Label>ความหนา (Micron)</Label>
+                <Input
+                  type="number"
+                  value={thickness}
+                  onChange={(e) => setThickness(e.target.value)}
+                  placeholder="ความหนา"
+                />
+              </div>
+
+              {/* รหัสฟิล์ม — editable */}
+              <div className={form.field}>
+                <Label>รหัสฟิล์ม</Label>
+                <Input
+                  value={filmCode}
+                  onChange={(e) => setFilmCode(e.target.value)}
+                  placeholder="รหัสฟิล์ม"
+                />
+              </div>
             </div>
+          )}
 
-            {/* ความหนา — editable */}
-            <div className={form.field}>
-              <Label>ความหนา (Micron)</Label>
-              <Input
-                type="number"
-                value={thickness}
-                onChange={(e) => setThickness(e.target.value)}
-                placeholder="ความหนา"
-              />
-            </div>
+        </div>
 
-            {/* รหัสฟิล์ม — editable */}
-            <div className={form.field}>
-              <Label>รหัสฟิล์ม</Label>
-              <Input
-                value={filmCode}
-                onChange={(e) => setFilmCode(e.target.value)}
-                placeholder="รหัสฟิล์ม"
-              />
-            </div>
-          </div>
-        )}
-
-      </div>
-
-      {/* Footer */}
-      <div className="flex space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
-        <button
-          type="button"
-          onClick={onClose}
-          className={`${btn.base} ${btn.md} ${btn.secondary} flex-1 uppercase`}
-        >
-          ยกเลิก
-        </button>
-        <button
-          type="submit"
-          className={`${btn.base} ${btn.md} ${btn.primary} flex-1 uppercase`}
-        >
-          <Save size={16} /> <span>บันทึกข้อมูล</span>
-        </button>
-      </div>
+        {/* Footer */}
+        <div className="flex space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
+          <button
+            type="button"
+            onClick={onClose}
+            className={`${btn.base} ${btn.md} ${btn.secondary} flex-1 uppercase`}
+          >
+            ยกเลิก
+          </button>
+          <button
+            type="submit"
+            className={`${btn.base} ${btn.md} ${btn.primary} flex-1 uppercase`}
+          >
+            <Save size={16} /> <span>บันทึกข้อมูล</span>
+          </button>
+        </div>
       </form>
     </Modal>
   );

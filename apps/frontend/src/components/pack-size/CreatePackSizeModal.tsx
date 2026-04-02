@@ -141,7 +141,7 @@ export default function CreatePackSizeModal({
         </div>
 
         <div className={form.field}>
-          <label className={form.label}>รหัส Pack Size<span className="text-red-500">*</span></label>
+          <label className={form.label}>รหัส Pack Size <span className="text-black-500">*</span></label>
           <input
             type="text"
             value={formState.packSizeCode}
@@ -176,7 +176,7 @@ export default function CreatePackSizeModal({
         </div>
 
         <div className={form.field}>
-          <label className={form.label}>จำนวนชิ้น/แพ็ค<span className="text-red-500">*</span> (แกะ)</label>
+          <label className={form.label}>จำนวนชิ้น/แพ็ค <span className="text-black-500">*</span> (แกะ)</label>
           <input
             type="number"
             min={1}
@@ -194,7 +194,7 @@ export default function CreatePackSizeModal({
         </div>
 
         <div className={form.field}>
-          <label className={form.label}>จำนวนชิ้น/แพ็ค<span className="text-red-500">*</span> (เข้าคลัง)</label>
+          <label className={form.label}>จำนวนชิ้น/แพ็ค <span className="text-black-500">*</span> (เข้าคลัง)</label>
           <input
             type="number"
             min={1}

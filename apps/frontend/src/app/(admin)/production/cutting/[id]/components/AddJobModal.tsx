@@ -135,7 +135,7 @@ export default function AddJobModal({ isOpen, onClose, onConfirm, existingJobOrd
         {/* --- Job No. Select --- */}
         <div className="space-y-1.5">
           <label className="text-xs font-bold tracking-wider text-gray-500 dark:text-gray-400">
-            Job No. <span className="text-red-500">*</span>
+            Job No. <span className="text-black-500">*</span>
           </label>
           {isLoadingJobs ? (
             <div className="py-3 text-center text-xs text-gray-400">กำลังโหลด Job...</div>
@@ -171,7 +171,7 @@ export default function AddJobModal({ isOpen, onClose, onConfirm, existingJobOrd
         {/* --- Machine Select --- */}
         <div className="space-y-1.5">
           <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-            เครื่องจักร <span className="text-red-500">*</span>
+            เครื่องจักร <span className="text-black-500">*</span>
           </label>
           {isLoadingMachines ? (
             <div className="py-3 text-center text-xs text-gray-400">กำลังโหลดเครื่องจักร...</div>

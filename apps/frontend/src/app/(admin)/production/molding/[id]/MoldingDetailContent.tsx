@@ -10,6 +10,8 @@ import {
   ClipboardList,
   Activity,
   AlertTriangle,
+  Layers,
+  ListTree,
   ChevronDown,
   ChevronUp,
   Maximize2,
@@ -285,16 +287,16 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
     <div className="pb-20 font-sans text-slate-800 bg-[#f8fafc]">
       <main className="mx-auto max-w-7xl px-4 pt-4 md:px-6 lg:px-8">
         {/* --- 1. PAGE TITLE + BACK --- */}
-        <div className="mb-6 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <div className={`rounded-xl p-2 text-white shadow-lg ${isCreateMode ? "bg-emerald-600 shadow-emerald-200" : "bg-indigo-600 shadow-indigo-200"}`}>
-              {isCreateMode ? <Plus size={20} /> : <Activity size={20} />}
-            </div>
+        <div className="mb-4 flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <span className={isCreateMode ? "text-emerald-600 dark:text-emerald-400" : "text-blue-600 dark:text-blue-400"}>
+              {isCreateMode ? <Plus size={24} /> : <Layers size={24} />}
+            </span>
             <div>
               <div className="flex items-center space-x-3">
-                <h1 className="text-xl font-black uppercase leading-none tracking-tight text-slate-800">
-                  Job No :{" "}
-                  <span className={isCreateMode ? "text-emerald-700" : "text-indigo-700"}>
+                <h1 className="text-xl font-bold tracking-tight text-slate-800 dark:text-white">
+                  บันทึกขึ้นรูปสินค้า Job No :{" "}
+                  <span className={isCreateMode ? "text-emerald-600 dark:text-emerald-400" : "text-brand-600 dark:text-brand-400"}>
                     {detail?.jobNo ?? ""}
                   </span>
                 </h1>
@@ -306,11 +308,11 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                   {isCreateMode ? "สร้างใหม่" : "แก้ไข"}
                 </Badge>
               </div>
-              <p className="mt-1 text-[10px] font-bold uppercase italic tracking-widest text-slate-400">
+              {/* <p className="mt-1 text-[10px] font-bold uppercase italic tracking-widest text-slate-400">
                 {isCreateMode
                   ? "Create New Production Record"
                   : "Forming Production Detailed Record"}
-              </p>
+              </p> */}
             </div>
           </div>
           <button
@@ -365,11 +367,11 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
           <div className="mb-6 flex flex-col gap-4 px-2 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <h3 className="flex items-center text-xl font-black uppercase text-slate-800">
-                <Activity size={24} className="mr-2 shrink-0 text-indigo-600" />
+                <ListTree size={24} className="mr-2 shrink-0 text-indigo-600" />
                 รายละเอียดผลการขึ้นรูปรายม้วน
               </h3>
               <p className="mt-1 text-xs font-bold italic tracking-tight text-slate-400">
-                แยกแสดงผลตามล็อตการผลิต (Lot Grouping)
+                แยกแสดงผลจัดกลุ่มตาม ล็อตการผลิต, รหัสวัตถุดิบ และ วันที่ผลิตวัตถุดิบ
               </p>
             </div>
             <div className="flex items-center space-x-3 shrink-0">
@@ -752,7 +754,7 @@ const InfoCard: React.FC<InfoCardProps> = ({
         {onEdit && (
           <button
             onClick={onEdit}
-            className="rounded-lg bg-blue-600 p-1.5 text-white shadow-sm transition-all hover:bg-blue-700 active:scale-90"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition-all hover:bg-blue-50 hover:text-blue-600 active:scale-90"
           >
             <Edit3 size={14} />
           </button>

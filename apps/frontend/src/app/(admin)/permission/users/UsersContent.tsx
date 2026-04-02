@@ -543,7 +543,7 @@ export default function UsersContent() {
             </h4>
             <div className="space-y-4">
               <div className={form.field}>
-                <Label className={form.label}>ชื่อผู้ใช้*</Label>
+                <Label className={form.label}>ชื่อผู้ใช้ *</Label>
                 <div className="relative">
                   <span className="absolute top-1/2 left-4 -translate-y-1/2 text-slate-400">
                     <UserIcon />
@@ -566,7 +566,7 @@ export default function UsersContent() {
                 </div>
               </div>
               <div className={form.field}>
-                <Label className={form.label}>รหัสผ่าน*</Label>
+                <Label className={form.label}>รหัสผ่าน *</Label>
                 <div className="relative">
                   <span className="absolute top-1/2 left-4 -translate-y-1/2 text-slate-400">
                     <LockIcon />
@@ -606,7 +606,7 @@ export default function UsersContent() {
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className={form.field}>
-                  <Label className={form.label}>ชื่อ*</Label>
+                  <Label className={form.label}>ชื่อ *</Label>
                   <Input
                     type="text"
                     value={newUser.fname}
@@ -618,7 +618,7 @@ export default function UsersContent() {
                   />
                 </div>
                 <div className={form.field}>
-                  <Label className={form.label}>นามสกุล*</Label>
+                  <Label className={form.label}>นามสกุล *</Label>
                   <Input
                     type="text"
                     value={newUser.lname}
@@ -649,7 +649,7 @@ export default function UsersContent() {
               </div>
               <div className="grid grid-cols-2 gap-6">
                 <div className={form.field}>
-                  <Label className={form.label}>บทบาท*</Label>
+                  <Label className={form.label}>บทบาท *</Label>
                   <Select
                     value={newUser.roleCode}
                     onValueChange={(val) =>

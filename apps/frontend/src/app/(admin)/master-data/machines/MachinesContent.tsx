@@ -502,7 +502,7 @@ export default function MachinesContent() {
         {/* Body */}
         <div className="space-y-5 p-8">
           <div className={form.field}>
-            <Label className={form.label}>รหัสเครื่องจักร*</Label>
+            <Label className={form.label}>รหัสเครื่องจักร *</Label>
             <Input
               type="text"
               value={newMachine.machineCode}
@@ -514,16 +514,18 @@ export default function MachinesContent() {
               className={form.input}
               autoFocus
             />
-            <div className="mt-1.5 flex items-center gap-1.5 text-blue-500 dark:text-blue-400">
-              <Info className="h-4 w-4 shrink-0" />
-              <span className="text-[11px] font-medium sm:text-xs">
+            <div className="mt-1.5 flex items-start gap-1.5 text-blue-500 dark:text-blue-400">
+              <Info className="h-4 w-4 mt-0.5 shrink-0" />
+              <span className="text-[11px] font-medium leading-tight sm:text-xs">
                 อนุญาตเฉพาะตัวอักษรภาษาอังกฤษพิมพ์ใหญ่ ตัวเลข และเครื่องหมายพิเศษ
+                <br />
+                <span className="font-normal opacity-90">(! @ # $ % ^ & * ( ) _ + - = [ ] {"{"} {"}"} ; &apos; : &quot; \ | , . &lt; &gt; / ?)</span>
               </span>
             </div>
           </div>
 
           <div className={form.field}>
-            <Label className={form.label}>ชื่อเครื่องจักร*</Label>
+            <Label className={form.label}>ชื่อเครื่องจักร *</Label>
             <Input
               type="text"
               value={newMachine.machineName}
@@ -534,7 +536,7 @@ export default function MachinesContent() {
           </div>
 
           <div className={form.field}>
-            <Label className={form.label}>ประเภทเครื่องจักร*</Label>
+            <Label className={form.label}>ประเภทเครื่องจักร *</Label>
             <Select
               value={newMachine.machineType || "__none__"}
               onValueChange={(val) => setNewMachine({ ...newMachine, machineType: val === "__none__" ? "" : val })}
@@ -651,10 +653,12 @@ export default function MachinesContent() {
               placeholder="ระบุรหัสเครื่องจักร"
               className={form.input}
             />
-            <div className="mt-1.5 flex items-center gap-1.5 text-blue-500 dark:text-blue-400">
-              <Info className="h-4 w-4 shrink-0" />
-              <span className="text-[11px] font-medium sm:text-xs">
+            <div className="mt-1.5 flex items-start gap-1.5 text-blue-500 dark:text-blue-400">
+              <Info className="h-4 w-4 mt-0.5 shrink-0" />
+              <span className="text-[11px] font-medium leading-tight sm:text-xs">
                 อนุญาตเฉพาะตัวอักษรภาษาอังกฤษพิมพ์ใหญ่ ตัวเลข และเครื่องหมายพิเศษ
+                <br />
+                <span className="font-normal opacity-90">(! @ # $ % ^ & * ( ) _ + - = [ ] {"{"} {"}"} ; &apos; : &quot; \ | , . &lt; &gt; / ?)</span>
               </span>
             </div>
           </div>

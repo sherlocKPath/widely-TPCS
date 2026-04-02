@@ -86,6 +86,7 @@ export const TimePickerModal: React.FC<TimePickerModalProps> = ({
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
         showCloseButton={false}
+        disableClickOutside={true}
         className="max-w-[320px] p-0"
       >
         {/* Header */}

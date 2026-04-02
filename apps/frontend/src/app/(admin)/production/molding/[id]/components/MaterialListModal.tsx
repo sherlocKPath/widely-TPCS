@@ -51,7 +51,7 @@ export default function MaterialListModal({
       onClose={onClose}
       showCloseButton={false}
       disableClickOutside={true}
-      className="max-w-4xl border-none !p-0"
+      className="max-w-4xl"
     >
       {/* Header */}
       <div className="flex items-center justify-between border-b border-slate-100 bg-black p-6 text-white">

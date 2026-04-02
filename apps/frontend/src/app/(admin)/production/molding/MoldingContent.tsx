@@ -174,7 +174,7 @@ export default function MoldingContent() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <span className="text-brand-500">
-            <Layers className="h-8 w-8" fill="currentColor" stroke="white" strokeWidth={1.5} />
+            <Layers className="h-8 w-8" />
           </span>
           <h2 className="text-xl font-semibold text-gray-700 dark:text-white/90">
             รายการบันทึกขึ้นรูปสินค้า (VAC)
@@ -375,7 +375,7 @@ export default function MoldingContent() {
                                     <th className="px-6 py-2.5 text-center font-black uppercase">
                                       จำนวนม้วน
                                     </th>
-                                    <th className="w-20 px-6 py-2.5 text-center font-black uppercase">
+                                    <th className="w-20 px-6 py-2.5 text-center font-black">
                                       Tool
                                     </th>
                                   </tr>

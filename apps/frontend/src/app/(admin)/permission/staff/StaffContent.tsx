@@ -440,7 +440,7 @@ export default function StaffContent() {
         {/* Body */}
         <div className="space-y-5 p-8">
           <div className={form.field}>
-            <Label className={form.label}>ชื่อพนักงาน*</Label>
+            <Label className={form.label}>ชื่อพนักงาน *</Label>
             <Input
               type="text"
               value={newStaff.staffName}

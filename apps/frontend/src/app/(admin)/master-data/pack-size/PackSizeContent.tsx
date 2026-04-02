@@ -611,7 +611,7 @@ export default function PackSizeContent() {
         <div className="space-y-5 p-8">
           {/* Product Code — Searchable Dropdown (Popover + Command) */}
           <div className={form.field}>
-            <Label className={form.label}>รหัสสินค้า<span className="text-red-500">*</span></Label>
+            <Label className={form.label}>รหัสสินค้า<span className="text-black-500">*</span></Label>
             <MobileSearchSelect
               open={productPopoverOpen}
               onOpenChange={setProductPopoverOpen}
@@ -662,7 +662,7 @@ export default function PackSizeContent() {
           </div>
 
           <div className={form.field}>
-            <Label className={form.label}>รหัส Pack Size<span className="text-red-500">*</span></Label>
+            <Label className={form.label}>รหัส Pack Size<span className="text-black-500">*</span></Label>
             <Input
               type="text"
               value={newPackSize.packSizeCode}
@@ -673,10 +673,12 @@ export default function PackSizeContent() {
               placeholder="ตัวอย่าง : 12-PKG"
               className={form.input}
             />
-            <div className="mt-1.5 flex items-center gap-1.5 text-blue-500 dark:text-blue-400">
-              <Info className="h-4 w-4 shrink-0" />
-              <span className="text-[11px] font-medium sm:text-xs">
+            <div className="mt-1.5 flex items-start gap-1.5 text-blue-500 dark:text-blue-400">
+              <Info className="h-4 w-4 mt-0.5 shrink-0" />
+              <span className="text-[11px] font-medium leading-tight sm:text-xs">
                 อนุญาตเฉพาะตัวอักษรภาษาอังกฤษพิมพ์ใหญ่ ตัวเลข และเครื่องหมายพิเศษ
+                <br />
+                <span className="font-normal opacity-90">(! @ # $ % ^ & * ( ) _ + - = [ ] {"{"} {"}"} ; &apos; : &quot; \ | , . &lt; &gt; / ?)</span>
               </span>
             </div>
           </div>
@@ -693,7 +695,7 @@ export default function PackSizeContent() {
           </div>
 
           <div className={form.field}>
-            <Label className={form.label}>จำนวนชิ้น/แพ็ค<span className="text-red-500">*</span> (แกะ)</Label>
+            <Label className={form.label}>จำนวนชิ้น/แพ็ค<span className="text-black-500">*</span> (แกะ)</Label>
             <Input
               type="number"
               min={1}
@@ -710,7 +712,7 @@ export default function PackSizeContent() {
           </div>
 
           <div className={form.field}>
-            <Label className={form.label}>จำนวนชิ้น/แพ็ค<span className="text-red-500">*</span> (เข้าคลัง)</Label>
+            <Label className={form.label}>จำนวนชิ้น/แพ็ค<span className="text-black-500">*</span> (เข้าคลัง)</Label>
             <Input
               type="number"
               min={1}
@@ -813,10 +815,12 @@ export default function PackSizeContent() {
               className={form.input}
               autoFocus
             />
-            <div className="mt-1.5 flex items-center gap-1.5 text-blue-500 dark:text-blue-400">
-              <Info className="h-4 w-4 shrink-0" />
-              <span className="text-[11px] font-medium sm:text-xs">
+            <div className="mt-1.5 flex items-start gap-1.5 text-blue-500 dark:text-blue-400">
+              <Info className="h-4 w-4 mt-0.5 shrink-0" />
+              <span className="text-[11px] font-medium leading-tight sm:text-xs">
                 อนุญาตเฉพาะตัวอักษรภาษาอังกฤษพิมพ์ใหญ่ ตัวเลข และเครื่องหมายพิเศษ
+                <br />
+                <span className="font-normal opacity-90">(! @ # $ % ^ & * ( ) _ + - = [ ] {"{"} {"}"} ; &apos; : &quot; \ | , . &lt; &gt; / ?)</span>
               </span>
             </div>
           </div>

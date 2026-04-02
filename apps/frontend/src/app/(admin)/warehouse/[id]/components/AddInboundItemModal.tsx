@@ -364,7 +364,7 @@ export default function AddInboundItemModal({
           <div className="space-y-5 border-r border-gray-100 pr-0 lg:col-span-4 lg:pr-8">
             {/* --- Job No. Combobox --- */}
             <div className={form.field}>
-              <label className={form.label}>Job No.</label>
+              <label className={form.label}>Job No. <span className="text-black-500">*</span></label>
               <MobileSearchSelect
                 open={popoverOpen}
                 onOpenChange={setPopoverOpen}
@@ -424,7 +424,7 @@ export default function AddInboundItemModal({
             {/* Pack Size (Qty/Box) */}
             <div className={form.field}>
               <div className="flex items-center justify-between">
-                <label className={form.label}>จำนวนชิ้น/แพ็ค (เข้าคลัง)</label>
+                <label className={form.label}>จำนวนชิ้น/แพ็ค (เข้าคลัง) <span className="text-black-500">*</span></label>
                 {formData.productCode && (
                   <button
                     type="button"
@@ -505,7 +505,7 @@ export default function AddInboundItemModal({
 
             {/* Location — MobileSearchSelect */}
             <div className={form.field}>
-              <label className={form.label}>ที่จัดเก็บ</label>
+              <label className={form.label}>ที่จัดเก็บ <span className="text-black-500">*</span></label>
               <MobileSearchSelect
                 open={locationPopoverOpen}
                 onOpenChange={setLocationPopoverOpen}

@@ -95,7 +95,7 @@ export default function AddStaffModal({ isOpen, onClose, onConfirm, existingStaf
         <div className="space-y-5 p-8">
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-bold tracking-wider text-gray-500 dark:text-gray-400">เลือกพนักงาน <span className="text-red-500">*</span></label>
+              <label className="text-xs font-bold tracking-wider text-gray-500 dark:text-gray-400">เลือกพนักงาน <span className="text-black-500">*</span></label>
               <button
                 type="button"
                 onClick={() => setShowCreateStaffModal(true)}
