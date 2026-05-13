@@ -563,7 +563,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                                 Subtotal (Lot {records[0].lotNo ?? "N/A"})
                               </td>
                               <td className="px-6 py-3 text-center font-black text-blue-800">
-                                {groupWeight.toFixed(1)}
+                                {groupWeight.toFixed(2)}
                               </td>
                               <td colSpan={2} className="bg-slate-100/50"></td>
                               <td className="border-x border-slate-200 px-6 py-3 text-center text-sm text-emerald-600">
@@ -598,7 +598,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                       Total All Lots Summation
                     </td>
                     <td className="px-6 py-5 text-center text-lg font-black text-blue-400">
-                      {totals.weight.toFixed(1)}
+                      {totals.weight.toFixed(2)}
                     </td>
                     <td colSpan={2} className="bg-slate-900/50"></td>
                     <td className="px-6 py-5 text-center text-xl font-black text-emerald-400">
