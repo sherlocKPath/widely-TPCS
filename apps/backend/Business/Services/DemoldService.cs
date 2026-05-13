@@ -285,7 +285,7 @@ public class DemoldService : IDemoldService
 
         var query = _unitOfWork.Repository<JobOrder>().Query()
             .Where(j => j.IsCancelled != true)
-            .Where(j => j.JobStatus == "IN_PRODUCTION");
+            .Where(j => j.JobStatus == "IN_PRODUCTION" || j.JobStatus == "COMPLETED");
 
         if (!string.IsNullOrWhiteSpace(search))
         {

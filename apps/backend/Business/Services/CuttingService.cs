@@ -275,7 +275,7 @@ public class CuttingService : ICuttingService
             .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
 
         var query = _unitOfWork.Repository<JobOrder>().Query()
-            .Where(j => j.IsCancelled != true && j.JobStatus == "IN_PRODUCTION");
+            .Where(j => j.IsCancelled != true && (j.JobStatus == "IN_PRODUCTION" || j.JobStatus == "COMPLETED"));
 
         if (!string.IsNullOrWhiteSpace(search))
         {
