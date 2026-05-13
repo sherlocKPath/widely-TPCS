@@ -236,7 +236,13 @@ export default function WarehouseDetailsContent({
 
         <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2 lg:gap-3">
           <button
-            onClick={() => router.push("/warehouse")}
+            onClick={() => {
+              if (window.history.length > 1) {
+                router.back();
+              } else {
+                router.push("/warehouse");
+              }
+            }}
             className={`${btn.base} rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-[10px] font-bold text-gray-700 shadow-sm transition-all hover:bg-gray-50 active:scale-95 sm:px-3 sm:py-2 sm:text-xs md:px-4 md:py-2.5 md:text-sm lg:px-5 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 flex items-center gap-1 uppercase whitespace-nowrap`}
           >
             <ChevronLeft size={14} className="sm:h-4 sm:w-4" />

@@ -364,7 +364,13 @@ export default function CuttingDetailContent({ id }: CuttingDetailContentProps) 
         </div>
         <div className="flex gap-2">
           <button
-            onClick={() => router.push("/production/cutting")}
+            onClick={() => {
+              if (window.history.length > 1) {
+                router.back();
+              } else {
+                router.push("/production/cutting");
+              }
+            }}
             className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-bold text-gray-600 shadow-sm transition hover:bg-gray-50 active:scale-95 dark:border-gray-700 dark:bg-white/[0.05] dark:text-gray-300"
           >
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

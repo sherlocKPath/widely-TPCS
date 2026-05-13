@@ -222,7 +222,11 @@ export default function MaterialDetailContent({
   }, [showFormModal, formData.materialCode, formData.locationCode]);
 
   const handleBack = () => {
-    router.push("/production/materials");
+    if (window.history.length > 1) {
+      router.back();
+    } else {
+      router.push("/production/materials");
+    }
   };
 
   const handleAddClick = () => {

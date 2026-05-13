@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { usePathname } from "next/navigation";
 import { Modal } from "@/components/ui/modal";
 import {
   PlusIcon,
@@ -60,22 +61,55 @@ const EMPTY_FORM: CreatePackSizeRequest = {
   packAmount: null,
 };
 
+type PackSizeFilters = { productCode: string; packSizeCode: string };
+const EMPTY_PACK_SIZE_FILTERS: PackSizeFilters = { productCode: "", packSizeCode: "" };
+
+function readUrlState(): { page: number; filters: PackSizeFilters } {
+  if (typeof window === "undefined") {
+    return { page: 1, filters: EMPTY_PACK_SIZE_FILTERS };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const page = Math.max(1, parseInt(params.get("page") || "1", 10) || 1);
+  return {
+    page,
+    filters: {
+      productCode: params.get("productCode") || "",
+      packSizeCode: params.get("packSizeCode") || "",
+    },
+  };
+}
+
 export default function PackSizeContent() {
+  const pathname = usePathname();
   const { canCreate, canEdit, canDelete } = usePermission("/master-data/pack-size");
   const [packSizeList, setPackSizeList] = useState<PackSizeListItem[]>([]);
   const [products, setProducts] = useState<ProductOption[]>([]);
   const [loading, setLoading] = useState(true);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(() => readUrlState().page);
   const [expandedProducts, setExpandedProducts] = useState<Record<string, boolean>>({});
 
   // Search
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
-  const [searchProductCode, setSearchProductCode] = useState("");
-  const [searchPackSizeCode, setSearchPackSizeCode] = useState("");
-  const [appliedFilters, setAppliedFilters] = useState({
-    productCode: "",
-    packSizeCode: "",
-  });
+  const [appliedFilters, setAppliedFilters] = useState<PackSizeFilters>(
+    () => readUrlState().filters,
+  );
+  const [searchProductCode, setSearchProductCode] = useState(appliedFilters.productCode);
+  const [searchPackSizeCode, setSearchPackSizeCode] = useState(appliedFilters.packSizeCode);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (currentPage > 1) params.set("page", String(currentPage));
+    if (appliedFilters.productCode)
+      params.set("productCode", appliedFilters.productCode);
+    if (appliedFilters.packSizeCode)
+      params.set("packSizeCode", appliedFilters.packSizeCode);
+    const qs = params.toString();
+    const newUrl = qs ? `${pathname}?${qs}` : pathname;
+    const current = window.location.pathname + window.location.search;
+    if (current !== newUrl) {
+      window.history.replaceState(null, "", newUrl);
+    }
+  }, [currentPage, appliedFilters, pathname]);
 
   // Create
   const [showCreateModal, setShowCreateModal] = useState(false);

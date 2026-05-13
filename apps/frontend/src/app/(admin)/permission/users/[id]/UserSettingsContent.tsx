@@ -168,7 +168,11 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
           // loadData(); // ไม่ต้องโหลดข้อมูลใหม่ เพราะเราจะเปลี่ยนหน้า
           setTimeout(() => {
             setSaveMessage(null);
-            router.push("/permission/users");
+            if (window.history.length > 1) {
+              router.back();
+            } else {
+              router.push("/permission/users");
+            }
           }, 1000); // รอ 1 วินาทีให้ user เห็นข้อความ success ก่อนเปลี่ยนหน้า
         }
       } catch {
@@ -198,7 +202,11 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
           setConfirmPassword("");
           setTimeout(() => {
             setSaveMessage(null);
-            router.push("/permission/users");
+            if (window.history.length > 1) {
+              router.back();
+            } else {
+              router.push("/permission/users");
+            }
           }, 1000);
         }
       } catch {

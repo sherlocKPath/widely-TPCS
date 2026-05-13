@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { Modal } from "@/components/ui/modal";
 import { LockIcon, CloseIcon, PencilIcon, TrashBinIcon } from "@/icons";
 import { Search, Plus, X, Trash2, KeyRound, ChevronDown, ChevronUp, RotateCcw, Pencil, Info, Shield } from "lucide-react";
@@ -19,14 +19,31 @@ import TableLoader from "@/components/ui/TableLoader";
 import { validateRoleCode } from "@/lib/validationForm";
 import { form } from "@/styles/inputForm";
 
+function readUrlSearch(): string {
+  if (typeof window === "undefined") return "";
+  return new URLSearchParams(window.location.search).get("q") || "";
+}
+
 export default function RolesContent() {
   const router = useRouter();
+  const pathname = usePathname();
   const { canCreate, canEdit, canDelete } = usePermission("/permission/roles");
   const [roles, setRoles] = useState<RoleListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [searchInput, setSearchInput] = useState("");
+  const [searchTerm, setSearchTerm] = useState(() => readUrlSearch());
+  const [searchInput, setSearchInput] = useState(searchTerm);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (searchTerm) params.set("q", searchTerm);
+    const qs = params.toString();
+    const newUrl = qs ? `${pathname}?${qs}` : pathname;
+    const current = window.location.pathname + window.location.search;
+    if (current !== newUrl) {
+      window.history.replaceState(null, "", newUrl);
+    }
+  }, [searchTerm, pathname]);
 
   // Add modal
   const [showAddModal, setShowAddModal] = useState(false);
@@ -57,19 +74,17 @@ export default function RolesContent() {
   }, []);
 
   useEffect(() => {
-    fetchRoles();
-  }, [fetchRoles]);
+    fetchRoles(searchTerm || undefined);
+  }, [fetchRoles, searchTerm]);
 
   const handleSearchSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setSearchTerm(searchInput);
-    fetchRoles(searchInput);
   };
 
   const handleClearSearch = () => {
     setSearchInput("");
     setSearchTerm("");
-    fetchRoles();
   };
 
   const filteredRoles = useMemo(() => {

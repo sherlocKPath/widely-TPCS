@@ -184,7 +184,13 @@ export default function PermissionContent({
             </span>
           )}
           <button
-            onClick={() => router.push("/permission/roles")}
+            onClick={() => {
+              if (window.history.length > 1) {
+                router.back();
+              } else {
+                router.push("/permission/roles");
+              }
+            }}
             className={`${btn.base} ${btn.secondary} ${btn.md}`}
           >
             <ChevronLeft className="h-4 w-4" />

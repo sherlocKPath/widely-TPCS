@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { usePathname } from "next/navigation";
 import { Modal } from "@/components/ui/modal";
 import {
   PlusIcon,
@@ -61,18 +62,52 @@ function isDuplicateName(
   );
 }
 
+type MachineFilters = { code: string; type: string };
+const EMPTY_MACHINE_FILTERS: MachineFilters = { code: "", type: "" };
+
+function readUrlState(): { page: number; filters: MachineFilters } {
+  if (typeof window === "undefined") {
+    return { page: 1, filters: EMPTY_MACHINE_FILTERS };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const page = Math.max(1, parseInt(params.get("page") || "1", 10) || 1);
+  return {
+    page,
+    filters: {
+      code: params.get("code") || "",
+      type: params.get("type") || "",
+    },
+  };
+}
+
 export default function MachinesContent() {
+  const pathname = usePathname();
   const { canCreate, canEdit, canDelete } = usePermission("/master-data/machines");
   const [machineTypes, setMachineTypes] = useState<MachineTypeOption[]>([]);
   const [machineList, setMachineList] = useState<MachineListItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(() => readUrlState().page);
 
   // Search
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
-  const [searchCode, setSearchCode] = useState("");
-  const [searchType, setSearchType] = useState("");
-  const [appliedFilters, setAppliedFilters] = useState({ code: "", type: "" });
+  const [appliedFilters, setAppliedFilters] = useState<MachineFilters>(
+    () => readUrlState().filters,
+  );
+  const [searchCode, setSearchCode] = useState(appliedFilters.code);
+  const [searchType, setSearchType] = useState(appliedFilters.type);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (currentPage > 1) params.set("page", String(currentPage));
+    if (appliedFilters.code) params.set("code", appliedFilters.code);
+    if (appliedFilters.type) params.set("type", appliedFilters.type);
+    const qs = params.toString();
+    const newUrl = qs ? `${pathname}?${qs}` : pathname;
+    const current = window.location.pathname + window.location.search;
+    if (current !== newUrl) {
+      window.history.replaceState(null, "", newUrl);
+    }
+  }, [currentPage, appliedFilters, pathname]);
 
   // Create
   const [showCreateModal, setShowCreateModal] = useState(false);
