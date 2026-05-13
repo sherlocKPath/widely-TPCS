@@ -374,6 +374,10 @@ export default function JobOrdersContent() {
                 <th className={`${dt.thCenter} w-36`}>Job No.</th>
                 <th className={dt.th}>รายละเอียดสินค้า</th>
                 <th className={`${dt.th} w-40`}>จำนวนสั่งผลิต (ชิ้น)</th>
+                <th className={`${dt.thCenter} w-24`}>จน. ม้วน</th>
+                <th className={`${dt.thCenter} w-28`}>จน. เฟรม แวค</th>
+                <th className={`${dt.thCenter} w-24`}>จน. ตัด</th>
+                <th className={`${dt.thCenter} w-24`}>จน. แกะ</th>
                 <th className={`${dt.th} w-40`}>วันที่สั่งผลิต</th>
                 <th className={`${dt.thCenter} w-36`}>สถานะ</th>
                 <th className={`${dt.thCenter} w-20`}>จัดการ</th>
@@ -381,10 +385,10 @@ export default function JobOrdersContent() {
             </thead>
             <tbody className={dt.tbody}>
               {isLoading ? (
-                <TableLoader colSpan={6} />
+                <TableLoader colSpan={10} />
               ) : error ? (
                 <tr>
-                  <td colSpan={6} className={dt.empty}>
+                  <td colSpan={10} className={dt.empty}>
                     <span className="text-error-500">{error}</span>
                   </td>
                 </tr>
@@ -392,6 +396,8 @@ export default function JobOrdersContent() {
                 jobs.map((job) => {
                   const badge =
                     STATUS_BADGE[job.statusCode] ?? DEFAULT_STATUS_BADGE;
+                  const fmtCount = (v: number | null) =>
+                    v == null ? "-" : v.toLocaleString();
                   return (
                     <tr key={job.jobNo} className={dt.tr}>
                       <td className={dt.tdCenter}>
@@ -409,6 +415,18 @@ export default function JobOrdersContent() {
                       </td>
                       <td className={`${dt.td} font-semibold`}>
                         {job.quantity.toLocaleString()}
+                      </td>
+                      <td className={`${dt.tdCenter} font-semibold ${job.rollCount == null ? "text-gray-400" : "text-gray-700 dark:text-gray-300"}`}>
+                        {fmtCount(job.rollCount)}
+                      </td>
+                      <td className={`${dt.tdCenter} font-semibold ${job.vacPieces == null ? "text-gray-400" : "text-gray-700 dark:text-gray-300"}`}>
+                        {fmtCount(job.vacPieces)}
+                      </td>
+                      <td className={`${dt.tdCenter} font-semibold ${job.cutPieces == null ? "text-gray-400" : "text-gray-700 dark:text-gray-300"}`}>
+                        {fmtCount(job.cutPieces)}
+                      </td>
+                      <td className={`${dt.tdCenter} font-semibold ${job.demoldPieces == null ? "text-gray-400" : "text-gray-700 dark:text-gray-300"}`}>
+                        {fmtCount(job.demoldPieces)}
                       </td>
                       <td className={dt.tdMuted}>
                         {formatDate(job.orderDate)}
@@ -443,7 +461,7 @@ export default function JobOrdersContent() {
                 })
               ) : (
                 <tr>
-                  <td colSpan={6} className={dt.empty}>
+                  <td colSpan={10} className={dt.empty}>
                     ไม่พบข้อมูลที่ค้นหา...
                   </td>
                 </tr>
