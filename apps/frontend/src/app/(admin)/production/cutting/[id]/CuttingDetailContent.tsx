@@ -635,7 +635,6 @@ export default function CuttingDetailContent({ id }: CuttingDetailContentProps) 
         isOpen={isJobModalOpen}
         onClose={() => setIsJobModalOpen(false)}
         onConfirm={handleAddJob}
-        existingJobOrderIds={localItems.map((i) => i.jobOrderId)}
       />
       <AddStaffModal
         isOpen={isStaffModalOpen}
