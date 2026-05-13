@@ -828,7 +828,6 @@ export default function MaterialDetailContent({
                     setFormData((prev) => ({ ...prev, productionDate: v }))
                   }
                   placeholder="ระบุวันที่ผลิตวัตถุดิบ"
-                  maxDate={new Date()}
                 />
               </div>
 
