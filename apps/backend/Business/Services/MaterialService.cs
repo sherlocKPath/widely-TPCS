@@ -32,7 +32,7 @@ public class MaterialService : IMaterialService
         //    รวม IN_PRODUCTION เพื่อให้เบิกวัตถุดิบเพิ่มได้กรณีผลิตหลายวัน
         var query = _unitOfWork.Repository<JobOrder>().Query()
             .Include(j => j.MaterialRequisitions)
-            .Where(j => !j.IsCancelled && (j.JobStatus == "PENDING_MAT" || j.JobStatus == "MAT_ISSUED" || j.JobStatus == "IN_PRODUCTION"));
+            .Where(j => !j.IsCancelled && (j.JobStatus == "PENDING_MAT" || j.JobStatus == "MAT_ISSUED" || j.JobStatus == "IN_PRODUCTION" || j.JobStatus == "COMPLETED"));
 
         // 3. Apply group-level filters (ระดับ JobOrder)
         if (!string.IsNullOrWhiteSpace(filter.JobNo))
@@ -201,9 +201,12 @@ public class MaterialService : IMaterialService
             });
         }
 
-        // เปลี่ยนสถานะ job_order เป็น MAT_ISSUED
-        jobOrder.JobStatus = "MAT_ISSUED";
-        _unitOfWork.Repository<JobOrder>().Update(jobOrder);
+        // เปลี่ยนสถานะ job_order เป็น MAT_ISSUED (เฉพาะตอนยังเป็น PENDING_MAT — รักษาสถานะ IN_PRODUCTION / COMPLETED ไว้)
+        if (jobOrder.JobStatus == "PENDING_MAT")
+        {
+            jobOrder.JobStatus = "MAT_ISSUED";
+            _unitOfWork.Repository<JobOrder>().Update(jobOrder);
+        }
 
         await _unitOfWork.SaveChangesAsync();
     }
@@ -269,9 +272,12 @@ public class MaterialService : IMaterialService
             }
         }
 
-        // เปลี่ยนสถานะ job_order เป็น MAT_ISSUED
-        jobOrder.JobStatus = "MAT_ISSUED";
-        _unitOfWork.Repository<JobOrder>().Update(jobOrder);
+        // เปลี่ยนสถานะ job_order เป็น MAT_ISSUED (เฉพาะตอนยังเป็น PENDING_MAT — รักษาสถานะ IN_PRODUCTION / COMPLETED ไว้)
+        if (jobOrder.JobStatus == "PENDING_MAT")
+        {
+            jobOrder.JobStatus = "MAT_ISSUED";
+            _unitOfWork.Repository<JobOrder>().Update(jobOrder);
+        }
 
         await _unitOfWork.SaveChangesAsync();
     }

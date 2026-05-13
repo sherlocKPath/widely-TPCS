@@ -31,11 +31,12 @@ import CreateMoldingModal from "./components/CreateMoldingModal";
 const PAGE_SIZE = 10;
 
 /** สถานะที่แสดงในหน้า Molding */
-const MOLDING_STATUSES = "MAT_ISSUED,IN_PRODUCTION";
+const MOLDING_STATUSES = "MAT_ISSUED,IN_PRODUCTION,COMPLETED";
 
 const STATUS_COLOR: Record<string, "success" | "warning" | "info" | "error"> = {
   MAT_ISSUED: "success",
   IN_PRODUCTION: "warning",
+  COMPLETED: "error",
 };
 
 const EMPTY_SEARCH = {

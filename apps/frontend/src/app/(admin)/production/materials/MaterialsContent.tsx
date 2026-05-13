@@ -54,6 +54,7 @@ const STATUS_BADGE: Record<
   PENDING_MAT: { color: "warning" },
   MAT_ISSUED: { color: "info" },
   IN_PRODUCTION: { color: "success" },
+  COMPLETED: { color: "error" },
 };
 const DEFAULT_STATUS_BADGE = { color: "light" as const };
 
@@ -391,7 +392,8 @@ export default function MaterialsContent() {
                         (s) =>
                           s.statusCode === "PENDING_MAT" ||
                           s.statusCode === "MAT_ISSUED" ||
-                          s.statusCode === "IN_PRODUCTION",
+                          s.statusCode === "IN_PRODUCTION" ||
+                          s.statusCode === "COMPLETED",
                       )
                       .map((s) => (
                         <SelectItem key={s.statusCode} value={s.statusCode}>
@@ -532,7 +534,7 @@ export default function MaterialsContent() {
                                 </svg>
                               </button>
                             )}
-                            {canEdit && (group.statusCode === "MAT_ISSUED" || group.statusCode === "IN_PRODUCTION") && (
+                            {canEdit && (group.statusCode === "MAT_ISSUED" || group.statusCode === "IN_PRODUCTION" || group.statusCode === "COMPLETED") && (
                               <button
                                 title="แก้ไขใบเบิกวัตถุดิบ"
                                 onClick={() =>
