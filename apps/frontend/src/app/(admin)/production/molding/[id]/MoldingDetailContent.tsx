@@ -517,9 +517,12 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                                     <div className="text-[10px] font-bold uppercase italic text-slate-400">
                                       Seq : {rec.seq ?? "-"}
                                     </div>
+                                    <div className="text-[10px] font-bold uppercase italic text-slate-400">
+                                      จน.ม้วน : {rec.rollQty != null ? rec.rollQty.toFixed(2) : "-"}
+                                    </div>
                                   </td>
                                   <td className="bg-blue-50/20 px-6 py-4 text-center font-bold text-blue-700">
-                                    {rec.weight ?? "-"}
+                                    {rec.weight != null ? rec.weight.toFixed(2) : "-"}
                                   </td>
                                   <td className="px-6 py-4 text-center font-medium text-slate-500">
                                     {rec.thicknessBeforeVac ?? "-"} / {rec.thicknessAfterVac ?? "-"}
