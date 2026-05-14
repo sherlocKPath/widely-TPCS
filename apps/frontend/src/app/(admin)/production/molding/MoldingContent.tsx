@@ -197,6 +197,10 @@ export default function MoldingContent() {
       statusCode: group.statusCode,
       statusName: group.statusName,
       hasMoldingRecord: group.orderCount > 0,
+      rollCount: null,
+      vacPieces: null,
+      cutPieces: null,
+      demoldPieces: null,
     };
     setSelectedJobOrder(jobOrderItem);
   };
