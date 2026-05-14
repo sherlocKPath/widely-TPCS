@@ -104,6 +104,7 @@ export default function AddRollModal({
   const [lotNo, setLotNo] = useState("");
   const [seq, setSeq] = useState("");
   const [productionDate, setProductionDate] = useState("");
+  const [rollQty, setRollQty] = useState("1");
   const [weight, setWeight] = useState("");
   const [thicknessBeforeVac, setThicknessBeforeVac] = useState("");
   const [thicknessAfterVac, setThicknessAfterVac] = useState("");
@@ -250,6 +251,7 @@ export default function AddRollModal({
       setMaterialProductionDate(initialData.materialProductionDate ?? null);
       setSeq(initialData.seq?.toString() ?? "");
       setProductionDate(initialData.productionDate ?? "");
+      setRollQty(initialData.rollQty?.toString() ?? "1");
       setWeight(initialData.weight?.toString() ?? "");
       setThicknessBeforeVac(initialData.thicknessBeforeVac?.toString() ?? "");
       setThicknessAfterVac(initialData.thicknessAfterVac?.toString() ?? "");
@@ -316,12 +318,22 @@ export default function AddRollModal({
       return;
     }
 
+    // ── ตรวจสอบจำนวนม้วน (ต้องอยู่ระหว่าง 0 ถึง 1) ──
+    if (rollQty !== "") {
+      const rq = Number(rollQty);
+      if (isNaN(rq) || rq < 0 || rq > 1) {
+        toast.error("จำนวนม้วนต้องเป็นค่าระหว่าง 0 ถึง 1");
+        return;
+      }
+    }
+
     setIsSaving(true);
     try {
       const payload = {
         lotNo: lotNo || null,
         materialCode: selectedMaterialCode || null,
         materialProductionDate: materialProductionDate || null,
+        rollQty: rollQty !== "" ? Number(rollQty) : null,
         seq: seq !== "" ? Number(seq) : null,
         productionDate: productionDate || null,
         shift: null,
@@ -496,6 +508,28 @@ export default function AddRollModal({
                 {prodDateWarning}
               </p>
             )}
+          </div>
+          <div className={form.field}>
+            <label className={form.label}>จำนวนม้วน</label>
+            <Input
+              type="number"
+              min="0"
+              max="1"
+              step="0.01"
+              value={rollQty}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v === "") {
+                  setRollQty("");
+                  return;
+                }
+                if (!/^\d*\.?\d{0,2}$/.test(v)) return;
+                if (Number(v) > 1) return;
+                setRollQty(v);
+              }}
+              onKeyDown={blockNegativeKeys}
+              placeholder="0.00"
+            />
           </div>
           <div className={form.field}>
             <label className={form.label}>น้ำหนักม้วน (KG)</label>

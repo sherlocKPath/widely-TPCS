@@ -37,6 +37,7 @@ public class ProductionRecordDto
     public string? LotNo { get; set; }
     public string? MaterialCode { get; set; }
     public DateOnly? MaterialProductionDate { get; set; }
+    public decimal? RollQty { get; set; }
     public DateOnly? ProductionDate { get; set; }
     public string? Shift { get; set; }
     public decimal? Weight { get; set; }

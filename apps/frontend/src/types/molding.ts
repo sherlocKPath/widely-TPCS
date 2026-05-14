@@ -77,6 +77,7 @@ export interface ProductionRecordItem {
   lotNo: string | null;
   materialCode: string | null;
   materialProductionDate: string | null;
+  rollQty: number | null;
   productionDate: string | null;
   shift: string | null;
   weight: number | null;
