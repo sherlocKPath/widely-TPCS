@@ -115,7 +115,7 @@ export default function WarehouseDetailsContent({
       totalRemainder += Number(row.remainderQty || 0);
     });
 
-    return { qty: totalQty, pcs: totalPcs, remainder: totalRemainder };
+    return { qty: totalQty, pcs: totalPcs + totalRemainder, remainder: totalRemainder };
   }, [details]);
 
   // Handle Open Add Modal
