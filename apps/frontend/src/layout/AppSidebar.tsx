@@ -13,7 +13,6 @@ import {
   HorizontaLDots,
 } from "../icons/index";
 import { iconMap, getIconOverride, DEFAULT_ICON } from "@/lib/moduleIcons";
-import api from "@/lib/api";
 import type { ModuleItem } from "@/types/auth";
 
 
@@ -87,15 +86,9 @@ const AppSidebar: React.FC = () => {
   }, [modules]);
 
   useEffect(() => {
-    api
-      .get<{ version?: string }>("/version")
-      .then((res) => {
-        const v = res.data?.version;
-        // Guard against misrouted responses (e.g. HTML from the SPA itself)
-        setAppVersion(
-          typeof v === "string" && v.length > 0 && v.length <= 32 ? v : null,
-        );
-      })
+    fetch("http://localhost:5002/api/version")
+      .then((r) => r.json())
+      .then((d) => setAppVersion(d.version))
       .catch(() => setAppVersion(null));
   }, []);
 
