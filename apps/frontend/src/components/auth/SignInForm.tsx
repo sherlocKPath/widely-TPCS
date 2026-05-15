@@ -1,6 +1,7 @@
 "use client";
 import { UserIcon, LockIcon } from "@/icons";
 import { useAuth } from "@/context/AuthContext";
+import api from "@/lib/api";
 import Image from "next/image";
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, LogIn, Smartphone, X, Download, AlertTriangle, Monitor } from "lucide-react";
@@ -24,9 +25,12 @@ export default function SignInForm() {
   const [isForceLoading, setIsForceLoading] = useState(false);
 
   useEffect(() => {
-    fetch("http://localhost:5002/api/version")
-      .then((res) => res.json())
-      .then((data) => setVersion(data.version ?? data))
+    api
+      .get<{ version?: string } | string>("/version")
+      .then((res) => {
+        const data = res.data;
+        setVersion(typeof data === "string" ? data : data.version ?? "");
+      })
       .catch(() => {});
   }, []);
 
