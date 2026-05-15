@@ -104,6 +104,7 @@ export default function AddRollModal({
   const [lotNo, setLotNo] = useState("");
   const [seq, setSeq] = useState("");
   const [productionDate, setProductionDate] = useState("");
+  const [rollQty, setRollQty] = useState("1");
   const [weight, setWeight] = useState("");
   const [thicknessBeforeVac, setThicknessBeforeVac] = useState("");
   const [thicknessAfterVac, setThicknessAfterVac] = useState("");
@@ -113,6 +114,7 @@ export default function AddRollModal({
   const [qcFlags, setQcFlags] = useState<QcFlags>(EMPTY_QC_FLAGS);
   const [isSaving, setIsSaving] = useState(false);
   const [prodDateWarning, setProdDateWarning] = useState("");
+  const [overLimitConfirm, setOverLimitConfirm] = useState<string | null>(null);
 
   // Material code combobox state
   const [materialItems, setMaterialItems] = useState<MaterialRequisitionItemDto[]>([]);
@@ -250,6 +252,7 @@ export default function AddRollModal({
       setMaterialProductionDate(initialData.materialProductionDate ?? null);
       setSeq(initialData.seq?.toString() ?? "");
       setProductionDate(initialData.productionDate ?? "");
+      setRollQty(initialData.rollQty?.toString() ?? "1");
       setWeight(initialData.weight?.toString() ?? "");
       setThicknessBeforeVac(initialData.thicknessBeforeVac?.toString() ?? "");
       setThicknessAfterVac(initialData.thicknessAfterVac?.toString() ?? "");
@@ -273,6 +276,50 @@ export default function AddRollModal({
       });
     }
   }, [initialData]);
+
+  const doSave = async () => {
+    setOverLimitConfirm(null);
+    setIsSaving(true);
+    try {
+      const payload = {
+        lotNo: lotNo || null,
+        materialCode: selectedMaterialCode || null,
+        materialProductionDate: materialProductionDate || null,
+        rollQty: rollQty !== "" ? Number(rollQty) : null,
+        seq: seq !== "" ? Number(seq) : null,
+        productionDate: productionDate || null,
+        shift: null,
+        weight: weight !== "" ? Number(weight) : null,
+        thicknessBeforeVac: thicknessBeforeVac !== "" ? Number(thicknessBeforeVac) : null,
+        thicknessAfterVac: thicknessAfterVac !== "" ? Number(thicknessAfterVac) : null,
+        qtyA: qtyA !== "" ? Number(qtyA) : null,
+        qtyB: qtyB !== "" ? Number(qtyB) : null,
+        qtyDefect: qtyDefect !== "" ? Number(qtyDefect) : null,
+        defectRemark: null,
+        ...qcFlags,
+      };
+
+      let res;
+      if (isEditMode && recordId) {
+        res = await productionService.updateProductionRecord(recordId, payload);
+      } else {
+        res = await productionService.createProductionRecord(productionOrderId, payload);
+      }
+
+      if (res.data.success) {
+        toast.success(isEditMode ? "แก้ไขข้อมูลม้วนเรียบร้อยแล้ว" : "บันทึกข้อมูลม้วนเรียบร้อยแล้ว");
+        onSaved();
+        onClose();
+      } else {
+        toast.error(res.data.message || "เกิดข้อผิดพลาด");
+      }
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      toast.error(axiosErr?.response?.data?.message || "ระบบขัดข้อง");
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const handleSave = async () => {
     // ── ตรวจสอบฟิลด์ที่จำเป็น ──
@@ -316,45 +363,46 @@ export default function AddRollModal({
       return;
     }
 
-    setIsSaving(true);
-    try {
-      const payload = {
-        lotNo: lotNo || null,
-        materialCode: selectedMaterialCode || null,
-        materialProductionDate: materialProductionDate || null,
-        seq: seq !== "" ? Number(seq) : null,
-        productionDate: productionDate || null,
-        shift: null,
-        weight: weight !== "" ? Number(weight) : null,
-        thicknessBeforeVac: thicknessBeforeVac !== "" ? Number(thicknessBeforeVac) : null,
-        thicknessAfterVac: thicknessAfterVac !== "" ? Number(thicknessAfterVac) : null,
-        qtyA: qtyA !== "" ? Number(qtyA) : null,
-        qtyB: qtyB !== "" ? Number(qtyB) : null,
-        qtyDefect: qtyDefect !== "" ? Number(qtyDefect) : null,
-        defectRemark: null,
-        ...qcFlags,
-      };
-
-      let res;
-      if (isEditMode && recordId) {
-        res = await productionService.updateProductionRecord(recordId, payload);
-      } else {
-        res = await productionService.createProductionRecord(productionOrderId, payload);
+    // ── ตรวจสอบจำนวนม้วน (ต้องอยู่ระหว่าง 0 ถึง 1) ──
+    if (rollQty !== "") {
+      const rq = Number(rollQty);
+      if (isNaN(rq) || rq < 0 || rq > 1) {
+        toast.error("จำนวนม้วนต้องเป็นค่าระหว่าง 0 ถึง 1");
+        return;
       }
-
-      if (res.data.success) {
-        toast.success(isEditMode ? "แก้ไขข้อมูลม้วนเรียบร้อยแล้ว" : "บันทึกข้อมูลม้วนเรียบร้อยแล้ว");
-        onSaved();
-        onClose();
-      } else {
-        toast.error(res.data.message || "เกิดข้อผิดพลาด");
-      }
-    } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { message?: string } } };
-      toast.error(axiosErr?.response?.data?.message || "ระบบขัดข้อง");
-    } finally {
-      setIsSaving(false);
     }
+
+    // ── ตรวจสอบจำนวนม้วนรวม เทียบกับยอดเบิกวัตถุดิบของ Lot นั้น ──
+    const reqItems = materialItems.filter(
+      (item) => item.materialCode === selectedMaterialCode && item.lotNo === lotNo,
+    );
+    const withdrawnQty =
+      Math.round(
+        reqItems.reduce((sum, item) => sum + (item.amount ?? 0), 0) * 100,
+      ) / 100;
+    if (reqItems.length > 0 && withdrawnQty > 0) {
+      const usedByOthers = existingRecords
+        .filter(
+          (r) =>
+            r.materialCode === selectedMaterialCode &&
+            r.lotNo === lotNo &&
+            r.id !== recordId,
+        )
+        .reduce((sum, r) => sum + (r.rollQty ?? 0), 0);
+      const totalUsed =
+        Math.round(
+          (usedByOthers + (rollQty !== "" ? Number(rollQty) : 0)) * 100,
+        ) / 100;
+      if (totalUsed > withdrawnQty) {
+        // เกินยอดเบิก → เตือนให้ยืนยันก่อน (ไม่ block — ยืนยันแล้วบันทึกต่อได้)
+        setOverLimitConfirm(
+          `จำนวนม้วนรวมของ Lot ${lotNo} จะเป็น ${totalUsed.toFixed(2)} ม้วน ซึ่งเกินยอดเบิก (${withdrawnQty} ม้วน)`,
+        );
+        return;
+      }
+    }
+
+    await doSave();
   };
 
   const totalQty = (Number(qtyA) || 0) + (Number(qtyB) || 0);
@@ -496,6 +544,28 @@ export default function AddRollModal({
                 {prodDateWarning}
               </p>
             )}
+          </div>
+          <div className={form.field}>
+            <label className={form.label}>จำนวนม้วน</label>
+            <Input
+              type="number"
+              min="0"
+              max="1"
+              step="0.01"
+              value={rollQty}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v === "") {
+                  setRollQty("");
+                  return;
+                }
+                if (!/^\d*\.?\d{0,2}$/.test(v)) return;
+                if (Number(v) > 1) return;
+                setRollQty(v);
+              }}
+              onKeyDown={blockNegativeKeys}
+              placeholder="0.00"
+            />
           </div>
           <div className={form.field}>
             <label className={form.label}>น้ำหนักม้วน (KG)</label>
@@ -653,6 +723,45 @@ export default function AddRollModal({
           onClose={() => setShowMaterialModal(false)}
         />
       )}
+
+      {/* Over-requisition Confirm Modal */}
+      <Modal
+        isOpen={overLimitConfirm !== null}
+        onClose={() => setOverLimitConfirm(null)}
+        showCloseButton={false}
+        className="max-w-sm"
+        disableClickOutside={true}
+      >
+        <div className="p-6 text-center">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-amber-50 text-amber-500 dark:bg-amber-900/20 dark:text-amber-400">
+            <AlertTriangle size={32} />
+          </div>
+          <h3 className="mb-2 text-lg font-bold text-slate-800 dark:text-white">
+            จำนวนม้วนเกินยอดเบิก
+          </h3>
+          <p className="mb-2 text-sm text-slate-500 dark:text-gray-400">
+            {overLimitConfirm}
+            <br />
+            ต้องการบันทึกต่อหรือไม่?
+          </p>
+          <div className="mt-6 grid grid-cols-2 gap-3">
+            <button
+              onClick={() => setOverLimitConfirm(null)}
+              disabled={isSaving}
+              className={`${btn.base} ${btn.md} ${btn.secondary} w-full`}
+            >
+              ยกเลิก
+            </button>
+            <button
+              onClick={() => doSave()}
+              disabled={isSaving}
+              className={`${btn.base} ${btn.md} ${btn.primary} w-full`}
+            >
+              ยืนยัน
+            </button>
+          </div>
+        </div>
+      </Modal>
     </Modal>
   );
 }

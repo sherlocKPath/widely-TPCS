@@ -86,7 +86,49 @@ public class JobOrderService : IJobOrderService
             .Take(filter.PageSize)
             .ToListAsync();
 
-        // 5. Map เป็น DTO
+        // 5. Aggregate progress counts for the current page (batched per jobOrderId)
+        var pageJobIds = items.Select(j => j.Id).ToList();
+
+        var rollCounts = await _unitOfWork.Repository<MaterialRequisition>().Query()
+            .Where(m => pageJobIds.Contains(m.JobOrderId))
+            .GroupBy(m => m.JobOrderId)
+            .Select(g => new { JobOrderId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.JobOrderId, x => x.Count);
+
+        var vacPieces = await _unitOfWork.Repository<ProductionOrder>().Query()
+            .Where(po => po.JobOrderId.HasValue && pageJobIds.Contains(po.JobOrderId.Value))
+            .SelectMany(po => po.ProductionRecords, (po, pr) => new
+            {
+                JobOrderId = po.JobOrderId!.Value,
+                Pieces = (pr.QtyA ?? 0) + (pr.QtyB ?? 0),
+            })
+            .GroupBy(x => x.JobOrderId)
+            .Select(g => new { JobOrderId = g.Key, Total = g.Sum(x => x.Pieces) })
+            .ToDictionaryAsync(x => x.JobOrderId, x => x.Total);
+
+        var cutPieces = await _unitOfWork.Repository<CuttingItem>().Query()
+            .Where(ci => pageJobIds.Contains(ci.JobOrderId))
+            .SelectMany(ci => ci.CuttingStaffs, (ci, cs) => new
+            {
+                JobOrderId = ci.JobOrderId,
+                Qty = cs.QtySum ?? 0,
+            })
+            .GroupBy(x => x.JobOrderId)
+            .Select(g => new { JobOrderId = g.Key, Total = g.Sum(x => x.Qty) })
+            .ToDictionaryAsync(x => x.JobOrderId, x => x.Total);
+
+        var demoldPieces = await _unitOfWork.Repository<DemoldItem>().Query()
+            .Where(di => pageJobIds.Contains(di.JobOrderId))
+            .SelectMany(di => di.DemoldStaffs, (di, ds) => new
+            {
+                JobOrderId = di.JobOrderId,
+                Pieces = (ds.QtySum ?? 0) * di.PackSizeAmount,
+            })
+            .GroupBy(x => x.JobOrderId)
+            .Select(g => new { JobOrderId = g.Key, Total = g.Sum(x => x.Pieces) })
+            .ToDictionaryAsync(x => x.JobOrderId, x => x.Total);
+
+        // 6. Map เป็น DTO
         var dtos = items.Select(j =>
         {
             var shortCode = productLookup.TryGetValue(j.ProductCode, out var sc) ? sc : j.ProductCode;
@@ -101,7 +143,11 @@ public class JobOrderService : IJobOrderService
                 OrderDate   = j.OrderDate.ToDateTime(TimeOnly.MinValue),
                 StatusCode  = j.JobStatus,
                 StatusName  = j.JobStatusNavigation?.StatusName ?? j.JobStatus,
-                HasMoldingRecord = j.ProductionOrders.Any()
+                HasMoldingRecord = j.ProductionOrders.Any(),
+                RollCount    = rollCounts.TryGetValue(j.Id, out var rc) ? rc : (int?)null,
+                VacPieces    = vacPieces.TryGetValue(j.Id, out var vp) ? vp : (int?)null,
+                CutPieces    = cutPieces.TryGetValue(j.Id, out var cp) ? cp : (int?)null,
+                DemoldPieces = demoldPieces.TryGetValue(j.Id, out var dp) ? dp : (int?)null,
             };
         }).ToList();
 

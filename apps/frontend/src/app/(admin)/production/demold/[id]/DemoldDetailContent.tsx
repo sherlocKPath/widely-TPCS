@@ -292,15 +292,33 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
           for (const [jobOrderId, demold] of Object.entries(demoldByJob)) {
             const validation = limitMap.get(jobOrderId);
             const limit = validation?.limit ?? 0;
+            const existingByDate = validation?.existingDemoldByDate ?? [];
             const existingPieces = validation?.existingDemoldPieces ?? 0;
             const grandTotal = existingPieces + demold.currentPieces;
             if (grandTotal > limit) {
+              // Build per-date breakdown so user understands where the grand total came from.
+              // Backend already excludes the current session, so append it here.
+              const breakdown = existingByDate.map((d) => ({
+                date: d.date,
+                pieces: d.pieces,
+                isCurrent: false,
+              }));
+              if (demold.currentPieces > 0 && detail?.demoldDate) {
+                breakdown.push({
+                  date: detail.demoldDate,
+                  pieces: demold.currentPieces,
+                  isCurrent: true,
+                });
+              }
+              breakdown.sort((a, b) => a.date.localeCompare(b.date));
+
               exceeded.push({
                 jobNo: demold.jobNo,
                 demoldTotal: grandTotal,
                 limit,
                 overAmount: grandTotal - limit,
                 hasCutting: validation?.hasCutting ?? false,
+                breakdown,
               });
             }
           }
@@ -388,7 +406,13 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
         </div>
         <div className="flex gap-2">
           <button
-            onClick={() => router.push("/production/demold")}
+            onClick={() => {
+              if (window.history.length > 1) {
+                router.back();
+              } else {
+                router.push("/production/demold");
+              }
+            }}
             className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-bold text-gray-600 shadow-sm transition hover:bg-gray-50 active:scale-95 dark:border-gray-700 dark:bg-white/[0.05] dark:text-gray-300"
           >
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

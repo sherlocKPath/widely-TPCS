@@ -48,6 +48,7 @@ export const productionService = {
   createProductionRecord: (productionOrderId: string, data: {
     lotNo?: string | null;
     seq?: number | null;
+    rollQty?: number | null;
     productionDate?: string | null;
     shift?: string | null;
     weight?: number | null;
@@ -76,6 +77,7 @@ export const productionService = {
   updateProductionRecord: (recordId: string, data: {
     lotNo?: string | null;
     seq?: number | null;
+    rollQty?: number | null;
     productionDate?: string | null;
     shift?: string | null;
     weight?: number | null;

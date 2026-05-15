@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import Badge from "@/components/ui/badge/Badge";
 import { masterService } from "@/services/masterService";
 import { jobOrderService } from "@/services/jobOrderService";
@@ -61,9 +61,32 @@ function formatDate(isoDate: string): string {
   return `${dd}/${mm}/${yyyy}`;
 }
 
+function readUrlState(): { page: number; search: typeof EMPTY_SEARCH } {
+  if (typeof window === "undefined") {
+    return { page: 1, search: EMPTY_SEARCH };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const page = Math.max(1, parseInt(params.get("page") || "1", 10) || 1);
+  return {
+    page,
+    search: {
+      jobNo: params.get("jobNo") || "",
+      productCode: params.get("productCode") || "",
+      startDate: params.get("startDate") || "",
+      endDate: params.get("endDate") || "",
+      status: params.get("status") || "",
+    },
+  };
+}
+
 export default function JobOrdersContent() {
   const router = useRouter();
+  const pathname = usePathname();
   const { canCreate } = usePermission("/production/job-orders");
+
+  const [currentPage, setCurrentPage] = useState(() => readUrlState().page);
+  const [activeSearch, setActiveSearch] = useState(() => readUrlState().search);
+
   const [jobs, setJobs] = useState<JobOrderItem[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -72,9 +95,30 @@ export default function JobOrdersContent() {
 
   const [jobStatuses, setJobStatuses] = useState<JobStatusOption[]>([]);
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
-  const [tempSearch, setTempSearch] = useState(EMPTY_SEARCH);
-  const [searchParams, setSearchParams] = useState(EMPTY_SEARCH);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [tempSearch, setTempSearch] = useState(activeSearch);
+  const [expandedJobs, setExpandedJobs] = useState<Record<string, boolean>>({});
+
+  const toggleExpand = (jobNo: string) => {
+    setExpandedJobs((prev) => ({ ...prev, [jobNo]: !prev[jobNo] }));
+  };
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (currentPage > 1) params.set("page", String(currentPage));
+    if (activeSearch.jobNo) params.set("jobNo", activeSearch.jobNo);
+    if (activeSearch.productCode)
+      params.set("productCode", activeSearch.productCode);
+    if (activeSearch.startDate)
+      params.set("startDate", activeSearch.startDate);
+    if (activeSearch.endDate) params.set("endDate", activeSearch.endDate);
+    if (activeSearch.status) params.set("status", activeSearch.status);
+    const qs = params.toString();
+    const newUrl = qs ? `${pathname}?${qs}` : pathname;
+    const current = window.location.pathname + window.location.search;
+    if (current !== newUrl) {
+      window.history.replaceState(null, "", newUrl);
+    }
+  }, [currentPage, activeSearch, pathname]);
 
   const fetchJobOrders = useCallback(
     async (filters: typeof EMPTY_SEARCH, page: number) => {
@@ -125,12 +169,14 @@ export default function JobOrdersContent() {
       })
       .catch(() => { });
 
-    fetchJobOrders(EMPTY_SEARCH, 1);
-
     return () => {
       ignore = true;
     };
-  }, [fetchJobOrders]);
+  }, []);
+
+  useEffect(() => {
+    fetchJobOrders(activeSearch, currentPage);
+  }, [fetchJobOrders, activeSearch, currentPage]);
 
   const handleInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
@@ -145,17 +191,15 @@ export default function JobOrdersContent() {
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setSearchParams(tempSearch);
-    setCurrentPage(1);
     setIsSearchExpanded(false);
-    fetchJobOrders(tempSearch, 1);
+    setActiveSearch(tempSearch);
+    setCurrentPage(1);
   };
 
   const handleClearSearch = () => {
     setTempSearch(EMPTY_SEARCH);
-    setSearchParams(EMPTY_SEARCH);
+    setActiveSearch(EMPTY_SEARCH);
     setCurrentPage(1);
-    fetchJobOrders(EMPTY_SEARCH, 1);
   };
 
   const [isSyncing, setIsSyncing] = useState(false);
@@ -164,7 +208,7 @@ export default function JobOrdersContent() {
     try {
       setIsSyncing(true);
       await jobOrderService.syncJobs();
-      await fetchJobOrders(searchParams, currentPage);
+      await fetchJobOrders(activeSearch, currentPage);
     } catch {
       setError("เกิดข้อผิดพลาดในการ Sync ข้อมูล");
     } finally {
@@ -174,7 +218,6 @@ export default function JobOrdersContent() {
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
-    fetchJobOrders(searchParams, page);
   };
 
   return (
@@ -333,6 +376,7 @@ export default function JobOrdersContent() {
           <table className={dt.table}>
             <thead className={dt.thead}>
               <tr>
+                <th className={`${dt.thCenter} w-12`}></th>
                 <th className={`${dt.thCenter} w-36`}>Job No.</th>
                 <th className={dt.th}>รายละเอียดสินค้า</th>
                 <th className={`${dt.th} w-40`}>จำนวนสั่งผลิต (ชิ้น)</th>
@@ -343,10 +387,10 @@ export default function JobOrdersContent() {
             </thead>
             <tbody className={dt.tbody}>
               {isLoading ? (
-                <TableLoader colSpan={6} />
+                <TableLoader colSpan={7} />
               ) : error ? (
                 <tr>
-                  <td colSpan={6} className={dt.empty}>
+                  <td colSpan={7} className={dt.empty}>
                     <span className="text-error-500">{error}</span>
                   </td>
                 </tr>
@@ -354,58 +398,134 @@ export default function JobOrdersContent() {
                 jobs.map((job) => {
                   const badge =
                     STATUS_BADGE[job.statusCode] ?? DEFAULT_STATUS_BADGE;
+                  const fmtCount = (v: number | null) =>
+                    v == null ? "-" : v.toLocaleString();
+                  const isExpanded = expandedJobs[job.jobNo] ?? false;
                   return (
-                    <tr key={job.jobNo} className={dt.tr}>
-                      <td className={dt.tdCenter}>
-                        <span className="text-brand-600 dark:text-brand-400 font-bold">
-                          {job.jobNo}
-                        </span>
-                      </td>
-                      <td className={dt.td}>
-                        <div className="font-bold text-gray-800 dark:text-white/90">
-                          {job.productCode}
-                        </div>
-                        <div className="text-[11px] italic text-gray-500 dark:text-gray-400">
-                          รหัสย่อ : {job.shortCode}
-                        </div>
-                      </td>
-                      <td className={`${dt.td} font-semibold`}>
-                        {job.quantity.toLocaleString()}
-                      </td>
-                      <td className={dt.tdMuted}>
-                        {formatDate(job.orderDate)}
-                      </td>
-                      <td className={dt.tdCenter}>
-                        <Badge variant="light" color={badge.color} size="sm">
-                          {job.statusName}
-                        </Badge>
-                      </td>
-                      <td className={dt.td}>
-                        <div className="flex items-center justify-center gap-2">
-                          {canCreate && (job.statusCode === "PENDING_MAT" ||
-                            job.statusCode === "MAT_ISSUED") && (
-                              <button
-                                title={
-                                  job.statusCode === "PENDING_MAT"
-                                    ? "สร้างใบเบิกวัตถุดิบ"
-                                    : "แก้ไขใบเบิกวัตถุดิบ"
-                                }
-                                onClick={() =>
-                                  router.push(`/production/materials/${job.id}`)
-                                }
-                                className="border-success-200 bg-success-50 text-success-600 hover:border-success-600 hover:bg-success-600 dark:border-success-800 dark:bg-success-900/30 dark:text-success-400 flex items-center justify-center rounded-lg border p-2 shadow-sm transition hover:text-white active:scale-90"
-                              >
-                                <Plus className="h-4 w-4" />
-                              </button>
+                    <React.Fragment key={job.jobNo}>
+                      <tr
+                        className={`${dt.tr} ${isExpanded ? "bg-blue-50/50 dark:bg-blue-900/10" : ""}`}
+                      >
+                        <td className={dt.tdCenter}>
+                          <button
+                            onClick={() => toggleExpand(job.jobNo)}
+                            className="rounded-lg border border-transparent p-1 shadow-sm transition-all hover:border-gray-200 hover:bg-white dark:hover:border-gray-600 dark:hover:bg-gray-800"
+                          >
+                            {isExpanded ? (
+                              <ChevronUp size={16} className="text-brand-600" />
+                            ) : (
+                              <ChevronDown
+                                size={16}
+                                className="text-gray-400"
+                              />
                             )}
-                        </div>
-                      </td>
-                    </tr>
+                          </button>
+                        </td>
+                        <td className={dt.tdCenter}>
+                          <span className="text-brand-600 dark:text-brand-400 font-bold">
+                            {job.jobNo}
+                          </span>
+                        </td>
+                        <td className={dt.td}>
+                          <div className="font-bold text-gray-800 dark:text-white/90">
+                            {job.productCode}
+                          </div>
+                          <div className="text-[11px] italic text-gray-500 dark:text-gray-400">
+                            รหัสย่อ : {job.shortCode}
+                          </div>
+                        </td>
+                        <td className={`${dt.td} font-semibold`}>
+                          {job.quantity.toLocaleString()}
+                        </td>
+                        <td className={dt.tdMuted}>
+                          {formatDate(job.orderDate)}
+                        </td>
+                        <td className={dt.tdCenter}>
+                          <Badge variant="light" color={badge.color} size="sm">
+                            {job.statusName}
+                          </Badge>
+                        </td>
+                        <td className={dt.td}>
+                          <div className="flex items-center justify-center gap-2">
+                            {canCreate && (job.statusCode === "PENDING_MAT" ||
+                              job.statusCode === "MAT_ISSUED") && (
+                                <button
+                                  title={
+                                    job.statusCode === "PENDING_MAT"
+                                      ? "สร้างใบเบิกวัตถุดิบ"
+                                      : "แก้ไขใบเบิกวัตถุดิบ"
+                                  }
+                                  onClick={() =>
+                                    router.push(`/production/materials/${job.id}`)
+                                  }
+                                  className="border-success-200 bg-success-50 text-success-600 hover:border-success-600 hover:bg-success-600 dark:border-success-800 dark:bg-success-900/30 dark:text-success-400 flex items-center justify-center rounded-lg border p-2 shadow-sm transition hover:text-white active:scale-90"
+                                >
+                                  <Plus className="h-4 w-4" />
+                                </button>
+                              )}
+                          </div>
+                        </td>
+                      </tr>
+
+                      {isExpanded && (
+                        <tr>
+                          <td
+                            colSpan={7}
+                            className="bg-gray-50/30 px-8 py-4 dark:bg-gray-900/20"
+                          >
+                            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800/50">
+                              <table className="w-full border-collapse text-left text-xs">
+                                <thead className="bg-gray-900 text-white dark:bg-gray-950">
+                                  <tr>
+                                    <th className="px-6 py-2.5 text-center font-black uppercase">
+                                      จน. ม้วน
+                                    </th>
+                                    <th className="px-6 py-2.5 text-center font-black uppercase">
+                                      จน. เฟรม แวค
+                                    </th>
+                                    <th className="px-6 py-2.5 text-center font-black uppercase">
+                                      จน. ตัด
+                                    </th>
+                                    <th className="px-6 py-2.5 text-center font-black uppercase">
+                                      จน. แกะ
+                                    </th>
+                                  </tr>
+                                </thead>
+                                <tbody className="font-medium text-gray-600 dark:text-gray-300">
+                                  <tr className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/30">
+                                    <td
+                                      className={`px-6 py-3 text-center font-black ${job.rollCount == null ? "text-gray-400" : "text-gray-700 dark:text-gray-300"}`}
+                                    >
+                                      {fmtCount(job.rollCount)}
+                                    </td>
+                                    <td
+                                      className={`px-6 py-3 text-center font-black ${job.vacPieces == null ? "text-gray-400" : "text-gray-700 dark:text-gray-300"}`}
+                                    >
+                                      {fmtCount(job.vacPieces)}
+                                    </td>
+                                    <td
+                                      className={`px-6 py-3 text-center font-black ${job.cutPieces == null ? "text-gray-400" : "text-gray-700 dark:text-gray-300"}`}
+                                    >
+                                      {fmtCount(job.cutPieces)}
+                                    </td>
+                                    <td
+                                      className={`px-6 py-3 text-center font-black ${job.demoldPieces == null ? "text-gray-400" : "text-gray-700 dark:text-gray-300"}`}
+                                    >
+                                      {fmtCount(job.demoldPieces)}
+                                    </td>
+                                  </tr>
+                                </tbody>
+                              </table>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
                   );
                 })
               ) : (
                 <tr>
-                  <td colSpan={6} className={dt.empty}>
+                  <td colSpan={7} className={dt.empty}>
                     ไม่พบข้อมูลที่ค้นหา...
                   </td>
                 </tr>

@@ -242,37 +242,58 @@ export default function CuttingDetailContent({ id }: CuttingDetailContentProps) 
     try {
       setIsSaving(true);
 
-      // --- Validate: ค่าบันทึกรวมต้องไม่เกิน Molding ---
+      // --- Validate: ค่าบันทึกรวม (ทุกวัน) ต้องไม่เกิน Molding (VAC frames) ---
       const uniqueJobOrderIds = [...new Set(localItems.map((item) => item.jobOrderId))];
       if (uniqueJobOrderIds.length > 0) {
-        const moldingRes = await cuttingService.getMoldingTotals(uniqueJobOrderIds);
+        // ส่ง excludeCuttingId = id ของ cutting session ปัจจุบัน เพื่อไม่นับซ้ำ
+        const moldingRes = await cuttingService.getMoldingTotals(uniqueJobOrderIds, id);
         if (moldingRes.data.success && moldingRes.data.data) {
           const moldingMap = new Map(
             moldingRes.data.data.map((m) => [m.jobOrderId, m])
           );
 
-          // Aggregate cutting totals per jobOrderId
-          const cuttingByJob: Record<string, { total: number; jobNo: string }> = {};
+          // Aggregate cutting totals (current session only) per jobOrderId
+          const cuttingByJob: Record<string, { current: number; jobNo: string }> = {};
           localItems.forEach((item) => {
             const ct = columnTotals[item.id];
             const itemTotal = (ct?.qtyA ?? 0) + (ct?.qtyB ?? 0);
             if (!cuttingByJob[item.jobOrderId]) {
-              cuttingByJob[item.jobOrderId] = { total: 0, jobNo: item.jobNo ?? "-" };
+              cuttingByJob[item.jobOrderId] = { current: 0, jobNo: item.jobNo ?? "-" };
             }
-            cuttingByJob[item.jobOrderId].total += itemTotal;
+            cuttingByJob[item.jobOrderId].current += itemTotal;
           });
 
-          // Compare
+          // Compare existing (other days) + current (this session) vs molding total
           const exceeded: ExceededJob[] = [];
           for (const [jobOrderId, cutting] of Object.entries(cuttingByJob)) {
             const molding = moldingMap.get(jobOrderId);
             const moldingTotal = molding?.totalQty ?? 0;
-            if (cutting.total > moldingTotal) {
+            const existingByDate = molding?.existingCuttingByDate ?? [];
+            const existing = molding?.existingCuttingTotal ?? 0;
+            const grandTotal = existing + cutting.current;
+            if (grandTotal > moldingTotal) {
+              // Build per-date breakdown so user understands where the grand total came from.
+              // Backend already excludes the current session, so append it here.
+              const breakdown = existingByDate.map((d) => ({
+                date: d.date,
+                total: d.total,
+                isCurrent: false,
+              }));
+              if (cutting.current > 0 && detail?.cuttingDate) {
+                breakdown.push({
+                  date: detail.cuttingDate,
+                  total: cutting.current,
+                  isCurrent: true,
+                });
+              }
+              breakdown.sort((a, b) => a.date.localeCompare(b.date));
+
               exceeded.push({
                 jobNo: cutting.jobNo,
-                cuttingTotal: cutting.total,
+                cuttingTotal: grandTotal,
                 moldingTotal,
-                overAmount: cutting.total - moldingTotal,
+                overAmount: grandTotal - moldingTotal,
+                breakdown,
               });
             }
           }
@@ -364,7 +385,13 @@ export default function CuttingDetailContent({ id }: CuttingDetailContentProps) 
         </div>
         <div className="flex gap-2">
           <button
-            onClick={() => router.push("/production/cutting")}
+            onClick={() => {
+              if (window.history.length > 1) {
+                router.back();
+              } else {
+                router.push("/production/cutting");
+              }
+            }}
             className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-bold text-gray-600 shadow-sm transition hover:bg-gray-50 active:scale-95 dark:border-gray-700 dark:bg-white/[0.05] dark:text-gray-300"
           >
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -629,7 +656,6 @@ export default function CuttingDetailContent({ id }: CuttingDetailContentProps) 
         isOpen={isJobModalOpen}
         onClose={() => setIsJobModalOpen(false)}
         onConfirm={handleAddJob}
-        existingJobOrderIds={localItems.map((i) => i.jobOrderId)}
       />
       <AddStaffModal
         isOpen={isStaffModalOpen}

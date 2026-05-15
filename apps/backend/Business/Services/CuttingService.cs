@@ -275,7 +275,7 @@ public class CuttingService : ICuttingService
             .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
 
         var query = _unitOfWork.Repository<JobOrder>().Query()
-            .Where(j => j.IsCancelled != true && j.JobStatus == "IN_PRODUCTION");
+            .Where(j => j.IsCancelled != true && (j.JobStatus == "IN_PRODUCTION" || j.JobStatus == "COMPLETED"));
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -313,7 +313,7 @@ public class CuttingService : ICuttingService
         }).ToList();
     }
 
-    public async Task<List<MoldingTotalDto>> GetMoldingTotalsAsync(List<Guid> jobOrderIds)
+    public async Task<List<MoldingTotalDto>> GetMoldingTotalsAsync(List<Guid> jobOrderIds, Guid? excludeCuttingId = null)
     {
         if (jobOrderIds == null || jobOrderIds.Count == 0)
             return new List<MoldingTotalDto>();
@@ -358,6 +358,38 @@ public class CuttingService : ICuttingService
                 });
             }
         }
+
+        // Existing cut totals across other sessions (cross-day) — same job, exclude current session,
+        // grouped per CuttingDate so the modal can show a breakdown
+        var cuttingStaffQuery = _unitOfWork.Repository<CuttingStaff>().Query()
+            .Where(cs => jobOrderIds.Contains(cs.CuttingItem.JobOrderId));
+
+        if (excludeCuttingId.HasValue)
+            cuttingStaffQuery = cuttingStaffQuery.Where(cs => cs.CuttingId != excludeCuttingId.Value);
+
+        var existingByJobAndDate = await cuttingStaffQuery
+            .GroupBy(cs => new { cs.CuttingItem.JobOrderId, cs.Cutting.CuttingDate })
+            .Select(g => new
+            {
+                g.Key.JobOrderId,
+                g.Key.CuttingDate,
+                Total = g.Sum(cs => (cs.QtyA ?? 0) + (cs.QtyB ?? 0)),
+            })
+            .ToListAsync();
+
+        var existingByJob = existingByJobAndDate
+            .GroupBy(x => x.JobOrderId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Select(x => new CuttingByDateDto
+                {
+                    Date = x.CuttingDate,
+                    Total = x.Total,
+                }).OrderBy(d => d.Date).ToList()
+            );
+
+        foreach (var r in results)
+            r.ExistingCuttingByDate = existingByJob.GetValueOrDefault(r.JobOrderId, new List<CuttingByDateDto>());
 
         return results;
     }

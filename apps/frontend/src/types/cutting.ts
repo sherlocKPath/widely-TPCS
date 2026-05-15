@@ -114,10 +114,17 @@ export interface MachineLookupDto {
   machineName: string | null;
 }
 
+export interface CuttingByDateDto {
+  date: string; // ISO YYYY-MM-DD
+  total: number;
+}
+
 export interface MoldingTotalDto {
   jobOrderId: string;
   jobNo: string | null;
   totalQtyA: number;
   totalQtyB: number;
   totalQty: number;
+  existingCuttingByDate: CuttingByDateDto[];
+  existingCuttingTotal: number;
 }

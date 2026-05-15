@@ -67,7 +67,11 @@
       "Bash(find \"D:/WidelyNext/Thepvimol/Code/tpcs/apps/frontend/src/app/\\(admin\\)/production\" -type d -name \"*material*\")",
       "Bash(find \"D:/WidelyNext/Thepvimol/Code/tpcs/apps/frontend/src/app/\\(admin\\)/production/molding\" -type f -name \"*.tsx\")",
       "Bash(wc -l /d/WidelyNext/Thepvimol/Code/tpcs/apps/frontend/src/app/\\\\\\(admin\\\\\\)/production/demold/[id]/DemoldDetailContent.tsx)",
-      "Bash(find \"D:\\\\WidelyNext\\\\Thepvimol\\\\Code\\\\tpcs\\\\apps\\\\frontend\\\\src\\\\app\\\\\\(admin\\)\\\\production\\\\molding\" -name \"*.tsx\" -type f)"
+      "Bash(find \"D:\\\\WidelyNext\\\\Thepvimol\\\\Code\\\\tpcs\\\\apps\\\\frontend\\\\src\\\\app\\\\\\(admin\\)\\\\production\\\\molding\" -name \"*.tsx\" -type f)",
+      "PowerShell(dotnet build D:\\\\WidelyNext\\\\Thepvimol\\\\Code\\\\tpcs\\\\apps\\\\backend\\\\TPCS.Api.csproj --nologo -v quiet 2>&1)",
+      "PowerShell(dotnet build D:\\\\WidelyNext\\\\Thepvimol\\\\Code\\\\tpcs\\\\apps\\\\backend\\\\TPCS.Api.csproj --nologo -v quiet -t:CoreCompile 2>&1 | Select-String -Pattern \"error|Error\" -CaseSensitive | Where-Object { $_ -notmatch \"MSB30\\(26|27|21\\)\" } | Select-Object -Last 20)",
+      "Bash(git checkout *)",
+      "Bash(git push *)"
     ]
   }
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import {
   Plus,
   Search,
@@ -43,21 +43,51 @@ const formatDate = (dateString: string) => {
   }
 };
 
+function readUrlState(): { page: number; search: typeof EMPTY_SEARCH } {
+  if (typeof window === "undefined") {
+    return { page: 1, search: EMPTY_SEARCH };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const page = Math.max(1, parseInt(params.get("page") || "1", 10) || 1);
+  return {
+    page,
+    search: {
+      startDate: params.get("startDate") || "",
+      endDate: params.get("endDate") || "",
+    },
+  };
+}
+
 export default function WarehouseOutboundContent() {
   const { canCreate, canEdit, canDelete } = usePermission("/warehouse");
   const router = useRouter();
+  const pathname = usePathname();
 
   const [summaryData, setSummaryData] = useState<WarehouseOutboundSummaryItem[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(() => readUrlState().page);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   // Search State
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
-  const [tempSearch, setTempSearch] = useState(EMPTY_SEARCH);
-  const [searchParams, setSearchParams] = useState(EMPTY_SEARCH);
+  const [searchParams, setSearchParams] = useState(() => readUrlState().search);
+  const [tempSearch, setTempSearch] = useState(searchParams);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (currentPage > 1) params.set("page", String(currentPage));
+    if (searchParams.startDate)
+      params.set("startDate", searchParams.startDate);
+    if (searchParams.endDate) params.set("endDate", searchParams.endDate);
+    const qs = params.toString();
+    const newUrl = qs ? `${pathname}?${qs}` : pathname;
+    const current = window.location.pathname + window.location.search;
+    if (current !== newUrl) {
+      window.history.replaceState(null, "", newUrl);
+    }
+  }, [currentPage, searchParams, pathname]);
 
   // Modal State
   const [showCreateModal, setShowCreateModal] = useState(false);

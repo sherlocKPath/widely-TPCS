@@ -28,10 +28,11 @@ public class MaterialService : IMaterialService
         var productLookup = await _thepvimolDb.VwProducts
             .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
 
-        // 2. ดึง JobOrder ที่สถานะ PENDING_MAT หรือ MAT_ISSUED (ไม่ cancelled) พร้อม MaterialRequisitions
+        // 2. ดึง JobOrder ที่สถานะ PENDING_MAT, MAT_ISSUED หรือ IN_PRODUCTION (ไม่ cancelled) พร้อม MaterialRequisitions
+        //    รวม IN_PRODUCTION เพื่อให้เบิกวัตถุดิบเพิ่มได้กรณีผลิตหลายวัน
         var query = _unitOfWork.Repository<JobOrder>().Query()
             .Include(j => j.MaterialRequisitions)
-            .Where(j => !j.IsCancelled && (j.JobStatus == "PENDING_MAT" || j.JobStatus == "MAT_ISSUED"));
+            .Where(j => !j.IsCancelled && (j.JobStatus == "PENDING_MAT" || j.JobStatus == "MAT_ISSUED" || j.JobStatus == "IN_PRODUCTION" || j.JobStatus == "COMPLETED"));
 
         // 3. Apply group-level filters (ระดับ JobOrder)
         if (!string.IsNullOrWhiteSpace(filter.JobNo))
@@ -200,9 +201,12 @@ public class MaterialService : IMaterialService
             });
         }
 
-        // เปลี่ยนสถานะ job_order เป็น MAT_ISSUED
-        jobOrder.JobStatus = "MAT_ISSUED";
-        _unitOfWork.Repository<JobOrder>().Update(jobOrder);
+        // เปลี่ยนสถานะ job_order เป็น MAT_ISSUED (เฉพาะตอนยังเป็น PENDING_MAT — รักษาสถานะ IN_PRODUCTION / COMPLETED ไว้)
+        if (jobOrder.JobStatus == "PENDING_MAT")
+        {
+            jobOrder.JobStatus = "MAT_ISSUED";
+            _unitOfWork.Repository<JobOrder>().Update(jobOrder);
+        }
 
         await _unitOfWork.SaveChangesAsync();
     }
@@ -268,9 +272,12 @@ public class MaterialService : IMaterialService
             }
         }
 
-        // เปลี่ยนสถานะ job_order เป็น MAT_ISSUED
-        jobOrder.JobStatus = "MAT_ISSUED";
-        _unitOfWork.Repository<JobOrder>().Update(jobOrder);
+        // เปลี่ยนสถานะ job_order เป็น MAT_ISSUED (เฉพาะตอนยังเป็น PENDING_MAT — รักษาสถานะ IN_PRODUCTION / COMPLETED ไว้)
+        if (jobOrder.JobStatus == "PENDING_MAT")
+        {
+            jobOrder.JobStatus = "MAT_ISSUED";
+            _unitOfWork.Repository<JobOrder>().Update(jobOrder);
+        }
 
         await _unitOfWork.SaveChangesAsync();
     }

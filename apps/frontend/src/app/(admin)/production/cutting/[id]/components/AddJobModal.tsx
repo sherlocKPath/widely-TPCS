@@ -20,10 +20,9 @@ interface AddJobModalProps {
     productShortName: string | null;
     machineCode: string;
   }) => void;
-  existingJobOrderIds: string[];
 }
 
-export default function AddJobModal({ isOpen, onClose, onConfirm, existingJobOrderIds }: AddJobModalProps) {
+export default function AddJobModal({ isOpen, onClose, onConfirm }: AddJobModalProps) {
   const [jobOrders, setJobOrders] = useState<JobOrderLookupDto[]>([]);
   const [isLoadingJobs, setIsLoadingJobs] = useState(false);
   const [selectedJob, setSelectedJob] = useState<JobOrderLookupDto | null>(null);
@@ -61,7 +60,7 @@ export default function AddJobModal({ isOpen, onClose, onConfirm, existingJobOrd
       .lookupJobOrders()
       .then((res) => {
         if (isMounted && res.data.success && res.data.data) {
-          setJobOrders(res.data.data.filter((j) => !existingJobOrderIds.includes(j.id)));
+          setJobOrders(res.data.data);
         }
       })
       .catch(() => {
@@ -71,7 +70,7 @@ export default function AddJobModal({ isOpen, onClose, onConfirm, existingJobOrd
         if (isMounted) setIsLoadingJobs(false);
       });
     return () => { isMounted = false; };
-  }, [isOpen, existingJobOrderIds]);
+  }, [isOpen]);
 
   // Load machines when modal opens
   useEffect(() => {

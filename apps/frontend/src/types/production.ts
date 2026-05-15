@@ -8,6 +8,10 @@ export interface JobOrderItem {
   statusCode: string;
   statusName: string;
   hasMoldingRecord: boolean;
+  rollCount: number | null;
+  vacPieces: number | null;
+  cutPieces: number | null;
+  demoldPieces: number | null;
 }
 
 export interface PaginatedResult<T> {

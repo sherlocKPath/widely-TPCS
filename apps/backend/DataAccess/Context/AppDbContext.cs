@@ -934,6 +934,9 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.QtyA).HasColumnName("qty_a");
             entity.Property(e => e.QtyB).HasColumnName("qty_b");
             entity.Property(e => e.QtyDefect).HasColumnName("qty_defect");
+            entity.Property(e => e.RollQty)
+                .HasPrecision(10, 2)
+                .HasColumnName("roll_qty");
             entity.Property(e => e.Seq).HasColumnName("seq");
             entity.Property(e => e.Shift)
                 .HasMaxLength(20)

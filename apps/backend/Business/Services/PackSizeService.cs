@@ -160,6 +160,23 @@ namespace TPCS.Api.Business.Services
             };
         }
 
+        public async Task<List<PackSizeUsageDto>> GetUsagesAsync(Guid id)
+        {
+            return await _unitOfWork.Repository<DemoldItem>().Query()
+                .Where(di => di.PackSizeId == id)
+                .OrderByDescending(di => di.Demold.DemoldDate)
+                .Select(di => new PackSizeUsageDto
+                {
+                    DemoldId = di.DemoldId,
+                    DemoldDate = di.Demold.DemoldDate,
+                    ShiftName = di.Demold.Shift != null ? di.Demold.Shift.Name : null,
+                    JobNo = di.JobNo,
+                    ProductCode = di.ProductCode,
+                    TotalQty = di.DemoldStaffs.Sum(ds => (ds.QtyA ?? 0) + (ds.QtyB ?? 0)),
+                })
+                .ToListAsync();
+        }
+
         public async Task DeleteAsync(Guid id)
         {
             var repo = _unitOfWork.Repository<ItemPackSize>();

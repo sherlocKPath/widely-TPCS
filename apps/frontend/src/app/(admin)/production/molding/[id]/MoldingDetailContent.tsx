@@ -108,7 +108,11 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
   }, [loadDetail]);
 
   const handleBack = () => {
-    router.push("/production/molding");
+    if (window.history.length > 1) {
+      router.back();
+    } else {
+      router.push("/production/molding");
+    }
   };
 
   const toggleGroup = (groupKey: string) => {
@@ -513,9 +517,12 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                                     <div className="text-[10px] font-bold uppercase italic text-slate-400">
                                       Seq : {rec.seq ?? "-"}
                                     </div>
+                                    <div className="text-[10px] font-bold uppercase italic text-slate-400">
+                                      จน.ม้วน : {rec.rollQty != null ? rec.rollQty.toFixed(2) : "-"}
+                                    </div>
                                   </td>
                                   <td className="bg-blue-50/20 px-6 py-4 text-center font-bold text-blue-700">
-                                    {rec.weight ?? "-"}
+                                    {rec.weight != null ? rec.weight.toFixed(2) : "-"}
                                   </td>
                                   <td className="px-6 py-4 text-center font-medium text-slate-500">
                                     {rec.thicknessBeforeVac ?? "-"} / {rec.thicknessAfterVac ?? "-"}
@@ -559,7 +566,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                                 Subtotal (Lot {records[0].lotNo ?? "N/A"})
                               </td>
                               <td className="px-6 py-3 text-center font-black text-blue-800">
-                                {groupWeight.toFixed(1)}
+                                {groupWeight.toFixed(2)}
                               </td>
                               <td colSpan={2} className="bg-slate-100/50"></td>
                               <td className="border-x border-slate-200 px-6 py-3 text-center text-sm text-emerald-600">
@@ -594,7 +601,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                       Total All Lots Summation
                     </td>
                     <td className="px-6 py-5 text-center text-lg font-black text-blue-400">
-                      {totals.weight.toFixed(1)}
+                      {totals.weight.toFixed(2)}
                     </td>
                     <td colSpan={2} className="bg-slate-900/50"></td>
                     <td className="px-6 py-5 text-center text-xl font-black text-emerald-400">

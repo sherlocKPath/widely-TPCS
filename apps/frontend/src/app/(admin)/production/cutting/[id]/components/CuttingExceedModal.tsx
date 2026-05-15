@@ -3,12 +3,24 @@
 import React from "react";
 import { Modal } from "@/components/ui/modal";
 
+export interface ExceededJobBreakdown {
+  date: string; // ISO YYYY-MM-DD
+  total: number;
+  isCurrent: boolean;
+}
+
 export interface ExceededJob {
   jobNo: string;
   cuttingTotal: number;
   moldingTotal: number;
   overAmount: number;
+  breakdown: ExceededJobBreakdown[];
 }
+
+const formatShortDate = (iso: string): string => {
+  const parts = iso.split("-");
+  return parts.length >= 3 ? `${parts[2]}/${parts[1]}` : iso;
+};
 
 interface CuttingExceedModalProps {
   isOpen: boolean;
@@ -70,12 +82,28 @@ export default function CuttingExceedModal({
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
               {exceededJobs.map((job, idx) => (
-                <tr key={idx}>
+                <tr key={idx} className="align-top">
                   <td className="px-3 py-2.5 font-medium text-gray-800 dark:text-gray-200">
                     {job.jobNo}
                   </td>
-                  <td className="px-3 py-2.5 text-right font-bold text-gray-700 dark:text-gray-300">
-                    {job.cuttingTotal.toLocaleString()}
+                  <td className="px-3 py-2.5 text-right">
+                    <div className="font-bold text-gray-700 dark:text-gray-300">
+                      {job.cuttingTotal.toLocaleString()}
+                    </div>
+                    {job.breakdown.length > 0 && (
+                      <div className="mt-1 space-y-0.5 text-[10px] font-normal text-gray-400 dark:text-gray-500">
+                        {job.breakdown.map((d, i) => (
+                          <div key={i}>
+                            {formatShortDate(d.date)}: {d.total.toLocaleString()}
+                            {d.isCurrent && (
+                              <span className="ml-1 font-semibold text-amber-500">
+                                (ครั้งนี้)
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </td>
                   <td className="px-3 py-2.5 text-right text-gray-500 dark:text-gray-400">
                     {job.moldingTotal.toLocaleString()}

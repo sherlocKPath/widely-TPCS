@@ -285,7 +285,7 @@ public class DemoldService : IDemoldService
 
         var query = _unitOfWork.Repository<JobOrder>().Query()
             .Where(j => j.IsCancelled != true)
-            .Where(j => j.JobStatus == "IN_PRODUCTION");
+            .Where(j => j.JobStatus == "IN_PRODUCTION" || j.JobStatus == "COMPLETED");
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -361,21 +361,30 @@ public class DemoldService : IDemoldService
             demoldStaffQuery = demoldStaffQuery.Where(ds => ds.DemoldId != excludeDemoldId.Value);
 
         var existingDemold = await demoldStaffQuery
-            .GroupBy(ds => new { ds.DemoldItem.JobOrderId, ds.DemoldItem.PackSizeAmount })
+            .GroupBy(ds => new { ds.DemoldItem.JobOrderId, ds.DemoldItem.PackSizeAmount, ds.Demold.DemoldDate })
             .Select(g => new
             {
                 g.Key.JobOrderId,
                 g.Key.PackSizeAmount,
+                g.Key.DemoldDate,
                 TotalPacks = g.Sum(ds => ds.QtySum ?? 0),
             })
             .ToListAsync();
 
-        // Convert packs to pieces and aggregate per JobOrderId
-        var existingDemoldPieces = existingDemold
+        // Convert packs to pieces, then aggregate per (JobOrderId, DemoldDate) to build a date breakdown
+        var existingDemoldByJob = existingDemold
             .GroupBy(x => x.JobOrderId)
             .ToDictionary(
                 g => g.Key,
-                g => g.Sum(x => (double)x.TotalPacks * x.PackSizeAmount)
+                g => g
+                    .GroupBy(x => x.DemoldDate)
+                    .Select(dg => new DemoldByDateDto
+                    {
+                        Date = dg.Key,
+                        Pieces = dg.Sum(x => (double)x.TotalPacks * x.PackSizeAmount),
+                    })
+                    .OrderBy(d => d.Date)
+                    .ToList()
             );
 
         // 4. Get JobNo for each job
@@ -399,7 +408,7 @@ public class DemoldService : IDemoldService
             MoldingTotalQty = moldingTotals.GetValueOrDefault(jo.Id, 0),
             HasCutting = jobsWithCutting.Contains(jo.Id),
             MolPiece = !string.IsNullOrEmpty(jo.JobNo) && vwOrders.TryGetValue(jo.JobNo, out var mp) ? mp : null,
-            ExistingDemoldPieces = existingDemoldPieces.GetValueOrDefault(jo.Id, 0),
+            ExistingDemoldByDate = existingDemoldByJob.GetValueOrDefault(jo.Id, new List<DemoldByDateDto>()),
         }).ToList();
     }
 }

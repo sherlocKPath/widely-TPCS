@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import {
   PackageOpen,
   Search,
@@ -56,8 +56,26 @@ const EMPTY_CREATE_FORM = {
   shiftId: null as number | null,
 };
 
+function readUrlState(): { page: number; search: typeof EMPTY_SEARCH } {
+  if (typeof window === "undefined") {
+    return { page: 1, search: EMPTY_SEARCH };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const page = Math.max(1, parseInt(params.get("page") || "1", 10) || 1);
+  return {
+    page,
+    search: {
+      jobNo: params.get("jobNo") || "",
+      productCode: params.get("productCode") || "",
+      startDate: params.get("startDate") || "",
+      endDate: params.get("endDate") || "",
+    },
+  };
+}
+
 export default function DemoldContent() {
   const router = useRouter();
+  const pathname = usePathname();
   const { canCreate } = usePermission("/production/demold");
   const [records, setRecords] = useState<DemoldListDto[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -66,9 +84,26 @@ export default function DemoldContent() {
   const [error, setError] = useState<string | null>(null);
 
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
-  const [tempSearch, setTempSearch] = useState(EMPTY_SEARCH);
-  const [activeSearch, setActiveSearch] = useState(EMPTY_SEARCH);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(() => readUrlState().page);
+  const [activeSearch, setActiveSearch] = useState(() => readUrlState().search);
+  const [tempSearch, setTempSearch] = useState(activeSearch);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (currentPage > 1) params.set("page", String(currentPage));
+    if (activeSearch.jobNo) params.set("jobNo", activeSearch.jobNo);
+    if (activeSearch.productCode)
+      params.set("productCode", activeSearch.productCode);
+    if (activeSearch.startDate)
+      params.set("startDate", activeSearch.startDate);
+    if (activeSearch.endDate) params.set("endDate", activeSearch.endDate);
+    const qs = params.toString();
+    const newUrl = qs ? `${pathname}?${qs}` : pathname;
+    const current = window.location.pathname + window.location.search;
+    if (current !== newUrl) {
+      window.history.replaceState(null, "", newUrl);
+    }
+  }, [currentPage, activeSearch, pathname]);
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
@@ -114,8 +149,8 @@ export default function DemoldContent() {
   }, []);
 
   useEffect(() => {
-    fetchList(EMPTY_SEARCH, 1);
-  }, [fetchList]);
+    fetchList(activeSearch, currentPage);
+  }, [fetchList, activeSearch, currentPage]);
 
   // Load shifts for create modal
   useEffect(() => {
@@ -141,19 +176,16 @@ export default function DemoldContent() {
     setActiveSearch(tempSearch);
     setCurrentPage(1);
     setIsSearchExpanded(false);
-    fetchList(tempSearch, 1);
   };
 
   const handleClearSearch = () => {
     setTempSearch(EMPTY_SEARCH);
     setActiveSearch(EMPTY_SEARCH);
     setCurrentPage(1);
-    fetchList(EMPTY_SEARCH, 1);
   };
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
-    fetchList(activeSearch, page);
   };
 
   const isCreateFormValid = () => {

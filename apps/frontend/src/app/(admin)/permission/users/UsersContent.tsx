@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { Modal } from "@/components/ui/modal";
 import {
   PlusIcon,
@@ -63,26 +63,70 @@ function getRoleBadgeColor(roleCode: string) {
   return ROLE_BADGE_COLORS[roleCode.toUpperCase()] || DEFAULT_BADGE;
 }
 
+type UserFilters = {
+  username: string;
+  name: string;
+  role: string;
+  status: string;
+};
+
+const EMPTY_FILTERS: UserFilters = {
+  username: "",
+  name: "",
+  role: "",
+  status: "",
+};
+
+function readUrlState(): { page: number; filters: UserFilters } {
+  if (typeof window === "undefined") {
+    return { page: 1, filters: EMPTY_FILTERS };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const page = Math.max(1, parseInt(params.get("page") || "1", 10) || 1);
+  return {
+    page,
+    filters: {
+      username: params.get("username") || "",
+      name: params.get("name") || "",
+      role: params.get("role") || "",
+      status: params.get("status") || "",
+    },
+  };
+}
+
 export default function UsersContent() {
   const router = useRouter();
+  const pathname = usePathname();
   const { canCreate, canEdit, canDelete } = usePermission("/permission/users");
   // ... (State declarations remain same)
   const [users, setUsers] = useState<UserListItem[]>([]);
   const [roles, setRoles] = useState<RoleOption[]>([]);
   const [loading, setLoading] = useState(true);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(() => readUrlState().page);
 
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
-  const [searchUsername, setSearchUsername] = useState("");
-  const [searchName, setSearchName] = useState("");
-  const [searchRole, setSearchRole] = useState("");
-  const [searchStatus, setSearchStatus] = useState("");
-  const [appliedFilters, setAppliedFilters] = useState({
-    username: "",
-    name: "",
-    role: "",
-    status: "",
-  });
+  const [appliedFilters, setAppliedFilters] = useState<UserFilters>(
+    () => readUrlState().filters,
+  );
+  const [searchUsername, setSearchUsername] = useState(appliedFilters.username);
+  const [searchName, setSearchName] = useState(appliedFilters.name);
+  const [searchRole, setSearchRole] = useState(appliedFilters.role);
+  const [searchStatus, setSearchStatus] = useState(appliedFilters.status);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (currentPage > 1) params.set("page", String(currentPage));
+    if (appliedFilters.username) params.set("username", appliedFilters.username);
+    if (appliedFilters.name) params.set("name", appliedFilters.name);
+    if (appliedFilters.role) params.set("role", appliedFilters.role);
+    if (appliedFilters.status) params.set("status", appliedFilters.status);
+    const qs = params.toString();
+    const newUrl = qs ? `${pathname}?${qs}` : pathname;
+    const current = window.location.pathname + window.location.search;
+    if (current !== newUrl) {
+      window.history.replaceState(null, "", newUrl);
+    }
+  }, [currentPage, appliedFilters, pathname]);
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newUser, setNewUser] = useState<CreateUserRequest>({

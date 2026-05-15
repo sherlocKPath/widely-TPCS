@@ -353,6 +353,7 @@ public class ProductionOrderService : IProductionOrderService
             LotNo = request.LotNo,
             MaterialCode = request.MaterialCode,
             MaterialProductionDate = request.MaterialProductionDate,
+            RollQty = request.RollQty,
             Seq = request.Seq,
             ProductionDate = request.ProductionDate,
             Shift = request.Shift,
@@ -432,6 +433,7 @@ public class ProductionOrderService : IProductionOrderService
         record.LotNo = request.LotNo;
         record.MaterialCode = request.MaterialCode;
         record.MaterialProductionDate = request.MaterialProductionDate;
+        record.RollQty = request.RollQty;
         record.Seq = request.Seq;
         record.ProductionDate = request.ProductionDate;
         record.Shift = request.Shift;
@@ -582,6 +584,7 @@ public class ProductionOrderService : IProductionOrderService
                     LotNo              = r.LotNo,
                     MaterialCode       = r.MaterialCode,
                     MaterialProductionDate = r.MaterialProductionDate,
+                    RollQty            = r.RollQty,
                     ProductionDate     = r.ProductionDate,
                     Shift              = r.Shift,
                     Weight             = r.Weight,

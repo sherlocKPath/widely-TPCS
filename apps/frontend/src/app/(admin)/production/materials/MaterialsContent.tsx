@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { materialService } from "@/services/materialService";
 import { masterService } from "@/services/masterService";
 import { jobOrderService } from "@/services/jobOrderService";
@@ -53,6 +53,8 @@ const STATUS_BADGE: Record<
 > = {
   PENDING_MAT: { color: "warning" },
   MAT_ISSUED: { color: "info" },
+  IN_PRODUCTION: { color: "success" },
+  COMPLETED: { color: "error" },
 };
 const DEFAULT_STATUS_BADGE = { color: "light" as const };
 
@@ -63,8 +65,29 @@ function formatDate(value: string | null | undefined): string {
   return format(date, "dd/MM/yyyy");
 }
 
+function readUrlState(): { page: number; search: typeof EMPTY_SEARCH } {
+  if (typeof window === "undefined") {
+    return { page: 1, search: EMPTY_SEARCH };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const page = Math.max(1, parseInt(params.get("page") || "1", 10) || 1);
+  return {
+    page,
+    search: {
+      jobNo: params.get("jobNo") || "",
+      productCode: params.get("productCode") || "",
+      matId: params.get("matId") || "",
+      lotNo: params.get("lotNo") || "",
+      startDate: params.get("startDate") || "",
+      endDate: params.get("endDate") || "",
+      status: params.get("status") || "",
+    },
+  };
+}
+
 export default function MaterialsContent() {
   const router = useRouter();
+  const pathname = usePathname();
   const { canCreate, canEdit } = usePermission("/production/materials");
 
   // List state
@@ -79,9 +102,29 @@ export default function MaterialsContent() {
 
   const [jobStatuses, setJobStatuses] = useState<JobStatusOption[]>([]);
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
-  const [tempSearch, setTempSearch] = useState(EMPTY_SEARCH);
-  const [activeSearch, setActiveSearch] = useState(EMPTY_SEARCH);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(() => readUrlState().page);
+  const [activeSearch, setActiveSearch] = useState(() => readUrlState().search);
+  const [tempSearch, setTempSearch] = useState(activeSearch);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (currentPage > 1) params.set("page", String(currentPage));
+    if (activeSearch.jobNo) params.set("jobNo", activeSearch.jobNo);
+    if (activeSearch.productCode)
+      params.set("productCode", activeSearch.productCode);
+    if (activeSearch.matId) params.set("matId", activeSearch.matId);
+    if (activeSearch.lotNo) params.set("lotNo", activeSearch.lotNo);
+    if (activeSearch.startDate)
+      params.set("startDate", activeSearch.startDate);
+    if (activeSearch.endDate) params.set("endDate", activeSearch.endDate);
+    if (activeSearch.status) params.set("status", activeSearch.status);
+    const qs = params.toString();
+    const newUrl = qs ? `${pathname}?${qs}` : pathname;
+    const current = window.location.pathname + window.location.search;
+    if (current !== newUrl) {
+      window.history.replaceState(null, "", newUrl);
+    }
+  }, [currentPage, activeSearch, pathname]);
 
   const toggleExpand = (jobOrderId: string) => {
     setExpandedJobs((prev) => ({
@@ -140,11 +183,14 @@ export default function MaterialsContent() {
       })
       .catch(() => { });
 
-    fetchList(EMPTY_SEARCH, 1);
     return () => {
       ignore = true;
     };
-  }, [fetchList]);
+  }, []);
+
+  useEffect(() => {
+    fetchList(activeSearch, currentPage);
+  }, [fetchList, activeSearch, currentPage]);
 
   const handleInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
@@ -158,14 +204,12 @@ export default function MaterialsContent() {
     setActiveSearch(tempSearch);
     setCurrentPage(1);
     setIsSearchExpanded(false);
-    fetchList(tempSearch, 1);
   };
 
   const handleClearSearch = () => {
     setTempSearch(EMPTY_SEARCH);
     setActiveSearch(EMPTY_SEARCH);
     setCurrentPage(1);
-    fetchList(EMPTY_SEARCH, 1);
   };
 
   const [isSyncing, setIsSyncing] = useState(false);
@@ -184,7 +228,6 @@ export default function MaterialsContent() {
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
-    fetchList(activeSearch, page);
   };
 
   return (
@@ -348,7 +391,9 @@ export default function MaterialsContent() {
                       .filter(
                         (s) =>
                           s.statusCode === "PENDING_MAT" ||
-                          s.statusCode === "MAT_ISSUED",
+                          s.statusCode === "MAT_ISSUED" ||
+                          s.statusCode === "IN_PRODUCTION" ||
+                          s.statusCode === "COMPLETED",
                       )
                       .map((s) => (
                         <SelectItem key={s.statusCode} value={s.statusCode}>
@@ -489,7 +534,7 @@ export default function MaterialsContent() {
                                 </svg>
                               </button>
                             )}
-                            {canEdit && group.statusCode === "MAT_ISSUED" && (
+                            {canEdit && (group.statusCode === "MAT_ISSUED" || group.statusCode === "IN_PRODUCTION" || group.statusCode === "COMPLETED") && (
                               <button
                                 title="แก้ไขใบเบิกวัตถุดิบ"
                                 onClick={() =>

@@ -15,6 +15,8 @@ public partial class ProductionRecord
 
     public DateOnly? MaterialProductionDate { get; set; }
 
+    public decimal? RollQty { get; set; }
+
     public int? Seq { get; set; }
 
     public DateOnly? ProductionDate { get; set; }

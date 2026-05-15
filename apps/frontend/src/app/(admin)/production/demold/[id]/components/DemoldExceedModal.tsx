@@ -3,13 +3,25 @@
 import React from "react";
 import { Modal } from "@/components/ui/modal";
 
+export interface ExceededDemoldJobBreakdown {
+  date: string; // ISO YYYY-MM-DD
+  pieces: number;
+  isCurrent: boolean;
+}
+
 export interface ExceededDemoldJob {
   jobNo: string;
   demoldTotal: number;
   limit: number;
   overAmount: number;
   hasCutting: boolean;
+  breakdown: ExceededDemoldJobBreakdown[];
 }
+
+const formatShortDate = (iso: string): string => {
+  const parts = iso.split("-");
+  return parts.length >= 3 ? `${parts[2]}/${parts[1]}` : iso;
+};
 
 interface DemoldExceedModalProps {
   isOpen: boolean;
@@ -71,15 +83,31 @@ export default function DemoldExceedModal({
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
               {exceededJobs.map((job, idx) => (
-                <tr key={idx}>
+                <tr key={idx} className="align-top">
                   <td className="px-3 py-2.5 font-medium text-gray-800 dark:text-gray-200">
                     <div>{job.jobNo}</div>
                     <div className="text-[10px] text-gray-400">
                       {job.hasCutting ? "VAC x ชิ้น/เฟรม" : "VAC"}
                     </div>
                   </td>
-                  <td className="px-3 py-2.5 text-right font-bold text-gray-700 dark:text-gray-300">
-                    {job.demoldTotal.toLocaleString()}
+                  <td className="px-3 py-2.5 text-right">
+                    <div className="font-bold text-gray-700 dark:text-gray-300">
+                      {job.demoldTotal.toLocaleString()}
+                    </div>
+                    {job.breakdown.length > 0 && (
+                      <div className="mt-1 space-y-0.5 text-[10px] font-normal text-gray-400 dark:text-gray-500">
+                        {job.breakdown.map((d, i) => (
+                          <div key={i}>
+                            {formatShortDate(d.date)}: {d.pieces.toLocaleString()}
+                            {d.isCurrent && (
+                              <span className="ml-1 font-semibold text-amber-500">
+                                (ครั้งนี้)
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </td>
                   <td className="px-3 py-2.5 text-right text-gray-500 dark:text-gray-400">
                     {job.limit.toLocaleString()}
