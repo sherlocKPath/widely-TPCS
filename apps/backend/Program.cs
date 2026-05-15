@@ -56,15 +56,16 @@ try
     builder.Services.AddRepositories();
     builder.Services.AddBusinessServices();
 
-    // CORS policy (frontend origins are configured in appsettings.json → "Cors:AllowedOrigins")
-    var corsOrigins = builder.Configuration
-        .GetSection("Cors:AllowedOrigins")
-        .Get<string[]>() ?? Array.Empty<string>();
+    // CORS policy (allow frontend origin)
     builder.Services.AddCors(options =>
     {
         options.AddPolicy("AllowFrontend", policy =>
         {
-            policy.WithOrigins(corsOrigins)
+            policy.WithOrigins(
+                    "http://localhost:3000",
+                    "http://192.168.1.63:3000",
+                    "http://100.116.98.5:3000"
+                )
                 .AllowAnyHeader()
                 .AllowAnyMethod();
         });
