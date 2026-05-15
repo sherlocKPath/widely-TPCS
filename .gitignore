@@ -48,5 +48,10 @@ build/
 *.log
 *.tmp
 *.temp
+*.orig
+*.lscache
 .context/prompt_temp.txt
 .aider*
+
+# Claude Code local state
+.claude/worktrees/
