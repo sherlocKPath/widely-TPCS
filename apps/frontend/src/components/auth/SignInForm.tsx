@@ -29,7 +29,11 @@ export default function SignInForm() {
       .get<{ version?: string } | string>("/version")
       .then((res) => {
         const data = res.data;
-        setVersion(typeof data === "string" ? data : data.version ?? "");
+        const v = typeof data === "string" ? data : data?.version;
+        // Guard against misrouted responses (e.g. HTML from the SPA itself)
+        if (typeof v === "string" && v.length > 0 && v.length <= 32) {
+          setVersion(v);
+        }
       })
       .catch(() => {});
   }, []);
