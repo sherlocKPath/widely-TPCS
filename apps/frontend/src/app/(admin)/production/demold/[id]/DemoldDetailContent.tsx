@@ -292,15 +292,33 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
           for (const [jobOrderId, demold] of Object.entries(demoldByJob)) {
             const validation = limitMap.get(jobOrderId);
             const limit = validation?.limit ?? 0;
+            const existingByDate = validation?.existingDemoldByDate ?? [];
             const existingPieces = validation?.existingDemoldPieces ?? 0;
             const grandTotal = existingPieces + demold.currentPieces;
             if (grandTotal > limit) {
+              // Build per-date breakdown so user understands where the grand total came from.
+              // Backend already excludes the current session, so append it here.
+              const breakdown = existingByDate.map((d) => ({
+                date: d.date,
+                pieces: d.pieces,
+                isCurrent: false,
+              }));
+              if (demold.currentPieces > 0 && detail?.demoldDate) {
+                breakdown.push({
+                  date: detail.demoldDate,
+                  pieces: demold.currentPieces,
+                  isCurrent: true,
+                });
+              }
+              breakdown.sort((a, b) => a.date.localeCompare(b.date));
+
               exceeded.push({
                 jobNo: demold.jobNo,
                 demoldTotal: grandTotal,
                 limit,
                 overAmount: grandTotal - limit,
                 hasCutting: validation?.hasCutting ?? false,
+                breakdown,
               });
             }
           }

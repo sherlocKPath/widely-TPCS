@@ -77,7 +77,9 @@ public class CuttingController : ControllerBase
     }
 
     [HttpGet("lookup/molding-totals")]
-    public async Task<IActionResult> LookupMoldingTotals([FromQuery] string? jobOrderIds)
+    public async Task<IActionResult> LookupMoldingTotals(
+        [FromQuery] string? jobOrderIds,
+        [FromQuery] Guid? excludeCuttingId)
     {
         if (string.IsNullOrWhiteSpace(jobOrderIds))
             return Ok(ApiResponse<List<MoldingTotalDto>>.Ok(new List<MoldingTotalDto>()));
@@ -89,7 +91,7 @@ public class CuttingController : ControllerBase
             .Distinct()
             .ToList();
 
-        var result = await _cuttingService.GetMoldingTotalsAsync(ids);
+        var result = await _cuttingService.GetMoldingTotalsAsync(ids, excludeCuttingId);
         return Ok(ApiResponse<List<MoldingTotalDto>>.Ok(result));
     }
 }
