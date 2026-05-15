@@ -29,3 +29,12 @@ export interface UpdatePackSizeRequest {
   amount?: number | null;
   packAmount?: number | null;
 }
+
+export interface PackSizeUsage {
+  demoldId: string;
+  demoldDate: string; // ISO YYYY-MM-DD
+  shiftName: string | null;
+  jobNo: string | null;
+  productCode: string;
+  totalQty: number;
+}
