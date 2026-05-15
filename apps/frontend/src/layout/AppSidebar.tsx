@@ -89,7 +89,13 @@ const AppSidebar: React.FC = () => {
   useEffect(() => {
     api
       .get<{ version?: string }>("/version")
-      .then((res) => setAppVersion(res.data.version ?? null))
+      .then((res) => {
+        const v = res.data?.version;
+        // Guard against misrouted responses (e.g. HTML from the SPA itself)
+        setAppVersion(
+          typeof v === "string" && v.length > 0 && v.length <= 32 ? v : null,
+        );
+      })
       .catch(() => setAppVersion(null));
   }, []);
 
