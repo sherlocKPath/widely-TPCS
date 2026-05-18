@@ -85,6 +85,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
   const [deleteLoading, setDeleteLoading] = useState(false);
 
   const isCreateMode = detail?.mode === "create";
+  const isReadOnly = detail?.statusCode === "COMPLETED";
 
   const loadDetail = useCallback(async () => {
     try {
@@ -327,12 +328,22 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
           </button>
         </div>
 
+        {isReadOnly && (
+          <div className="mb-4 flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-400">
+            <AlertTriangle size={18} className="shrink-0" />
+            <span>
+              Job นี้ปิดงานแล้ว (ผลิตเสร็จ) — โหมดอ่านอย่างเดียว
+              หากต้องการแก้ไข กรุณาเปลี่ยน <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs dark:bg-amber-900/40">finish_flag</code> ใน ERP เป็น 0 ก่อน
+            </span>
+          </div>
+        )}
+
         {/* --- 2. SUMMARY CARDS --- */}
         <div className="mb-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           <InfoCard
             title="รายละเอียดการผลิต"
             icon={<ClipboardList size={18} className="text-blue-600" />}
-            onEdit={canEdit ? () => setActiveModal("production details") : undefined}
+            onEdit={canEdit && !isReadOnly ? () => setActiveModal("production details") : undefined}
           >
             <DetailRow label="วันที่ผลิต" value={displayDetail?.productionDate ? new Date(displayDetail.productionDate).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" }) : "-"} />
             <DetailRow label="เครื่องจักร" value={displayDetail?.machineCode || "-"} isStrong />
@@ -343,7 +354,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
           <InfoCard
             title="ข้อมูลสินค้า"
             icon={<Settings size={18} className="text-emerald-600" />}
-            onEdit={canEdit ? () => setActiveModal("quality standards") : undefined}
+            onEdit={canEdit && !isReadOnly ? () => setActiveModal("quality standards") : undefined}
           >
             <DetailRow label="รหัสสินค้า" value={displayDetail?.productCode || "-"} isStrong />
             <DetailRow label="ขนาด (กxยxส)" value={sizeDisplay} />
@@ -385,7 +396,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
               >
                 <ClipboardList size={18} /> <span>รายการเบิก</span>
               </button>
-              {canCreate && (
+              {canCreate && !isReadOnly && (
                 <button
                   onClick={() => setShowAddModal(true)}
                   disabled={isCreateMode}
@@ -491,7 +502,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                                           <Maximize2 size={16} />
                                         )}
                                       </button>
-                                      {canEdit && (
+                                      {canEdit && !isReadOnly && (
                                         <button
                                           onClick={() => setEditingRoll(rec)}
                                           className={`${btn.base} ${btn.icon} ${btn.iconPrimary}`}
@@ -499,7 +510,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                                           <Edit2 size={14} />
                                         </button>
                                       )}
-                                      {canDelete && (
+                                      {canDelete && !isReadOnly && (
                                         <button
                                           onClick={() => handleDeleteClick(rec)}
                                           className={`${btn.base} ${btn.icon} rounded-lg border border-red-200 bg-red-50 p-2 text-red-600 shadow-sm transition-all hover:bg-red-600 hover:text-white dark:border-red-800 dark:bg-red-900/30 dark:text-red-400`}
@@ -636,6 +647,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
         <GeneralIssuesRecord
           productionOrderId={detail?.id || ""}
           remark={detail?.remark || null}
+          isReadOnly={isReadOnly}
           onSaved={(newRemark) => {
             if (detail) setDetail({ ...detail, remark: newRemark });
           }}

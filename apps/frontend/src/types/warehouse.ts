@@ -28,6 +28,7 @@ export interface WarehouseInboundDetailItem {
   productShortName?: string;
   jobOrderId: string;
   jobNo: string;
+  jobStatusCode?: string;
   location: string;
   locationName?: string | null;
   qtyPerBox: number;

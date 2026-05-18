@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Plus, Edit2, Save, X, ChevronsUpDown } from "lucide-react";
+import { Plus, Edit2, Save, X, ChevronsUpDown, Search, AlertTriangle } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import MobileSearchSelect from "@/components/ui/MobileSearchSelect";
 import { btn } from "@/styles/button";
@@ -50,6 +50,7 @@ interface AddInboundItemModalProps {
   onSave: (data: InboundItemFormData) => void;
   initialData?: Partial<InboundItemFormData>;
   isEditing?: boolean;
+  isReadOnly?: boolean;
   existingJobIds?: string[];
 }
 
@@ -70,6 +71,7 @@ export default function AddInboundItemModal({
   onSave,
   initialData,
   isEditing = false,
+  isReadOnly = false,
   existingJobIds = [],
 }: AddInboundItemModalProps) {
   const [formData, setFormData] = useState<InboundItemFormData>(() => {
@@ -217,7 +219,7 @@ export default function AddInboundItemModal({
         setIsLoadingJobs(true);
       }
       jobOrderService
-        .getJobOrders({ search: jobSearch, pageSize: 20, status: "COMPLETED,IN_PRODUCTION" }) // ส่งคำค้นหาและกรองเอาเฉพาะ COMPLETED และ IN_PRODUCTION
+        .getJobOrders({ search: jobSearch, pageSize: 20, status: "IN_PRODUCTION" }) // ตัด COMPLETED ออก — Job ปิดงานแล้ว ห้ามรับเข้าคลัง
         .then((res) => {
           // [FIX-1] เพิ่ม isMounted check ก่อนอัปเดต state ของ jobOrders
           if (isMounted && res.data.success && res.data.data) {
@@ -336,11 +338,11 @@ export default function AddInboundItemModal({
         className="max-w-5xl"
       >
         {/* Modal Header */}
-        <div className="bg-brand-500 flex items-center justify-between border-b border-slate-100 p-6 text-white">
+        <div className={`flex items-center justify-between border-b border-slate-100 p-6 text-white ${isReadOnly ? "bg-gray-600" : "bg-brand-500"}`}>
           <div className="flex items-center space-x-3">
-            {isEditing ? <Edit2 size={24} /> : <Plus size={24} />}
+            {isReadOnly ? <Search size={24} /> : isEditing ? <Edit2 size={24} /> : <Plus size={24} />}
             <h3 className="text-lg font-black tracking-tight uppercase">
-              {isEditing ? "แก้ไขรายการสินค้า" : "เพิ่มรายการสินค้าส่งเข้าคลัง"}
+              {isReadOnly ? "ดูข้อมูลรายการสินค้า (อ่านอย่างเดียว)" : isEditing ? "แก้ไขรายการสินค้า" : "เพิ่มรายการสินค้าส่งเข้าคลัง"}
             </h3>
           </div>
           <button
@@ -353,6 +355,16 @@ export default function AddInboundItemModal({
 
         {/* Modal Body */}
         <div className="grid max-h-[80vh] grid-cols-1 gap-8 overflow-y-auto p-8 lg:grid-cols-12">
+          {isReadOnly && (
+            <div className="col-span-full flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-400">
+              <AlertTriangle size={18} className="shrink-0" />
+              <span>
+                Job นี้ปิดงานแล้ว (ผลิตเสร็จ) — โหมดอ่านอย่างเดียว
+                หากต้องการแก้ไข กรุณาเปลี่ยน <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs dark:bg-amber-900/40">finish_flag</code> ใน ERP เป็น 0 ก่อน
+              </span>
+            </div>
+          )}
+
           {/* Error Alert */}
           {error && (
             <div className="col-span-full rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-600">
@@ -374,7 +386,7 @@ export default function AddInboundItemModal({
                 searchValue={jobSearch}
                 onSearchChange={setJobSearch}
                 isLoading={isLoadingJobs}
-                disabled={isEditing}
+                disabled={isEditing || isReadOnly}
               >
                 {jobOrders.map((job) => (
                   <CommandItem
@@ -425,7 +437,7 @@ export default function AddInboundItemModal({
             <div className={form.field}>
               <div className="flex items-center justify-between">
                 <label className={form.label}>จำนวนชิ้น/แพ็ค (เข้าคลัง) <span className="text-black-500">*</span></label>
-                {formData.productCode && (
+                {formData.productCode && !isReadOnly && (
                   <button
                     type="button"
                     onClick={() => setShowCreatePackSize(true)}
@@ -445,7 +457,8 @@ export default function AddInboundItemModal({
                       variant="outline"
                       role="combobox"
                       aria-expanded={packPopoverOpen}
-                      className="w-full justify-between font-normal text-slate-800"
+                      disabled={isReadOnly}
+                      className="w-full justify-between font-normal text-slate-800 disabled:cursor-not-allowed disabled:opacity-70"
                     >
                       {selectedPackSize ? (
                         <span>
@@ -519,6 +532,7 @@ export default function AddInboundItemModal({
                 searchPlaceholder="ค้นหาที่จัดเก็บ..."
                 searchValue={locationSearch}
                 onSearchChange={setLocationSearch}
+                disabled={isReadOnly}
               >
                 {locations.map((loc) => (
                   <CommandItem
@@ -546,14 +560,16 @@ export default function AddInboundItemModal({
               <h4 className="text-xs font-black tracking-widest text-slate-400 uppercase">
                 ข้อมูลรายช่อง
               </h4>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleAddSlot}
-                className="h-8 gap-1 rounded-xl text-xs font-bold text-brand-600 border-brand-200 hover:bg-brand-50"
-              >
-                <Plus size={14} /> เพิ่มช่อง
-              </Button>
+              {!isReadOnly && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleAddSlot}
+                  className="h-8 gap-1 rounded-xl text-xs font-bold text-brand-600 border-brand-200 hover:bg-brand-50"
+                >
+                  <Plus size={14} /> เพิ่มช่อง
+                </Button>
+              )}
             </div>
 
             <div className="grid grid-cols-4 gap-3 sm:grid-cols-6 mb-8">
@@ -565,7 +581,8 @@ export default function AddInboundItemModal({
                   <input
                     type="number"
                     min={0}
-                    className={`${form.input} px-1 py-2 text-center text-sm`}
+                    disabled={isReadOnly}
+                    className={`${form.input} px-1 py-2 text-center text-sm disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500`}
                     placeholder="-"
                     value={formData.slots[i] ?? ""}
                     onChange={(e) => handleSlotChange(i, e.target.value)}
@@ -584,7 +601,8 @@ export default function AddInboundItemModal({
                 name="remainderQty"
                 type="number"
                 min={0}
-                className={`${form.input} text-center`}
+                disabled={isReadOnly}
+                className={`${form.input} text-center disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500`}
                 placeholder="-"
                 value={formData.remainderQty}
                 onChange={handleInputChange}
@@ -600,15 +618,17 @@ export default function AddInboundItemModal({
             onClick={onClose}
             className={`${btn.base} ${btn.md} ${btn.secondary}`}
           >
-            ยกเลิก
+            {isReadOnly ? "ปิด" : "ยกเลิก"}
           </button>
-          <button
-            onClick={handleSubmit}
-            className={`${btn.base} ${btn.md} ${btn.primary}`}
-          >
-            <Save size={18} />
-            <span>บันทึกข้อมูล</span>
-          </button>
+          {!isReadOnly && (
+            <button
+              onClick={handleSubmit}
+              className={`${btn.base} ${btn.md} ${btn.primary}`}
+            >
+              <Save size={18} />
+              <span>บันทึกข้อมูล</span>
+            </button>
+          )}
         </div>
       </Modal>
 

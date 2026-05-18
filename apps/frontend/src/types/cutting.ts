@@ -62,6 +62,7 @@ export interface CuttingItemDetailDto {
   productCode: string;
   productShortName: string | null;
   machineCode: string;
+  jobStatusCode?: string;
 }
 
 export interface CuttingStaffDetailDto {

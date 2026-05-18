@@ -71,7 +71,10 @@
       "PowerShell(dotnet build D:\\\\WidelyNext\\\\Thepvimol\\\\Code\\\\tpcs\\\\apps\\\\backend\\\\TPCS.Api.csproj --nologo -v quiet 2>&1)",
       "PowerShell(dotnet build D:\\\\WidelyNext\\\\Thepvimol\\\\Code\\\\tpcs\\\\apps\\\\backend\\\\TPCS.Api.csproj --nologo -v quiet -t:CoreCompile 2>&1 | Select-String -Pattern \"error|Error\" -CaseSensitive | Where-Object { $_ -notmatch \"MSB30\\(26|27|21\\)\" } | Select-Object -Last 20)",
       "Bash(git checkout *)",
-      "Bash(git push *)"
+      "Bash(git push *)",
+      "Bash(Select-Object -Last 20)",
+      "PowerShell(dotnet build apps/backend/TPCS.Api.csproj --nologo 2>&1)",
+      "Bash(mysql -h 192.168.1.11 -P 3306 -u root -pWidely123! tpcs -e \"SELECT jo.id, jo.JobNo FROM job_order jo WHERE jo.JobNo='J104/0569';\")"
     ]
   }
 }

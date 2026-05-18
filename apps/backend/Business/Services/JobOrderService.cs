@@ -153,4 +153,109 @@ public class JobOrderService : IJobOrderService
 
         return new PaginatedResult<JobOrderDto>(dtos, totalCount, filter.Page, filter.PageSize);
     }
+
+    public async Task<List<VacRecordDto>> GetVacRecordsAsync(Guid jobOrderId)
+    {
+        var rows = await _unitOfWork.Repository<ProductionOrder>().Query()
+            .Where(po => po.JobOrderId == jobOrderId)
+            .SelectMany(po => po.ProductionRecords, (po, pr) => new
+            {
+                RecordProductionDate = pr.ProductionDate,
+                OrderProductionDate = po.ProductionDate,
+                MachineCode = po.Machine.MachineCode,
+                pr.MaterialCode,
+                pr.LotNo,
+                pr.MaterialProductionDate,
+                pr.RollQty,
+                pr.Weight,
+                pr.QtyA,
+                pr.QtyB,
+                pr.QtyDefect,
+            })
+            .ToListAsync();
+
+        return rows
+            .Select(r => new
+            {
+                EffectiveDate = r.RecordProductionDate ?? r.OrderProductionDate,
+                r.MachineCode,
+                r.MaterialCode,
+                r.LotNo,
+                r.MaterialProductionDate,
+                r.RollQty,
+                r.Weight,
+                r.QtyA,
+                r.QtyB,
+                r.QtyDefect,
+            })
+            .GroupBy(r => new { r.LotNo, r.MaterialCode, r.MaterialProductionDate })
+            .Select(g => new VacRecordDto
+            {
+                ProductionDate = g.Min(x => x.EffectiveDate).ToDateTime(TimeOnly.MinValue),
+                MachineCode = g.Select(x => x.MachineCode).FirstOrDefault(),
+                MaterialCode = g.Key.MaterialCode,
+                LotNo = g.Key.LotNo,
+                MaterialProductionDate = g.Key.MaterialProductionDate?.ToDateTime(TimeOnly.MinValue),
+                RollQty = g.Sum(x => x.RollQty ?? 0m),
+                Weight = g.Sum(x => x.Weight ?? 0m),
+                QtyA = g.Sum(x => x.QtyA ?? 0),
+                QtyB = g.Sum(x => x.QtyB ?? 0),
+                QtyDefect = g.Sum(x => x.QtyDefect ?? 0),
+            })
+            .OrderBy(r => r.MaterialProductionDate)
+            .ThenBy(r => r.LotNo)
+            .ToList();
+    }
+
+    public async Task<List<CutRecordDto>> GetCutRecordsAsync(Guid jobOrderId)
+    {
+        var rows = await _unitOfWork.Repository<CuttingItem>().Query()
+            .Where(ci => ci.JobOrderId == jobOrderId)
+            .Select(ci => new
+            {
+                CuttingDate = ci.Cutting.CuttingDate,
+                ci.MachineCode,
+                QtyA = ci.CuttingStaffs.Sum(s => s.QtyA ?? 0),
+                QtyB = ci.CuttingStaffs.Sum(s => s.QtyB ?? 0),
+            })
+            .ToListAsync();
+
+        return rows
+            .Select(r => new CutRecordDto
+            {
+                CuttingDate = r.CuttingDate.ToDateTime(TimeOnly.MinValue),
+                MachineCode = r.MachineCode,
+                QtyA = r.QtyA,
+                QtyB = r.QtyB,
+                QtyDefect = 0,
+            })
+            .OrderBy(r => r.CuttingDate)
+            .ThenBy(r => r.MachineCode)
+            .ToList();
+    }
+
+    public async Task<List<DemoldRecordDto>> GetDemoldRecordsAsync(Guid jobOrderId)
+    {
+        var rows = await _unitOfWork.Repository<DemoldItem>().Query()
+            .Where(di => di.JobOrderId == jobOrderId)
+            .Select(di => new
+            {
+                DemoldDate = di.Demold.DemoldDate,
+                PackSizeAmount = di.PackSizeAmount,
+                QtyA = di.DemoldStaffs.Sum(s => s.QtyA ?? 0),
+                QtyB = di.DemoldStaffs.Sum(s => s.QtyB ?? 0),
+            })
+            .ToListAsync();
+
+        return rows
+            .Select(r => new DemoldRecordDto
+            {
+                DemoldDate = r.DemoldDate.ToDateTime(TimeOnly.MinValue),
+                QtyA = r.QtyA * r.PackSizeAmount,
+                QtyB = r.QtyB * r.PackSizeAmount,
+                QtyDefect = 0,
+            })
+            .OrderBy(r => r.DemoldDate)
+            .ToList();
+    }
 }

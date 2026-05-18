@@ -48,6 +48,8 @@ export interface ProductionOrderDetail {
   jobNo: string;
   productCode: string;
   productName: string | null;
+  statusCode: string;
+  statusName: string;
   machineId: number;
   machineCode: string;
   machineName: string;

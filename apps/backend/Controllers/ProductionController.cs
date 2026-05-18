@@ -21,11 +21,18 @@ public class ProductionController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateProductionOrderRequest request)
     {
-        var id = await _productionOrderService.CreateAsync(request);
-        if (id == null)
-            return BadRequest(ApiResponse<object>.Fail("ไม่สามารถสร้าง Production Order ได้"));
+        try
+        {
+            var id = await _productionOrderService.CreateAsync(request);
+            if (id == null)
+                return BadRequest(ApiResponse<object>.Fail("ไม่สามารถสร้าง Production Order ได้"));
 
-        return Ok(ApiResponse<Guid>.Ok(id.Value, "สร้าง Production Order เรียบร้อยแล้ว"));
+            return Ok(ApiResponse<Guid>.Ok(id.Value, "สร้าง Production Order เรียบร้อยแล้ว"));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ApiResponse<string>.Fail(ex.Message));
+        }
     }
 
     [HttpGet]
@@ -63,60 +70,102 @@ public class ProductionController : ControllerBase
     [HttpPost("roll-heights")]
     public async Task<IActionResult> SaveRollHeights([FromBody] SaveProductionRollHeightRequest request)
     {
-        var result = await _productionOrderService.SaveRollHeightsAsync(request);
-        if (!result)
-            return NotFound(ApiResponse<object>.Fail("ไม่พบข้อมูล Production Order หรือบันทึกไม่สำเร็จ"));
-        
-        return Ok(ApiResponse<bool>.Ok(true, "บันทึกความสูงเรียบร้อยแล้ว"));
+        try
+        {
+            var result = await _productionOrderService.SaveRollHeightsAsync(request);
+            if (!result)
+                return NotFound(ApiResponse<object>.Fail("ไม่พบข้อมูล Production Order หรือบันทึกไม่สำเร็จ"));
+
+            return Ok(ApiResponse<bool>.Ok(true, "บันทึกความสูงเรียบร้อยแล้ว"));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ApiResponse<string>.Fail(ex.Message));
+        }
     }
 
     [HttpPost("remarks")]
     public async Task<IActionResult> SaveRemark([FromBody] SaveProductionRemarkRequest request)
     {
-        var result = await _productionOrderService.SaveRemarkAsync(request);
-        if (!result)
-            return NotFound(ApiResponse<object>.Fail("ไม่พบข้อมูล Production Order หรือบันทึกไม่สำเร็จ"));
+        try
+        {
+            var result = await _productionOrderService.SaveRemarkAsync(request);
+            if (!result)
+                return NotFound(ApiResponse<object>.Fail("ไม่พบข้อมูล Production Order หรือบันทึกไม่สำเร็จ"));
 
-        return Ok(ApiResponse<bool>.Ok(true, "บันทึกข้อมูลเรียบร้อยแล้ว"));
+            return Ok(ApiResponse<bool>.Ok(true, "บันทึกข้อมูลเรียบร้อยแล้ว"));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ApiResponse<string>.Fail(ex.Message));
+        }
     }
 
     [HttpPut("{id:guid}/details")]
     public async Task<IActionResult> UpdateDetails(Guid id, [FromBody] UpdateProductionDetailsRequest request)
     {
-        var result = await _productionOrderService.UpdateDetailsAsync(id, request);
-        if (!result)
-            return NotFound(ApiResponse<object>.Fail("ไม่พบข้อมูล Production Order หรือบันทึกไม่สำเร็จ"));
+        try
+        {
+            var result = await _productionOrderService.UpdateDetailsAsync(id, request);
+            if (!result)
+                return NotFound(ApiResponse<object>.Fail("ไม่พบข้อมูล Production Order หรือบันทึกไม่สำเร็จ"));
 
-        return Ok(ApiResponse<bool>.Ok(true, "บันทึกข้อมูลเรียบร้อยแล้ว"));
+            return Ok(ApiResponse<bool>.Ok(true, "บันทึกข้อมูลเรียบร้อยแล้ว"));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ApiResponse<string>.Fail(ex.Message));
+        }
     }
 
     [HttpPost("{id:guid}/records")]
     public async Task<IActionResult> CreateRecord(Guid id, [FromBody] SaveProductionRecordRequest request)
     {
-        var result = await _productionOrderService.CreateProductionRecordAsync(id, request);
-        if (!result)
-            return NotFound(ApiResponse<object>.Fail("ไม่พบข้อมูล Production Order หรือบันทึกไม่สำเร็จ"));
+        try
+        {
+            var result = await _productionOrderService.CreateProductionRecordAsync(id, request);
+            if (!result)
+                return NotFound(ApiResponse<object>.Fail("ไม่พบข้อมูล Production Order หรือบันทึกไม่สำเร็จ"));
 
-        return Ok(ApiResponse<bool>.Ok(true, "บันทึกข้อมูลม้วนเรียบร้อยแล้ว"));
+            return Ok(ApiResponse<bool>.Ok(true, "บันทึกข้อมูลม้วนเรียบร้อยแล้ว"));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ApiResponse<string>.Fail(ex.Message));
+        }
     }
 
     [HttpPut("records/{recordId:guid}")]
     public async Task<IActionResult> UpdateRecord(Guid recordId, [FromBody] SaveProductionRecordRequest request)
     {
-        var result = await _productionOrderService.UpdateProductionRecordAsync(recordId, request);
-        if (!result)
-            return NotFound(ApiResponse<object>.Fail("ไม่พบข้อมูลม้วนหรือบันทึกไม่สำเร็จ"));
+        try
+        {
+            var result = await _productionOrderService.UpdateProductionRecordAsync(recordId, request);
+            if (!result)
+                return NotFound(ApiResponse<object>.Fail("ไม่พบข้อมูลม้วนหรือบันทึกไม่สำเร็จ"));
 
-        return Ok(ApiResponse<bool>.Ok(true, "แก้ไขข้อมูลม้วนเรียบร้อยแล้ว"));
+            return Ok(ApiResponse<bool>.Ok(true, "แก้ไขข้อมูลม้วนเรียบร้อยแล้ว"));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ApiResponse<string>.Fail(ex.Message));
+        }
     }
 
     [HttpDelete("records/{recordId:guid}")]
     public async Task<IActionResult> DeleteRecord(Guid recordId)
     {
-        var result = await _productionOrderService.DeleteProductionRecordAsync(recordId);
-        if (!result)
-            return NotFound(ApiResponse<object>.Fail("ไม่พบข้อมูลม้วนหรือลบไม่สำเร็จ"));
+        try
+        {
+            var result = await _productionOrderService.DeleteProductionRecordAsync(recordId);
+            if (!result)
+                return NotFound(ApiResponse<object>.Fail("ไม่พบข้อมูลม้วนหรือลบไม่สำเร็จ"));
 
-        return Ok(ApiResponse<bool>.Ok(true, "ลบข้อมูลม้วนเรียบร้อยแล้ว"));
+            return Ok(ApiResponse<bool>.Ok(true, "ลบข้อมูลม้วนเรียบร้อยแล้ว"));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ApiResponse<string>.Fail(ex.Message));
+        }
     }
 }
