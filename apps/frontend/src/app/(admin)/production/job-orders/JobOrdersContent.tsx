@@ -54,22 +54,14 @@ const EMPTY_SEARCH = {
   status: "",
 };
 
-function formatDate(isoDate: string): string {
-  const date = new Date(isoDate);
+function formatDate(value: string | null | undefined): string {
+  if (!value) return "-";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
   const dd = String(date.getDate()).padStart(2, "0");
   const mm = String(date.getMonth() + 1).padStart(2, "0");
   const yyyy = date.getFullYear();
   return `${dd}/${mm}/${yyyy}`;
-}
-
-function formatIsoDate(value: string | null): string {
-  if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "-";
-  const yyyy = date.getFullYear();
-  const mm = String(date.getMonth() + 1).padStart(2, "0");
-  const dd = String(date.getDate()).padStart(2, "0");
-  return `${yyyy}-${mm}-${dd}`;
 }
 
 function formatDecimal(value: number | null, decimals = 2): string {
@@ -695,12 +687,12 @@ function VacRecordsTable({
                   className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/30"
                 >
                   <td className="px-3 py-2 text-center">{idx + 1}</td>
-                  <td className="px-3 py-2">{formatIsoDate(r.productionDate)}</td>
+                  <td className="px-3 py-2">{formatDate(r.productionDate)}</td>
                   <td className="px-3 py-2">{r.machineCode ?? "-"}</td>
                   <td className="px-3 py-2">{r.materialCode ?? "-"}</td>
                   <td className="px-3 py-2">{r.lotNo ?? "-"}</td>
                   <td className="px-3 py-2">
-                    {formatIsoDate(r.materialProductionDate)}
+                    {formatDate(r.materialProductionDate)}
                   </td>
                   <td className="px-3 py-2 text-right">
                     {formatDecimal(r.rollQty)}
@@ -790,7 +782,7 @@ function CutRecordsTable({
                   className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/30"
                 >
                   <td className="px-3 py-2 text-center">{idx + 1}</td>
-                  <td className="px-3 py-2">{formatIsoDate(r.cuttingDate)}</td>
+                  <td className="px-3 py-2">{formatDate(r.cuttingDate)}</td>
                   <td className="px-3 py-2">{r.machineCode ?? "-"}</td>
                   <td className="px-3 py-2 text-right">
                     {formatDecimal(r.qtyA)}
@@ -871,7 +863,7 @@ function DemoldRecordsTable({
                   className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/30"
                 >
                   <td className="px-3 py-2 text-center">{idx + 1}</td>
-                  <td className="px-3 py-2">{formatIsoDate(r.demoldDate)}</td>
+                  <td className="px-3 py-2">{formatDate(r.demoldDate)}</td>
                   <td className="px-3 py-2 text-right">
                     {formatDecimal(r.qtyA)}
                   </td>

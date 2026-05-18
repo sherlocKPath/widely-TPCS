@@ -141,7 +141,15 @@ export default function GeneralIssuesRecord({ productionOrderId, remark, isReadO
                   <div className="bg-yellow-50/70 p-8 rounded-3xl border border-yellow-100 text-sm font-bold text-slate-700 leading-relaxed shadow-inner">
                     <div className="whitespace-pre-wrap">"{issue.text}"</div>
                     <div className="mt-4 text-[10px] text-yellow-600 font-medium tracking-wide uppercase">
-                      บันทึกโดย: {issue.createdBy} เมื่อ {new Date(issue.createdAt).toLocaleString("th-TH")}
+                      บันทึกโดย: {issue.createdBy} เมื่อ {(() => {
+                        const d = new Date(issue.createdAt);
+                        const dd = String(d.getDate()).padStart(2, "0");
+                        const mm = String(d.getMonth() + 1).padStart(2, "0");
+                        const yyyy = d.getFullYear();
+                        const hh = String(d.getHours()).padStart(2, "0");
+                        const mi = String(d.getMinutes()).padStart(2, "0");
+                        return `${dd}/${mm}/${yyyy} ${hh}:${mi}`;
+                      })()}
                     </div>
                   </div>
                 </div>

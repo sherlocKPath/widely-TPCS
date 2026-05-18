@@ -188,11 +188,11 @@ public class JobOrderService : IJobOrderService
                 r.QtyB,
                 r.QtyDefect,
             })
-            .GroupBy(r => new { r.LotNo, r.MaterialCode, r.MaterialProductionDate })
+            .GroupBy(r => new { r.EffectiveDate, r.MachineCode, r.LotNo, r.MaterialCode, r.MaterialProductionDate })
             .Select(g => new VacRecordDto
             {
-                ProductionDate = g.Min(x => x.EffectiveDate).ToDateTime(TimeOnly.MinValue),
-                MachineCode = g.Select(x => x.MachineCode).FirstOrDefault(),
+                ProductionDate = g.Key.EffectiveDate.ToDateTime(TimeOnly.MinValue),
+                MachineCode = g.Key.MachineCode,
                 MaterialCode = g.Key.MaterialCode,
                 LotNo = g.Key.LotNo,
                 MaterialProductionDate = g.Key.MaterialProductionDate?.ToDateTime(TimeOnly.MinValue),
@@ -202,7 +202,8 @@ public class JobOrderService : IJobOrderService
                 QtyB = g.Sum(x => x.QtyB ?? 0),
                 QtyDefect = g.Sum(x => x.QtyDefect ?? 0),
             })
-            .OrderBy(r => r.MaterialProductionDate)
+            .OrderBy(r => r.ProductionDate)
+            .ThenBy(r => r.MachineCode)
             .ThenBy(r => r.LotNo)
             .ToList();
     }
