@@ -121,6 +121,12 @@ public class CuttingService : ICuttingService
         var productLookup = await _thepvimolDb.VwProducts
             .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
 
+        // ดึง JobStatus ของทุก job ที่ผูกกับ cutting items นี้ (เพื่อให้ frontend lock เฉพาะ row ของ COMPLETED)
+        var jobOrderIds = cutting.CuttingItems.Select(ci => ci.JobOrderId).Distinct().ToList();
+        var jobStatusLookup = await _unitOfWork.Repository<JobOrder>().Query()
+            .Where(j => jobOrderIds.Contains(j.Id))
+            .ToDictionaryAsync(j => j.Id, j => j.JobStatus);
+
         // Build items (columns)
         var items = cutting.CuttingItems.Select(ci => new CuttingItemDetailDto
         {
@@ -130,6 +136,7 @@ public class CuttingService : ICuttingService
             ProductCode = ci.ProductCode,
             ProductShortName = productLookup.TryGetValue(ci.ProductCode, out var sn) ? sn : ci.ProductCode,
             MachineCode = ci.MachineCode,
+            JobStatusCode = jobStatusLookup.TryGetValue(ci.JobOrderId, out var jsc) ? jsc : "",
         }).ToList();
 
         // Build staffs (rows) — collect unique staff across all items
@@ -183,6 +190,17 @@ public class CuttingService : ICuttingService
             .FirstOrDefaultAsync(c => c.Id == id)
             ?? throw new InvalidOperationException("ไม่พบข้อมูลบันทึกการตัด");
 
+        // Guard: ห้าม Job + เครื่องจักร ซ้ำกันใน session เดียว
+        var duplicateCombo = request.Items
+            .GroupBy(i => new { i.JobOrderId, i.MachineCode })
+            .FirstOrDefault(g => g.Count() > 1);
+        if (duplicateCombo != null)
+        {
+            var sample = duplicateCombo.First();
+            throw new InvalidOperationException(
+                $"Job {sample.JobNo ?? sample.JobOrderId.ToString()} กับเครื่อง {sample.MachineCode} ถูกเพิ่มซ้ำในรายการเดียวกัน");
+        }
+
         // Update header
         cutting.StartTime = request.StartTime;
         cutting.EndTime = request.EndTime;
@@ -197,8 +215,30 @@ public class CuttingService : ICuttingService
         foreach (var staff in allExistingStaffs)
             cuttingStaffRepo.Delete(staff);
 
+        // Guard: ห้ามลบรายการของ Job ที่ปิดงานแล้ว (UI ป้องกันแล้ว — กันเหตุ tampering API)
+        var jobIdsInCutting = cutting.CuttingItems.Select(ci => ci.JobOrderId).Distinct().ToList();
+        var completedJobIds = (await _unitOfWork.Repository<JobOrder>().Query()
+            .Where(j => jobIdsInCutting.Contains(j.Id) && j.JobStatus == "COMPLETED")
+            .Select(j => j.Id)
+            .ToListAsync()).ToHashSet();
+
         // Sync items — remove items not in request
         var requestItemIds = request.Items.Where(i => i.Id.HasValue).Select(i => i.Id!.Value).ToHashSet();
+
+        if (completedJobIds.Count > 0)
+        {
+            var illegallyRemoved = cutting.CuttingItems
+                .Where(ci => completedJobIds.Contains(ci.JobOrderId) && !requestItemIds.Contains(ci.Id))
+                .Select(ci => ci.JobNo ?? "-")
+                .Distinct()
+                .ToList();
+            if (illegallyRemoved.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    $"ไม่สามารถลบรายการของ Job ที่ปิดงานแล้วได้: {string.Join(", ", illegallyRemoved)}");
+            }
+        }
+
         var itemsToRemove = cutting.CuttingItems.Where(ci => !requestItemIds.Contains(ci.Id)).ToList();
         foreach (var item in itemsToRemove)
             cuttingItemRepo.Delete(item);
@@ -275,7 +315,7 @@ public class CuttingService : ICuttingService
             .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
 
         var query = _unitOfWork.Repository<JobOrder>().Query()
-            .Where(j => j.IsCancelled != true && (j.JobStatus == "IN_PRODUCTION" || j.JobStatus == "COMPLETED"));
+            .Where(j => j.IsCancelled != true && j.JobStatus == "IN_PRODUCTION");
 
         if (!string.IsNullOrWhiteSpace(search))
         {

@@ -14,6 +14,7 @@ import {
 import TableLoader from "@/components/ui/TableLoader";
 import Pagination from "@/components/ui/pagination/Pagination";
 import { productionService } from "@/services/productionService";
+import { masterService } from "@/services/masterService";
 import { usePermission } from "@/hooks/usePermission";
 import Badge from "@/components/ui/badge/Badge";
 import { dt } from "@/styles/dataTable";
@@ -21,11 +22,19 @@ import DatePickerModal from "@/components/ui/datepicker/DatePickerModal";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type {
   ProductionOrderGroupDto,
   ProductionOrderFilterParams,
 } from "@/types/molding";
 import type { JobOrderItem } from "@/types/production";
+import type { JobStatusOption } from "@/types/master";
 import CreateMoldingModal from "./components/CreateMoldingModal";
 
 const PAGE_SIZE = 10;
@@ -44,6 +53,7 @@ const EMPTY_SEARCH = {
   productCode: "",
   startDate: "",
   endDate: "",
+  status: "",
 };
 
 function formatDate(value: string | null | undefined): string {
@@ -74,6 +84,7 @@ function readUrlState(): { page: number; search: typeof EMPTY_SEARCH } {
       productCode: params.get("productCode") || "",
       startDate: params.get("startDate") || "",
       endDate: params.get("endDate") || "",
+      status: params.get("status") || "",
     },
   };
 }
@@ -93,11 +104,28 @@ export default function MoldingContent() {
   // Expand/Collapse
   const [expandedJobs, setExpandedJobs] = useState<Record<string, boolean>>({});
 
+  const [jobStatuses, setJobStatuses] = useState<JobStatusOption[]>([]);
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [currentPage, setCurrentPage] = useState(() => readUrlState().page);
   const [activeSearch, setActiveSearch] = useState(() => readUrlState().search);
   const [tempSearch, setTempSearch] = useState(activeSearch);
   const [selectedJobOrder, setSelectedJobOrder] = useState<JobOrderItem | null>(null);
+
+  useEffect(() => {
+    let ignore = false;
+    masterService
+      .getJobStatuses()
+      .then((res) => {
+        if (!ignore && res.data.success && res.data.data) {
+          setJobStatuses(res.data.data);
+        }
+      })
+      .catch(() => { });
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -108,6 +136,7 @@ export default function MoldingContent() {
     if (activeSearch.startDate)
       params.set("startDate", activeSearch.startDate);
     if (activeSearch.endDate) params.set("endDate", activeSearch.endDate);
+    if (activeSearch.status) params.set("status", activeSearch.status);
     const qs = params.toString();
     const newUrl = qs ? `${pathname}?${qs}` : pathname;
     const current = window.location.pathname + window.location.search;
@@ -131,7 +160,7 @@ export default function MoldingContent() {
       const params: ProductionOrderFilterParams = {
         page,
         pageSize: PAGE_SIZE,
-        status: MOLDING_STATUSES,
+        status: filters.status || MOLDING_STATUSES,
       };
       if (filters.jobNo.trim()) params.jobNo = filters.jobNo.trim();
       if (filters.productCode.trim()) params.productCode = filters.productCode.trim();
@@ -235,7 +264,7 @@ export default function MoldingContent() {
 
         {isSearchExpanded && (
           <form onSubmit={handleSearchSubmit} className={dt.searchForm}>
-            <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-5">
               {/* Job No. */}
               <div className="space-y-2">
                 <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">
@@ -288,6 +317,41 @@ export default function MoldingContent() {
                     maxDate={new Date()}
                   />
                 </div>
+              </div>
+
+              {/* สถานะ */}
+              <div className="space-y-2">
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">
+                  สถานะ
+                </Label>
+                <Select
+                  value={tempSearch.status || "ALL"}
+                  onValueChange={(v) =>
+                    setTempSearch((prev) => ({
+                      ...prev,
+                      status: v === "ALL" ? "" : v,
+                    }))
+                  }
+                >
+                  <SelectTrigger className="focus:border-brand-500 w-full cursor-pointer rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                    <SelectValue placeholder="ทั้งหมด" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">ทั้งหมด</SelectItem>
+                    {jobStatuses
+                      .filter(
+                        (s) =>
+                          s.statusCode === "MAT_ISSUED" ||
+                          s.statusCode === "IN_PRODUCTION" ||
+                          s.statusCode === "COMPLETED",
+                      )
+                      .map((s) => (
+                        <SelectItem key={s.statusCode} value={s.statusCode}>
+                          {s.statusName}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
@@ -373,7 +437,7 @@ export default function MoldingContent() {
                         </td>
                         <td className={dt.td}>
                           <div className="flex items-center justify-center">
-                            {canCreate && (
+                            {canCreate && group.statusCode !== "COMPLETED" && (
                               <button
                                 title="เพิ่มบันทึกขึ้นรูป"
                                 onClick={() => openCreateModal(group)}
@@ -449,7 +513,15 @@ export default function MoldingContent() {
                                           </span>
                                         </td>
                                         <td className="px-6 py-3 text-center">
-                                          {canEdit && (
+                                          {group.statusCode === "COMPLETED" ? (
+                                            <button
+                                              title="ดูบันทึกขึ้นรูป (อ่านอย่างเดียว)"
+                                              onClick={() => router.push(`/production/molding/${order.id}`)}
+                                              className="flex items-center justify-center rounded-lg border border-gray-200 bg-gray-50 p-2 text-gray-600 shadow-sm transition hover:border-gray-600 hover:bg-gray-600 hover:text-white active:scale-90 dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-400"
+                                            >
+                                              <Search size={14} />
+                                            </button>
+                                          ) : canEdit && (
                                             <button
                                               title="แก้ไขบันทึกขึ้นรูป"
                                               onClick={() => router.push(`/production/molding/${order.id}`)}

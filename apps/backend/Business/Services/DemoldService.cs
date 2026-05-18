@@ -125,6 +125,12 @@ public class DemoldService : IDemoldService
         var productLookup = await _thepvimolDb.VwProducts
             .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
 
+        // ดึง JobStatus ของทุก job ที่ผูกกับ demold items นี้ (เพื่อให้ frontend lock เฉพาะ row ของ COMPLETED)
+        var jobOrderIds = demold.DemoldItems.Select(di => di.JobOrderId).Distinct().ToList();
+        var jobStatusLookup = await _unitOfWork.Repository<JobOrder>().Query()
+            .Where(j => jobOrderIds.Contains(j.Id))
+            .ToDictionaryAsync(j => j.Id, j => j.JobStatus);
+
         // Build items (columns)
         var items = demold.DemoldItems.Select(di => new DemoldItemDetailDto
         {
@@ -135,6 +141,7 @@ public class DemoldService : IDemoldService
             ProductShortName = productLookup.TryGetValue(di.ProductCode, out var sn) ? sn : di.ProductCode,
             PackSizeId = di.PackSizeId,
             PackSizeAmount = di.PackSizeAmount,
+            JobStatusCode = jobStatusLookup.TryGetValue(di.JobOrderId, out var jsc) ? jsc : "",
         }).ToList();
 
         // Build staffs (rows) — collect unique staff across all items
@@ -188,6 +195,17 @@ public class DemoldService : IDemoldService
             .FirstOrDefaultAsync(d => d.Id == id)
             ?? throw new InvalidOperationException("ไม่พบข้อมูลบันทึกการแกะ");
 
+        // Guard: ห้าม Job + Pack Size ซ้ำกันใน session เดียว
+        var duplicateCombo = request.Items
+            .GroupBy(i => new { i.JobOrderId, i.PackSizeId })
+            .FirstOrDefault(g => g.Count() > 1);
+        if (duplicateCombo != null)
+        {
+            var sample = duplicateCombo.First();
+            throw new InvalidOperationException(
+                $"Job {sample.JobNo ?? sample.JobOrderId.ToString()} กับ Pack ({sample.PackSizeAmount} ชิ้น) ถูกเพิ่มซ้ำในรายการเดียวกัน");
+        }
+
         // Update header
         demold.StartTime = request.StartTime;
         demold.EndTime = request.EndTime;
@@ -203,8 +221,30 @@ public class DemoldService : IDemoldService
         foreach (var staff in allExistingStaffs)
             demoldStaffRepo.Delete(staff);
 
+        // Guard: ห้ามลบรายการของ Job ที่ปิดงานแล้ว (UI ป้องกันแล้ว — กันเหตุ tampering API)
+        var jobIdsInDemold = demold.DemoldItems.Select(di => di.JobOrderId).Distinct().ToList();
+        var completedJobIds = (await _unitOfWork.Repository<JobOrder>().Query()
+            .Where(j => jobIdsInDemold.Contains(j.Id) && j.JobStatus == "COMPLETED")
+            .Select(j => j.Id)
+            .ToListAsync()).ToHashSet();
+
         // Sync items — remove items not in request
         var requestItemIds = request.Items.Where(i => i.Id.HasValue).Select(i => i.Id!.Value).ToHashSet();
+
+        if (completedJobIds.Count > 0)
+        {
+            var illegallyRemoved = demold.DemoldItems
+                .Where(di => completedJobIds.Contains(di.JobOrderId) && !requestItemIds.Contains(di.Id))
+                .Select(di => di.JobNo ?? "-")
+                .Distinct()
+                .ToList();
+            if (illegallyRemoved.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    $"ไม่สามารถลบรายการของ Job ที่ปิดงานแล้วได้: {string.Join(", ", illegallyRemoved)}");
+            }
+        }
+
         var itemsToRemove = demold.DemoldItems.Where(di => !requestItemIds.Contains(di.Id)).ToList();
         foreach (var item in itemsToRemove)
             demoldItemRepo.Delete(item);
@@ -285,7 +325,7 @@ public class DemoldService : IDemoldService
 
         var query = _unitOfWork.Repository<JobOrder>().Query()
             .Where(j => j.IsCancelled != true)
-            .Where(j => j.JobStatus == "IN_PRODUCTION" || j.JobStatus == "COMPLETED");
+            .Where(j => j.JobStatus == "IN_PRODUCTION");
 
         if (!string.IsNullOrWhiteSpace(search))
         {

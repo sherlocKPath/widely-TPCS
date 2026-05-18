@@ -534,7 +534,7 @@ export default function MaterialsContent() {
                                 </svg>
                               </button>
                             )}
-                            {canEdit && (group.statusCode === "MAT_ISSUED" || group.statusCode === "IN_PRODUCTION" || group.statusCode === "COMPLETED") && (
+                            {canEdit && (group.statusCode === "MAT_ISSUED" || group.statusCode === "IN_PRODUCTION") && (
                               <button
                                 title="แก้ไขใบเบิกวัตถุดิบ"
                                 onClick={() =>
@@ -557,6 +557,19 @@ export default function MaterialsContent() {
                                     d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"
                                   />
                                 </svg>
+                              </button>
+                            )}
+                            {group.statusCode === "COMPLETED" && (
+                              <button
+                                title="ดูข้อมูล (อ่านอย่างเดียว)"
+                                onClick={() =>
+                                  router.push(
+                                    `/production/materials/${group.jobOrderId}`,
+                                  )
+                                }
+                                className="flex items-center justify-center rounded-lg border border-gray-200 bg-gray-50 p-2 text-gray-600 shadow-sm transition hover:border-gray-600 hover:bg-gray-600 hover:text-white active:scale-90 dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-400"
+                              >
+                                <Search className="h-4 w-4" />
                               </button>
                             )}
                           </div>
