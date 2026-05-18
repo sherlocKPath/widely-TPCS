@@ -10,8 +10,8 @@ import type { ActiveSessionInfo } from "@/types/auth";
 
 export default function SignInForm() {
   const { login } = useAuth();
-  const [usernameOrEmail, setUsernameOrEmail] = useState("widely");
-  const [password, setPassword] = useState("Widely123!");
+  const [usernameOrEmail, setUsernameOrEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
