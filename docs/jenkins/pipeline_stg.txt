@@ -1,0 +1,89 @@
+pipeline {
+    agent any
+
+    environment {
+        PROJECT_DIR = "/var/www/stg"
+        FRONTEND_DIR = "${PROJECT_DIR}/apps/frontend"
+        BACKEND_DIR  = "${PROJECT_DIR}/apps/backend"
+    }
+
+    stages {
+
+        stage('Clone') {
+            steps {
+                git branch: 'staging',
+                    credentialsId: 'gitlab-ssh',
+                    url: 'git@gitlab.com:widely-tpcs/tpcs.git'
+            }
+        }
+
+        stage('Build Frontend') {
+            steps {
+                sh '''
+                    cd apps/frontend
+                    npm ci
+                    rm -rf .next
+                    npm run build
+                '''
+            }
+        }
+
+        stage('Publish Backend') {
+            steps {
+                sh '''
+                    cd apps/backend
+                    dotnet publish -c Release -o publish
+                '''
+            }
+        }
+
+        stage('Stop Services (STG)') {
+            steps {
+                sh '''
+                    sudo systemctl stop tpcs-frontend-stg || true
+                    sudo systemctl stop tpcs-stg || true
+                '''
+            }
+        }
+
+       stage('Deploy Frontend') {
+    steps {
+        sh '''
+            sudo rm -rf ${FRONTEND_DIR}
+            sudo mkdir -p ${FRONTEND_DIR}
+            sudo cp -r apps/frontend/. ${FRONTEND_DIR}/
+            sudo chown -R jenkins:jenkins ${FRONTEND_DIR}
+        '''
+    }
+}
+
+        stage('Deploy Backend') {
+            steps {
+                sh '''
+                    sudo rm -rf ${BACKEND_DIR}
+                    sudo mkdir -p ${BACKEND_DIR}
+                    sudo cp -r apps/backend/publish/* ${BACKEND_DIR}/
+                    sudo chown -R jenkins:jenkins ${BACKEND_DIR}
+                '''
+            }
+        }
+
+        stage('Start Services (STG)') {
+            steps {
+                sh '''
+                    sudo systemctl start tpcs-stg
+                    sudo systemctl start tpcs-frontend-stg
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo "✅ STAGING Deploy Success"
+        }
+        failure {
+            echo "❌ STAGING Deploy Failed"
+        }
+    }
+}
