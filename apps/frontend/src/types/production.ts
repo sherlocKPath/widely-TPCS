@@ -131,3 +131,31 @@ export interface MaterialLookupDto {
   matCode: string;
   matName: string;
 }
+
+export interface VacRecordItem {
+  productionDate: string | null;
+  machineCode: string | null;
+  materialCode: string | null;
+  lotNo: string | null;
+  materialProductionDate: string | null;
+  rollQty: number | null;
+  weight: number | null;
+  qtyA: number | null;
+  qtyB: number | null;
+  qtyDefect: number | null;
+}
+
+export interface CutRecordItem {
+  cuttingDate: string;
+  machineCode: string | null;
+  qtyA: number;
+  qtyB: number;
+  qtyDefect: number;
+}
+
+export interface DemoldRecordItem {
+  demoldDate: string;
+  qtyA: number;
+  qtyB: number;
+  qtyDefect: number;
+}

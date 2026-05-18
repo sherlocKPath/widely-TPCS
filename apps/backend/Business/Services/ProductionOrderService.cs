@@ -10,6 +10,8 @@ namespace TPCS.Api.Business.Services;
 
 public class ProductionOrderService : IProductionOrderService
 {
+    private const string CompletedStatus = "COMPLETED";
+
     private readonly IUnitOfWork _unitOfWork;
     private readonly ThepvimolDbContext _thepvimolDb;
 
@@ -17,6 +19,33 @@ public class ProductionOrderService : IProductionOrderService
     {
         _unitOfWork = unitOfWork;
         _thepvimolDb = thepvimolDb;
+    }
+
+    private static void EnsureJobEditable(JobOrder? jobOrder)
+    {
+        if (jobOrder?.JobStatus == CompletedStatus)
+        {
+            throw new InvalidOperationException(
+                "Job นี้ปิดงานแล้ว (ผลิตเสร็จ) ไม่สามารถแก้ไขข้อมูลการขึ้นรูปได้");
+        }
+    }
+
+    private async Task EnsureProductionOrderEditableAsync(Guid productionOrderId)
+    {
+        var jobOrder = await _unitOfWork.Repository<ProductionOrder>().Query()
+            .Where(p => p.Id == productionOrderId)
+            .Select(p => p.JobOrder)
+            .FirstOrDefaultAsync();
+        EnsureJobEditable(jobOrder);
+    }
+
+    private async Task EnsureProductionRecordEditableAsync(Guid recordId)
+    {
+        var jobOrder = await _unitOfWork.Repository<ProductionRecord>().Query()
+            .Where(r => r.Id == recordId)
+            .Select(r => r.ProductionOrder.JobOrder)
+            .FirstOrDefaultAsync();
+        EnsureJobEditable(jobOrder);
     }
 
     public async Task<PaginatedResult<ProductionOrderListDto>> GetListAsync(ProductionOrderFilterRequest filter)
@@ -172,6 +201,7 @@ public class ProductionOrderService : IProductionOrderService
     {
         var order = await _unitOfWork.Repository<ProductionOrder>().Query()
             .Include(p => p.JobOrder)
+                .ThenInclude(j => j!.JobStatusNavigation)
             .Include(p => p.Machine)
             .Include(p => p.Shift)
             .Include(p => p.ProductionRecords)
@@ -198,6 +228,7 @@ public class ProductionOrderService : IProductionOrderService
         // 1. ค้นหา production_order ที่ผูกกับ job_order นี้
         var existingOrder = await _unitOfWork.Repository<ProductionOrder>().Query()
             .Include(p => p.JobOrder)
+                .ThenInclude(j => j!.JobStatusNavigation)
             .Include(p => p.Machine)
             .Include(p => p.Shift)
             .Include(p => p.ProductionRecords)
@@ -222,6 +253,7 @@ public class ProductionOrderService : IProductionOrderService
 
         // 3. ถ้ายังไม่มี production_order → mode = "create" ดึงข้อมูลจาก job_order + VwProduct
         var jobOrder = await _unitOfWork.Repository<JobOrder>().Query()
+            .Include(j => j.JobStatusNavigation)
             .FirstOrDefaultAsync(j => j.Id == jobOrderId);
 
         if (jobOrder == null) return null;
@@ -241,6 +273,8 @@ public class ProductionOrderService : IProductionOrderService
             JobNo          = jobOrder.JobNo,
             ProductCode    = jobOrder.ProductCode,
             ProductName    = jobOrder.ProductName,
+            StatusCode     = jobOrder.JobStatus,
+            StatusName     = jobOrder.JobStatusNavigation?.StatusName ?? jobOrder.JobStatus,
             MachineId      = 0,
             MachineCode    = "",
             MachineName    = "",
@@ -267,6 +301,8 @@ public class ProductionOrderService : IProductionOrderService
 
     public async Task<bool> SaveRollHeightsAsync(SaveProductionRollHeightRequest request)
     {
+        await EnsureProductionOrderEditableAsync(request.ProductionOrderId);
+
         var order = await _unitOfWork.Repository<ProductionOrder>().Query()
             .Include(p => p.ProductionRollHeights)
             .FirstOrDefaultAsync(p => p.Id == request.ProductionOrderId);
@@ -299,6 +335,8 @@ public class ProductionOrderService : IProductionOrderService
 
     public async Task<bool> SaveRemarkAsync(SaveProductionRemarkRequest request)
     {
+        await EnsureProductionOrderEditableAsync(request.ProductionOrderId);
+
         var order = await _unitOfWork.Repository<ProductionOrder>().Query()
             .FirstOrDefaultAsync(p => p.Id == request.ProductionOrderId);
 
@@ -314,6 +352,8 @@ public class ProductionOrderService : IProductionOrderService
 
     public async Task<bool> UpdateDetailsAsync(Guid id, UpdateProductionDetailsRequest request)
     {
+        await EnsureProductionOrderEditableAsync(id);
+
         var order = await _unitOfWork.Repository<ProductionOrder>().Query()
             .FirstOrDefaultAsync(p => p.Id == id);
 
@@ -340,6 +380,8 @@ public class ProductionOrderService : IProductionOrderService
 
     public async Task<bool> CreateProductionRecordAsync(Guid productionOrderId, SaveProductionRecordRequest request)
     {
+        await EnsureProductionOrderEditableAsync(productionOrderId);
+
         var order = await _unitOfWork.Repository<ProductionOrder>().Query()
             .Include(p => p.ProductionRecords)
             .FirstOrDefaultAsync(p => p.Id == productionOrderId);
@@ -388,6 +430,8 @@ public class ProductionOrderService : IProductionOrderService
 
     public async Task<bool> DeleteProductionRecordAsync(Guid recordId)
     {
+        await EnsureProductionRecordEditableAsync(recordId);
+
         var record = await _unitOfWork.Repository<ProductionRecord>().Query()
             .FirstOrDefaultAsync(r => r.Id == recordId);
 
@@ -425,6 +469,8 @@ public class ProductionOrderService : IProductionOrderService
 
     public async Task<bool> UpdateProductionRecordAsync(Guid recordId, SaveProductionRecordRequest request)
     {
+        await EnsureProductionRecordEditableAsync(recordId);
+
         var record = await _unitOfWork.Repository<ProductionRecord>().Query()
             .FirstOrDefaultAsync(r => r.Id == recordId);
 
@@ -501,6 +547,7 @@ public class ProductionOrderService : IProductionOrderService
 
         var jobOrder = await _unitOfWork.Repository<JobOrder>().Query()
             .FirstOrDefaultAsync(j => j.Id == request.JobOrderId);
+        EnsureJobEditable(jobOrder);
 
         if (jobOrder != null)
         {
@@ -557,6 +604,8 @@ public class ProductionOrderService : IProductionOrderService
             JobNo          = order.JobOrder?.JobNo ?? "",
             ProductCode    = order.JobOrder?.ProductCode ?? "",
             ProductName    = order.JobOrder?.ProductName,
+            StatusCode     = order.JobOrder?.JobStatus ?? "",
+            StatusName     = order.JobOrder?.JobStatusNavigation?.StatusName ?? order.JobOrder?.JobStatus ?? "",
             MachineId      = order.MachineId,
             MachineCode    = order.Machine?.MachineCode ?? "",
             MachineName    = order.Machine?.MachineName ?? order.Machine?.MachineCode ?? "",

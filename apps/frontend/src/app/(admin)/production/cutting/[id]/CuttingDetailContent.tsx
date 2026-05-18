@@ -127,6 +127,15 @@ export default function CuttingDetailContent({ id }: CuttingDetailContentProps) 
       productShortName: string | null;
       machineCode: string;
     }) => {
+      // Guard: ห้ามเพิ่ม Job + เครื่องจักร ที่ซ้ำกับรายการเดิม
+      const isDuplicate = localItems.some(
+        (i) => i.jobOrderId === job.jobOrderId && i.machineCode === job.machineCode
+      );
+      if (isDuplicate) {
+        toast.error(`Job ${job.jobNo} กับเครื่อง ${job.machineCode} ถูกเพิ่มไว้แล้ว`);
+        return;
+      }
+
       const tempId = `new-${Date.now()}`;
       const newItem: CuttingItemDetailDto = {
         id: tempId,
@@ -149,7 +158,7 @@ export default function CuttingDetailContent({ id }: CuttingDetailContentProps) 
         }))
       );
     },
-    []
+    [localItems]
   );
 
   const handleAddStaff = useCallback(
@@ -429,38 +438,46 @@ export default function CuttingDetailContent({ id }: CuttingDetailContentProps) 
                 >
                   ผู้ตัด
                 </th>
-                {localItems.map((item) => (
-                  <th
-                    key={item.id}
-                    colSpan={2}
-                    className="border-r border-gray-200 px-3 py-2 text-center dark:border-gray-700"
-                  >
-                    <div className="flex items-center justify-between gap-1">
-                      <div className="flex-1 text-left">
-                        <div className="text-xs font-bold text-blue-700 dark:text-blue-400">
-                          {item.jobNo ?? "-"}
+                {localItems.map((item) => {
+                  const isItemLocked = item.jobStatusCode === "COMPLETED";
+                  return (
+                    <th
+                      key={item.id}
+                      colSpan={2}
+                      className={`border-r border-gray-200 px-3 py-2 text-center dark:border-gray-700 ${isItemLocked ? "bg-amber-50/40 dark:bg-amber-900/10" : ""}`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <div className="flex-1 text-left">
+                          <div className="text-xs font-bold text-blue-700 dark:text-blue-400">
+                            {item.jobNo ?? "-"}
+                          </div>
+                          <div className="text-[10px] text-gray-500 dark:text-gray-400">
+                            {item.productShortName ?? item.productCode}
+                          </div>
+                          <div className="text-[10px] font-black uppercase tracking-tight text-indigo-500 dark:text-indigo-400">
+                            {item.machineCode}
+                          </div>
+                          {isItemLocked && (
+                            <div className="mt-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+                              ปิดงานแล้ว
+                            </div>
+                          )}
                         </div>
-                        <div className="text-[10px] text-gray-500 dark:text-gray-400">
-                          {item.productShortName ?? item.productCode}
-                        </div>
-                        <div className="text-[10px] font-black uppercase tracking-tight text-indigo-500 dark:text-indigo-400">
-                          {item.machineCode}
+                        <div className="flex flex-col gap-1">
+                          {canDelete && !isItemLocked && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveJob(item.id, item.jobNo)}
+                              className="rounded-lg px-2 py-1 text-[10px] font-bold text-red-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20"
+                            >
+                              ✕ ลบ
+                            </button>
+                          )}
                         </div>
                       </div>
-                      <div className="flex flex-col gap-1">
-                        {canDelete && (
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveJob(item.id, item.jobNo)}
-                            className="rounded-lg px-2 py-1 text-[10px] font-bold text-red-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20"
-                          >
-                            ✕ ลบ
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </th>
-                ))}
+                    </th>
+                  );
+                })}
                 {/* Add job button column */}
                 <th
                   rowSpan={2}
@@ -550,26 +567,35 @@ export default function CuttingDetailContent({ id }: CuttingDetailContentProps) 
                   {/* Performance inputs */}
                   {localItems.map((item) => {
                     const perf = staff.performances[item.id] ?? { qtyA: 0, qtyB: 0 };
+                    const isItemLocked = item.jobStatusCode === "COMPLETED";
+                    const inputBase = "w-full rounded-lg border px-2 py-2 text-center text-sm font-semibold outline-none transition";
+                    const inputCls = isItemLocked
+                      ? `${inputBase} cursor-not-allowed border-gray-200 bg-gray-100 text-gray-500 dark:border-gray-800 dark:bg-gray-800/60 dark:text-gray-400`
+                      : `${inputBase} border-gray-200 bg-white text-gray-800 focus:border-brand-400 focus:ring-1 focus:ring-brand-400 dark:border-gray-700 dark:bg-gray-900 dark:text-white`;
                     return (
                       <React.Fragment key={item.id}>
-                        <td className="border-r border-gray-100 px-1 py-1.5 dark:border-gray-800">
+                        <td className={`border-r border-gray-100 px-1 py-1.5 dark:border-gray-800 ${isItemLocked ? "bg-amber-50/30 dark:bg-amber-900/5" : ""}`}>
                           <input
                             type="number"
                             min={0}
                             value={perf.qtyA || ""}
                             onChange={(e) => handlePerfChange(staffIdx, item.id, "qtyA", e.target.value)}
                             onKeyDown={(e) => blockNonDigitKeys(e.nativeEvent)}
-                            className="w-full rounded-lg border border-gray-200 bg-white px-2 py-2 text-center text-sm font-semibold text-gray-800 outline-none transition focus:border-brand-400 focus:ring-1 focus:ring-brand-400 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                            disabled={isItemLocked}
+                            title={isItemLocked ? "Job ปิดงานแล้ว แก้ไขไม่ได้" : undefined}
+                            className={inputCls}
                           />
                         </td>
-                        <td className="border-r border-gray-200 px-1 py-1.5 dark:border-gray-700">
+                        <td className={`border-r border-gray-200 px-1 py-1.5 dark:border-gray-700 ${isItemLocked ? "bg-amber-50/30 dark:bg-amber-900/5" : ""}`}>
                           <input
                             type="number"
                             min={0}
                             value={perf.qtyB || ""}
                             onChange={(e) => handlePerfChange(staffIdx, item.id, "qtyB", e.target.value)}
                             onKeyDown={(e) => blockNonDigitKeys(e.nativeEvent)}
-                            className="w-full rounded-lg border border-gray-200 bg-white px-2 py-2 text-center text-sm font-semibold text-gray-800 outline-none transition focus:border-brand-400 focus:ring-1 focus:ring-brand-400 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                            disabled={isItemLocked}
+                            title={isItemLocked ? "Job ปิดงานแล้ว แก้ไขไม่ได้" : undefined}
+                            className={inputCls}
                           />
                         </td>
                       </React.Fragment>

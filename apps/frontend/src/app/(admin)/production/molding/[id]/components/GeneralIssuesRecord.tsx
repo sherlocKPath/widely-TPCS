@@ -17,10 +17,11 @@ interface IssueItem {
 interface GeneralIssuesRecordProps {
   productionOrderId: string;
   remark: string | null;
+  isReadOnly?: boolean;
   onSaved?: (newRemark: string | null) => void;
 }
 
-export default function GeneralIssuesRecord({ productionOrderId, remark, onSaved }: GeneralIssuesRecordProps) {
+export default function GeneralIssuesRecord({ productionOrderId, remark, isReadOnly = false, onSaved }: GeneralIssuesRecordProps) {
   const { user } = useAuth();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingIssue, setEditingIssue] = useState<IssueItem | null>(null);
@@ -120,13 +121,15 @@ export default function GeneralIssuesRecord({ productionOrderId, remark, onSaved
             <AlertTriangle size={18} className="text-amber-500" />
             <span>ปัญหาที่พบระหว่างกระบวนการผลิต</span>
           </div>
-          <button
-            onClick={issues.length > 0 ? handleOpenEdit : handleOpenAdd}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-all hover:bg-amber-50 hover:text-amber-600 active:scale-90"
-            title={issues.length > 0 ? "แก้ไขปัญหา" : "เพิ่มปัญหา"}
-          >
-            {issues.length > 0 ? <Edit2 size={15} /> : <Plus size={16} />}
-          </button>
+          {!isReadOnly && (
+            <button
+              onClick={issues.length > 0 ? handleOpenEdit : handleOpenAdd}
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-all hover:bg-amber-50 hover:text-amber-600 active:scale-90"
+              title={issues.length > 0 ? "แก้ไขปัญหา" : "เพิ่มปัญหา"}
+            >
+              {issues.length > 0 ? <Edit2 size={15} /> : <Plus size={16} />}
+            </button>
+          )}
         </div>
         <div className="p-10 space-y-6">
           {issues.length === 0 ? (

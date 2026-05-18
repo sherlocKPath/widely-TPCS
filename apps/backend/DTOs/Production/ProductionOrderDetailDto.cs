@@ -7,6 +7,8 @@ public class ProductionOrderDetailDto
     public string JobNo { get; set; } = "";
     public string ProductCode { get; set; } = "";
     public string? ProductName { get; set; }
+    public string StatusCode { get; set; } = "";
+    public string StatusName { get; set; } = "";
     public int MachineId { get; set; }
     public string MachineCode { get; set; } = "";
     public string MachineName { get; set; } = "";

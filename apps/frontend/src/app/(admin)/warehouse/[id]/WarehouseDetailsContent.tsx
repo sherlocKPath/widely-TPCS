@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Warehouse } from "lucide-react";
+import { ChevronLeft, Warehouse, Search } from "lucide-react";
 import { PencilIcon, TrashBinIcon, PlusIcon } from "@/icons";
 import TableLoader from "@/components/ui/TableLoader";
 import { dt } from "@/styles/dataTable";
@@ -51,6 +51,9 @@ export default function WarehouseDetailsContent({
   // Modal State
   const [showModal, setShowModal] = useState(false);
   const [editingItem, setEditingItem] = useState<
+    WarehouseInboundDetailItem | undefined
+  >(undefined);
+  const [viewingItem, setViewingItem] = useState<
     WarehouseInboundDetailItem | undefined
   >(undefined);
 
@@ -121,13 +124,28 @@ export default function WarehouseDetailsContent({
   // Handle Open Add Modal
   const handleAddClick = () => {
     setEditingItem(undefined);
+    setViewingItem(undefined);
     setShowModal(true);
   };
 
   // Handle Open Edit Modal
   const handleEditClick = (item: WarehouseInboundDetailItem) => {
     setEditingItem(item);
+    setViewingItem(undefined);
     setShowModal(true);
+  };
+
+  // Handle Open View Modal (read-only — for COMPLETED jobs)
+  const handleViewClick = (item: WarehouseInboundDetailItem) => {
+    setEditingItem(undefined);
+    setViewingItem(item);
+    setShowModal(true);
+  };
+
+  const handleCloseModal = () => {
+    setShowModal(false);
+    setEditingItem(undefined);
+    setViewingItem(undefined);
   };
 
   // Handle Save (Received from Modal)
@@ -162,6 +180,7 @@ export default function WarehouseDetailsContent({
       const isEditing = !!editingItem;
       setShowModal(false);
       setEditingItem(undefined);
+      setViewingItem(undefined);
 
       if (res.data.success) {
         // After a successful save (create or update), just refetch the data.
@@ -318,7 +337,12 @@ export default function WarehouseDetailsContent({
                         <td
                           className={`${dt.tdCenter} font-medium text-blue-600`}
                         >
-                          {row.jobNo}
+                          <div>{row.jobNo}</div>
+                          {row.jobStatusCode === "COMPLETED" && (
+                            <div className="mt-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+                              ปิดงานแล้ว
+                            </div>
+                          )}
                         </td>
                         <td className={`${dt.tdCenter} text-slate-500`}>
                           {row.locationName && (
@@ -353,7 +377,7 @@ export default function WarehouseDetailsContent({
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></svg>
                               </button>
                             )}
-                             {canEdit && (
+                             {canEdit && row.jobStatusCode !== "COMPLETED" && (
                                <button
                                  onClick={() => handleEditClick(row)}
                                  className={`${btn.icon} text-blue-400 hover:text-blue-600 hover:bg-blue-50`}
@@ -362,13 +386,22 @@ export default function WarehouseDetailsContent({
                                  <PencilIcon />
                                </button>
                              )}
-                             {canDelete && (
+                             {canDelete && row.jobStatusCode !== "COMPLETED" && (
                                <button
                                  onClick={() => handleDeleteClick(row)}
                                  className={`${btn.icon} text-red-400 hover:text-red-600 hover:bg-red-50`}
                                  title="Delete Item"
                                >
                                  <TrashBinIcon />
+                               </button>
+                             )}
+                             {row.jobStatusCode === "COMPLETED" && (
+                               <button
+                                 onClick={() => handleViewClick(row)}
+                                 className={`${btn.icon} text-gray-500 hover:text-gray-700 hover:bg-gray-100`}
+                                 title="ดูข้อมูล (อ่านอย่างเดียว)"
+                               >
+                                 <Search size={18} />
                                </button>
                              )}
                           </div>
@@ -406,30 +439,34 @@ export default function WarehouseDetailsContent({
         </div>
       </main>
 
-      {/* --- ADD / EDIT MODAL COMPONENT --- */}
-      {showModal && (
-        <AddInboundItemModal
-          key={editingItem ? editingItem.id : "new"}
-          isOpen={showModal}
-          onClose={() => setShowModal(false)}
-          onSave={handleSave}
-          existingJobIds={details.map((d) => d.jobOrderId)}
-          initialData={
-            editingItem
-              ? {
-                productCode: editingItem.productCode,
-                jobNo: editingItem.jobNo,
-                jobOrderId: editingItem.jobOrderId,
-                location: editingItem.location,
-                qtyPerBox: editingItem.qtyPerBox,
-                remainderQty: editingItem.remainderQty ?? "",
-                slots: editingItem.slots,
-              }
-              : undefined
-          }
-          isEditing={!!editingItem}
-        />
-      )}
+      {/* --- ADD / EDIT / VIEW MODAL COMPONENT --- */}
+      {showModal && (() => {
+        const activeItem = viewingItem ?? editingItem;
+        return (
+          <AddInboundItemModal
+            key={activeItem ? activeItem.id : "new"}
+            isOpen={showModal}
+            onClose={handleCloseModal}
+            onSave={handleSave}
+            existingJobIds={details.map((d) => d.jobOrderId)}
+            initialData={
+              activeItem
+                ? {
+                  productCode: activeItem.productCode,
+                  jobNo: activeItem.jobNo,
+                  jobOrderId: activeItem.jobOrderId,
+                  location: activeItem.location,
+                  qtyPerBox: activeItem.qtyPerBox,
+                  remainderQty: activeItem.remainderQty ?? "",
+                  slots: activeItem.slots,
+                }
+                : undefined
+            }
+            isEditing={!!editingItem}
+            isReadOnly={!!viewingItem}
+          />
+        );
+      })()}
 
       {/* --- DELETE CONFIRMATION MODAL --- */}
       {itemToDelete && (

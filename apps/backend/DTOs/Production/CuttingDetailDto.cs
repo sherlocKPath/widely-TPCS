@@ -22,6 +22,7 @@ public class CuttingItemDetailDto
     public string ProductCode { get; set; } = null!;
     public string? ProductShortName { get; set; }
     public string MachineCode { get; set; } = null!;
+    public string JobStatusCode { get; set; } = "";
 }
 
 public class CuttingStaffDetailDto

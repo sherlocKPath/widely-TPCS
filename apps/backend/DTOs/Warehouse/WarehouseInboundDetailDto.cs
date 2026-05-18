@@ -15,6 +15,7 @@ public class WarehouseInboundDetailItemDto
     public string? ProductShortName { get; set; }
     public Guid? JobOrderId { get; set; }
     public string? JobNo { get; set; }
+    public string? JobStatusCode { get; set; }
     public required string Location { get; set; }
     public string? LocationName { get; set; }
     public int QtyPerBox { get; set; }

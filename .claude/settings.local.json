@@ -79,7 +79,10 @@
       "Bash(git merge *)",
       "Bash(git check-ignore *)",
       "Bash(git revert *)",
-      "Bash(git rm *)"
+      "Bash(git rm *)",
+      "Bash(Select-Object -Last 20)",
+      "PowerShell(dotnet build apps/backend/TPCS.Api.csproj --nologo 2>&1)",
+      "Bash(mysql -h 192.168.1.11 -P 3306 -u root -pWidely123! tpcs -e \"SELECT jo.id, jo.JobNo FROM job_order jo WHERE jo.JobNo='J104/0569';\")"
     ]
   }
 }

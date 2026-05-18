@@ -61,6 +61,7 @@ export interface DemoldItemDetailDto {
   productShortName: string | null;
   packSizeId: string;
   packSizeAmount: number;
+  jobStatusCode?: string;
 }
 
 export interface DemoldStaffDetailDto {

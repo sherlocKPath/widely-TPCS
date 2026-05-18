@@ -9,7 +9,12 @@ namespace TPCS.Api.Business.Services;
 
 public class SyncJobService : ISyncJobService
 {
-    private const string DefaultStatusCode = "PENDING_MAT";
+    private const string PendingMatStatus    = "PENDING_MAT";
+    private const string MatIssuedStatus     = "MAT_ISSUED";
+    private const string InProductionStatus  = "IN_PRODUCTION";
+    private const string CompletedStatus     = "COMPLETED";
+    private const string FinishedFlag        = "1";
+
     private readonly IUnitOfWork _unitOfWork;
     private readonly ThepvimolDbContext _thepvimolDb;
 
@@ -37,6 +42,33 @@ public class SyncJobService : ISyncJobService
 
         var jobOrderRepo = _unitOfWork.Repository<JobOrder>();
 
+        // 4. หา job ที่กำลังจะถูก downgrade (COMPLETED → finish_flag=0) แล้ว preload
+        //    production/material จาก DB ครั้งเดียว เพื่อหลีกเลี่ยง N+1 ตอน derive สถานะ
+        var downgradeCandidateIds = vwOrders
+            .Where(vw =>
+                existingJobs.TryGetValue(vw.JobNo, out var j)
+                && j.JobStatus == CompletedStatus
+                && vw.FinishFlag != FinishedFlag)
+            .Select(vw => existingJobs[vw.JobNo].Id)
+            .ToList();
+
+        HashSet<Guid> jobsWithProduction = new();
+        HashSet<Guid> jobsWithMaterial   = new();
+        if (downgradeCandidateIds.Count > 0)
+        {
+            jobsWithProduction = (await _unitOfWork.Repository<ProductionOrder>().Query()
+                .Where(p => p.JobOrderId != null && downgradeCandidateIds.Contains(p.JobOrderId.Value))
+                .Select(p => p.JobOrderId!.Value)
+                .Distinct()
+                .ToListAsync()).ToHashSet();
+
+            jobsWithMaterial = (await _unitOfWork.Repository<MaterialRequisition>().Query()
+                .Where(m => downgradeCandidateIds.Contains(m.JobOrderId))
+                .Select(m => m.JobOrderId)
+                .Distinct()
+                .ToListAsync()).ToHashSet();
+        }
+
         await using var transaction = await _unitOfWork.BeginTransactionAsync();
 
         foreach (var vw in vwOrders)
@@ -46,10 +78,11 @@ public class SyncJobService : ISyncJobService
             var vwOrderDate = vw.OrderDate.HasValue
                 ? DateOnly.FromDateTime(vw.OrderDate.Value)
                 : DateOnly.FromDateTime(DateTime.UtcNow);
+            var isFinished = vw.FinishFlag == FinishedFlag;
 
             if (existingJobs.TryGetValue(vw.JobNo, out var existing))
             {
-                // UPDATE: เฉพาะ field จาก ERP (ไม่แตะ JobStatus, IsCancelled, Remark)
+                // UPDATE: field จาก ERP + sync JobStatus ตาม finish_flag (ไม่แตะ IsCancelled, Remark)
                 bool changed = false;
 
                 if (existing.OrderQty != vwOrderQty)
@@ -73,6 +106,14 @@ public class SyncJobService : ISyncJobService
                 if (existing.MaterialCode != vw.MaterialCode)
                 {
                     existing.MaterialCode = vw.MaterialCode;
+                    changed = true;
+                }
+
+                var newStatus = ResolveStatusForExistingJob(
+                    existing, isFinished, jobsWithProduction, jobsWithMaterial);
+                if (newStatus != null && existing.JobStatus != newStatus)
+                {
+                    existing.JobStatus = newStatus;
                     changed = true;
                 }
 
@@ -103,7 +144,7 @@ public class SyncJobService : ISyncJobService
                     ProductName  = productName,
                     OrderQty     = vwOrderQty,
                     OrderDate    = vwOrderDate,
-                    JobStatus    = DefaultStatusCode,
+                    JobStatus    = isFinished ? CompletedStatus : PendingMatStatus,
                     MaterialCode = vw.MaterialCode,
                     IsCancelled  = false,
                     CreatedAt    = DateTime.UtcNow,
@@ -118,5 +159,30 @@ public class SyncJobService : ISyncJobService
         await transaction.CommitAsync();
 
         return result;
+    }
+
+    // คืน null = ไม่ต้องเปลี่ยน, คืน string = สถานะใหม่ที่ต้องตั้ง
+    // - finish_flag=1: upgrade เป็น COMPLETED ถ้ายังไม่ใช่
+    // - finish_flag=0 + ปัจจุบัน COMPLETED: downgrade โดย derive จาก data จริง (ERP revert)
+    // - finish_flag=0 + ปัจจุบัน ≠ COMPLETED: ปล่อย status เดิม (TPCS workflow คุมเอง)
+    private static string? ResolveStatusForExistingJob(
+        JobOrder existing,
+        bool isFinished,
+        HashSet<Guid> jobsWithProduction,
+        HashSet<Guid> jobsWithMaterial)
+    {
+        if (isFinished)
+        {
+            return existing.JobStatus != CompletedStatus ? CompletedStatus : null;
+        }
+
+        if (existing.JobStatus == CompletedStatus)
+        {
+            if (jobsWithProduction.Contains(existing.Id)) return InProductionStatus;
+            if (jobsWithMaterial.Contains(existing.Id))   return MatIssuedStatus;
+            return PendingMatStatus;
+        }
+
+        return null;
     }
 }
