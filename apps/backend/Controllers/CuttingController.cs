@@ -75,4 +75,23 @@ public class CuttingController : ControllerBase
         var result = await _cuttingService.LookupMachinesAsync();
         return Ok(ApiResponse<List<MachineLookupDto>>.Ok(result));
     }
+
+    [HttpGet("lookup/molding-totals")]
+    public async Task<IActionResult> LookupMoldingTotals(
+        [FromQuery] string? jobOrderIds,
+        [FromQuery] Guid? excludeCuttingId)
+    {
+        if (string.IsNullOrWhiteSpace(jobOrderIds))
+            return Ok(ApiResponse<List<MoldingTotalDto>>.Ok(new List<MoldingTotalDto>()));
+
+        var ids = jobOrderIds.Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(s => Guid.TryParse(s.Trim(), out var g) ? g : (Guid?)null)
+            .Where(g => g.HasValue)
+            .Select(g => g!.Value)
+            .Distinct()
+            .ToList();
+
+        var result = await _cuttingService.GetMoldingTotalsAsync(ids, excludeCuttingId);
+        return Ok(ApiResponse<List<MoldingTotalDto>>.Ok(result));
+    }
 }

@@ -23,6 +23,7 @@ public class DemoldItemDetailDto
     public string? ProductShortName { get; set; }
     public Guid PackSizeId { get; set; }
     public int PackSizeAmount { get; set; }
+    public string JobStatusCode { get; set; } = "";
 }
 
 public class DemoldStaffDetailDto
@@ -53,4 +54,5 @@ public class PackSizeLookupDto
     public Guid Id { get; set; }
     public string? PackSizeCode { get; set; }
     public int Amount { get; set; }
+    public int PackAmount { get; set; }
 }

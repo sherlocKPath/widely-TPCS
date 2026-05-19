@@ -8,6 +8,10 @@ export interface JobOrderItem {
   statusCode: string;
   statusName: string;
   hasMoldingRecord: boolean;
+  rollCount: number | null;
+  vacPieces: number | null;
+  cutPieces: number | null;
+  demoldPieces: number | null;
 }
 
 export interface PaginatedResult<T> {
@@ -126,4 +130,32 @@ export interface MaterialRequisitionGroupDto {
 export interface MaterialLookupDto {
   matCode: string;
   matName: string;
+}
+
+export interface VacRecordItem {
+  productionDate: string | null;
+  machineCode: string | null;
+  materialCode: string | null;
+  lotNo: string | null;
+  materialProductionDate: string | null;
+  rollQty: number | null;
+  weight: number | null;
+  qtyA: number | null;
+  qtyB: number | null;
+  qtyDefect: number | null;
+}
+
+export interface CutRecordItem {
+  cuttingDate: string;
+  machineCode: string | null;
+  qtyA: number;
+  qtyB: number;
+  qtyDefect: number;
+}
+
+export interface DemoldRecordItem {
+  demoldDate: string;
+  qtyA: number;
+  qtyB: number;
+  qtyDefect: number;
 }

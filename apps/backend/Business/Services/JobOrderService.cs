@@ -86,7 +86,49 @@ public class JobOrderService : IJobOrderService
             .Take(filter.PageSize)
             .ToListAsync();
 
-        // 5. Map เป็น DTO
+        // 5. Aggregate progress counts for the current page (batched per jobOrderId)
+        var pageJobIds = items.Select(j => j.Id).ToList();
+
+        var rollCounts = await _unitOfWork.Repository<MaterialRequisition>().Query()
+            .Where(m => pageJobIds.Contains(m.JobOrderId))
+            .GroupBy(m => m.JobOrderId)
+            .Select(g => new { JobOrderId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.JobOrderId, x => x.Count);
+
+        var vacPieces = await _unitOfWork.Repository<ProductionOrder>().Query()
+            .Where(po => po.JobOrderId.HasValue && pageJobIds.Contains(po.JobOrderId.Value))
+            .SelectMany(po => po.ProductionRecords, (po, pr) => new
+            {
+                JobOrderId = po.JobOrderId!.Value,
+                Pieces = (pr.QtyA ?? 0) + (pr.QtyB ?? 0),
+            })
+            .GroupBy(x => x.JobOrderId)
+            .Select(g => new { JobOrderId = g.Key, Total = g.Sum(x => x.Pieces) })
+            .ToDictionaryAsync(x => x.JobOrderId, x => x.Total);
+
+        var cutPieces = await _unitOfWork.Repository<CuttingItem>().Query()
+            .Where(ci => pageJobIds.Contains(ci.JobOrderId))
+            .SelectMany(ci => ci.CuttingStaffs, (ci, cs) => new
+            {
+                JobOrderId = ci.JobOrderId,
+                Qty = cs.QtySum ?? 0,
+            })
+            .GroupBy(x => x.JobOrderId)
+            .Select(g => new { JobOrderId = g.Key, Total = g.Sum(x => x.Qty) })
+            .ToDictionaryAsync(x => x.JobOrderId, x => x.Total);
+
+        var demoldPieces = await _unitOfWork.Repository<DemoldItem>().Query()
+            .Where(di => pageJobIds.Contains(di.JobOrderId))
+            .SelectMany(di => di.DemoldStaffs, (di, ds) => new
+            {
+                JobOrderId = di.JobOrderId,
+                Pieces = (ds.QtySum ?? 0) * di.PackSizeAmount,
+            })
+            .GroupBy(x => x.JobOrderId)
+            .Select(g => new { JobOrderId = g.Key, Total = g.Sum(x => x.Pieces) })
+            .ToDictionaryAsync(x => x.JobOrderId, x => x.Total);
+
+        // 6. Map เป็น DTO
         var dtos = items.Select(j =>
         {
             var shortCode = productLookup.TryGetValue(j.ProductCode, out var sc) ? sc : j.ProductCode;
@@ -101,10 +143,120 @@ public class JobOrderService : IJobOrderService
                 OrderDate   = j.OrderDate.ToDateTime(TimeOnly.MinValue),
                 StatusCode  = j.JobStatus,
                 StatusName  = j.JobStatusNavigation?.StatusName ?? j.JobStatus,
-                HasMoldingRecord = j.ProductionOrders.Any()
+                HasMoldingRecord = j.ProductionOrders.Any(),
+                RollCount    = rollCounts.TryGetValue(j.Id, out var rc) ? rc : (int?)null,
+                VacPieces    = vacPieces.TryGetValue(j.Id, out var vp) ? vp : (int?)null,
+                CutPieces    = cutPieces.TryGetValue(j.Id, out var cp) ? cp : (int?)null,
+                DemoldPieces = demoldPieces.TryGetValue(j.Id, out var dp) ? dp : (int?)null,
             };
         }).ToList();
 
         return new PaginatedResult<JobOrderDto>(dtos, totalCount, filter.Page, filter.PageSize);
+    }
+
+    public async Task<List<VacRecordDto>> GetVacRecordsAsync(Guid jobOrderId)
+    {
+        var rows = await _unitOfWork.Repository<ProductionOrder>().Query()
+            .Where(po => po.JobOrderId == jobOrderId)
+            .SelectMany(po => po.ProductionRecords, (po, pr) => new
+            {
+                RecordProductionDate = pr.ProductionDate,
+                OrderProductionDate = po.ProductionDate,
+                MachineCode = po.Machine.MachineCode,
+                pr.MaterialCode,
+                pr.LotNo,
+                pr.MaterialProductionDate,
+                pr.RollQty,
+                pr.Weight,
+                pr.QtyA,
+                pr.QtyB,
+                pr.QtyDefect,
+            })
+            .ToListAsync();
+
+        return rows
+            .Select(r => new
+            {
+                EffectiveDate = r.RecordProductionDate ?? r.OrderProductionDate,
+                r.MachineCode,
+                r.MaterialCode,
+                r.LotNo,
+                r.MaterialProductionDate,
+                r.RollQty,
+                r.Weight,
+                r.QtyA,
+                r.QtyB,
+                r.QtyDefect,
+            })
+            .GroupBy(r => new { r.EffectiveDate, r.MachineCode, r.LotNo, r.MaterialCode, r.MaterialProductionDate })
+            .Select(g => new VacRecordDto
+            {
+                ProductionDate = g.Key.EffectiveDate.ToDateTime(TimeOnly.MinValue),
+                MachineCode = g.Key.MachineCode,
+                MaterialCode = g.Key.MaterialCode,
+                LotNo = g.Key.LotNo,
+                MaterialProductionDate = g.Key.MaterialProductionDate?.ToDateTime(TimeOnly.MinValue),
+                RollQty = g.Sum(x => x.RollQty ?? 0m),
+                Weight = g.Sum(x => x.Weight ?? 0m),
+                QtyA = g.Sum(x => x.QtyA ?? 0),
+                QtyB = g.Sum(x => x.QtyB ?? 0),
+                QtyDefect = g.Sum(x => x.QtyDefect ?? 0),
+            })
+            .OrderBy(r => r.ProductionDate)
+            .ThenBy(r => r.MachineCode)
+            .ThenBy(r => r.LotNo)
+            .ToList();
+    }
+
+    public async Task<List<CutRecordDto>> GetCutRecordsAsync(Guid jobOrderId)
+    {
+        var rows = await _unitOfWork.Repository<CuttingItem>().Query()
+            .Where(ci => ci.JobOrderId == jobOrderId)
+            .Select(ci => new
+            {
+                CuttingDate = ci.Cutting.CuttingDate,
+                ci.MachineCode,
+                QtyA = ci.CuttingStaffs.Sum(s => s.QtyA ?? 0),
+                QtyB = ci.CuttingStaffs.Sum(s => s.QtyB ?? 0),
+            })
+            .ToListAsync();
+
+        return rows
+            .Select(r => new CutRecordDto
+            {
+                CuttingDate = r.CuttingDate.ToDateTime(TimeOnly.MinValue),
+                MachineCode = r.MachineCode,
+                QtyA = r.QtyA,
+                QtyB = r.QtyB,
+                QtyDefect = 0,
+            })
+            .OrderBy(r => r.CuttingDate)
+            .ThenBy(r => r.MachineCode)
+            .ToList();
+    }
+
+    public async Task<List<DemoldRecordDto>> GetDemoldRecordsAsync(Guid jobOrderId)
+    {
+        var rows = await _unitOfWork.Repository<DemoldItem>().Query()
+            .Where(di => di.JobOrderId == jobOrderId)
+            .Select(di => new
+            {
+                DemoldDate = di.Demold.DemoldDate,
+                PackSizeAmount = di.PackSizeAmount,
+                QtyA = di.DemoldStaffs.Sum(s => s.QtyA ?? 0),
+                QtyB = di.DemoldStaffs.Sum(s => s.QtyB ?? 0),
+            })
+            .ToListAsync();
+
+        return rows
+            .Select(r => new DemoldRecordDto
+            {
+                DemoldDate = r.DemoldDate.ToDateTime(TimeOnly.MinValue),
+                QtyA = r.QtyA * r.PackSizeAmount,
+                QtyB = r.QtyB * r.PackSizeAmount,
+                QtyDefect = 0,
+            })
+            .OrderBy(r => r.DemoldDate)
+            .ToList();
     }
 }

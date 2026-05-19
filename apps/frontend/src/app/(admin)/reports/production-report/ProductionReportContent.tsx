@@ -50,7 +50,7 @@ function toDisplayDate(dateStr: string): string {
 function getDefaultDates() {
     const today = new Date();
     const from = new Date(today);
-    from.setDate(from.getDate() - 30);
+    from.setFullYear(from.getFullYear() - 1);
     return { startDate: toISODate(from), endDate: toISODate(today) };
 }
 
@@ -90,7 +90,8 @@ export default function ProductionReportContent() {
             if (filters.endDate) params.endDate = filters.endDate;
             if (sf) {
                 params.sortField = sf;
-                params.sortDirection = sd;
+                // Invert sort direction for 'difference' because we negated the value in the UI
+                params.sortDirection = sf === "difference" ? (sd === "asc" ? "desc" : "asc") : sd;
             }
             return params;
         },
@@ -182,17 +183,20 @@ export default function ProductionReportContent() {
     ];
 
     const itemsToRows = (items: MoldingVsMaterialItem[]) =>
-        items.map((item) => [
-            item.materialDate || "-",
-            item.materialProductCode || "-",
-            item.materialLotNo || "-",
-            item.materialAmount > 0 ? item.materialAmount : "-",
-            item.moldingDate || "-",
-            item.moldingProductCode || "-",
-            item.moldingLotNo || "-",
-            item.moldingRolls > 0 ? item.moldingRolls : "-",
-            item.difference != null ? item.difference : "-",
-        ]);
+        items.map((item) => {
+            const diffValue = item.difference != null ? (item.difference === 0 ? 0 : -item.difference) : null;
+            return [
+                item.materialDate || "-",
+                item.materialProductCode || "-",
+                item.materialLotNo || "-",
+                item.materialAmount > 0 ? item.materialAmount : "-",
+                item.moldingDate || "-",
+                item.moldingProductCode || "-",
+                item.moldingLotNo || "-",
+                item.moldingRolls > 0 ? item.moldingRolls : "-",
+                diffValue != null ? diffValue : "-",
+            ];
+        });
 
     /** ดึงข้อมูลทั้งหมด (ไม่ paginate) สำหรับ export */
     const fetchAllForExport = async (): Promise<MoldingVsMaterialItem[]> => {
@@ -453,13 +457,18 @@ export default function ProductionReportContent() {
                                         {/* ── ผลต่าง ── */}
                                         <td className={dt.tdCenter}>
                                             {item.difference != null ? (
-                                                <span className={
-                                                    item.difference > 0 ? "text-success-600 dark:text-success-500 font-bold" :
-                                                        item.difference < 0 ? "text-error-600 dark:text-error-500 font-bold" :
-                                                            "font-bold text-gray-700 dark:text-gray-300"
-                                                }>
-                                                    {item.difference > 0 ? "+" : ""}{formatNumber(item.difference)}
-                                                </span>
+                                                (() => {
+                                                    const diffValue = item.difference === 0 ? 0 : -item.difference;
+                                                    return (
+                                                        <span className={
+                                                            diffValue > 0 ? "text-success-600 dark:text-success-500 font-bold" :
+                                                                diffValue < 0 ? "text-error-600 dark:text-error-500 font-bold" :
+                                                                    "font-bold text-gray-700 dark:text-gray-300"
+                                                        }>
+                                                            {diffValue > 0 ? "+" : ""}{formatNumber(diffValue)}
+                                                        </span>
+                                                    );
+                                                })()
                                             ) : <span className="text-xs text-gray-400">–</span>}
                                         </td>
                                     </tr>

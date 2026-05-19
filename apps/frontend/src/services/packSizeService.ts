@@ -5,6 +5,7 @@ import type {
   PackSizeListItem,
   CreatePackSizeRequest,
   UpdatePackSizeRequest,
+  PackSizeUsage,
 } from "@/types/packSize";
 
 export const packSizeService = {
@@ -22,4 +23,7 @@ export const packSizeService = {
 
   delete: (id: string) =>
     api.delete<ApiResponse<object>>(`/pack-sizes/${id}`),
+
+  getUsages: (id: string) =>
+    api.get<ApiResponse<PackSizeUsage[]>>(`/pack-sizes/${id}/usages`),
 };

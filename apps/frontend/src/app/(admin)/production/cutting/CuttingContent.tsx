@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import {
   Scissors,
   Search,
@@ -56,8 +56,26 @@ const EMPTY_CREATE_FORM = {
   shiftId: null as number | null,
 };
 
+function readUrlState(): { page: number; search: typeof EMPTY_SEARCH } {
+  if (typeof window === "undefined") {
+    return { page: 1, search: EMPTY_SEARCH };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const page = Math.max(1, parseInt(params.get("page") || "1", 10) || 1);
+  return {
+    page,
+    search: {
+      jobNo: params.get("jobNo") || "",
+      productCode: params.get("productCode") || "",
+      startDate: params.get("startDate") || "",
+      endDate: params.get("endDate") || "",
+    },
+  };
+}
+
 export default function CuttingContent() {
   const router = useRouter();
+  const pathname = usePathname();
   const { canCreate } = usePermission("/production/cutting");
   const [records, setRecords] = useState<CuttingListDto[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -66,9 +84,26 @@ export default function CuttingContent() {
   const [error, setError] = useState<string | null>(null);
 
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
-  const [tempSearch, setTempSearch] = useState(EMPTY_SEARCH);
-  const [activeSearch, setActiveSearch] = useState(EMPTY_SEARCH);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(() => readUrlState().page);
+  const [activeSearch, setActiveSearch] = useState(() => readUrlState().search);
+  const [tempSearch, setTempSearch] = useState(activeSearch);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (currentPage > 1) params.set("page", String(currentPage));
+    if (activeSearch.jobNo) params.set("jobNo", activeSearch.jobNo);
+    if (activeSearch.productCode)
+      params.set("productCode", activeSearch.productCode);
+    if (activeSearch.startDate)
+      params.set("startDate", activeSearch.startDate);
+    if (activeSearch.endDate) params.set("endDate", activeSearch.endDate);
+    const qs = params.toString();
+    const newUrl = qs ? `${pathname}?${qs}` : pathname;
+    const current = window.location.pathname + window.location.search;
+    if (current !== newUrl) {
+      window.history.replaceState(null, "", newUrl);
+    }
+  }, [currentPage, activeSearch, pathname]);
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
@@ -114,8 +149,8 @@ export default function CuttingContent() {
   }, []);
 
   useEffect(() => {
-    fetchList(EMPTY_SEARCH, 1);
-  }, [fetchList]);
+    fetchList(activeSearch, currentPage);
+  }, [fetchList, activeSearch, currentPage]);
 
   // Load shifts for create modal
   useEffect(() => {
@@ -141,19 +176,16 @@ export default function CuttingContent() {
     setActiveSearch(tempSearch);
     setCurrentPage(1);
     setIsSearchExpanded(false);
-    fetchList(tempSearch, 1);
   };
 
   const handleClearSearch = () => {
     setTempSearch(EMPTY_SEARCH);
     setActiveSearch(EMPTY_SEARCH);
     setCurrentPage(1);
-    fetchList(EMPTY_SEARCH, 1);
   };
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
-    fetchList(activeSearch, page);
   };
 
   // ── Create Modal ──
@@ -204,10 +236,10 @@ export default function CuttingContent() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <span className="text-brand-500">
-            <Scissors className="h-8 w-8" fill="currentColor" />
+            <Scissors className="h-8 w-8" />
           </span>
           <h2 className="text-xl font-semibold text-gray-700 dark:text-white/90">
-            บันทึกสรุปตัดสินค้า
+            บันทึกสรุปตัดสินค้า (CUT)
           </h2>
         </div>
         {canCreate && (
@@ -392,9 +424,9 @@ export default function CuttingContent() {
       </div>
 
       {/* Create Modal */}
-      <Modal 
-        isOpen={showCreateModal} 
-        onClose={() => setShowCreateModal(false)} 
+      <Modal
+        isOpen={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
         showCloseButton={false}
         disableClickOutside={true}
         className="max-w-md"
@@ -421,42 +453,42 @@ export default function CuttingContent() {
               <label className="text-xs font-bold tracking-wider text-gray-500 dark:text-gray-400">
                 วันที่ตัดสินค้า *
               </label>
-            <DatePickerModal
-              value={createForm.cuttingDate}
-              onSelect={(v) => setCreateForm((prev) => ({ ...prev, cuttingDate: v }))}
-              maxDate={new Date()}
-            />
-          </div>
-          {/* กะผลิต */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold tracking-wider text-gray-500 dark:text-gray-400">
-              กะผลิต *
-            </label>
-            <Select
-              value={createForm.shiftId?.toString() ?? ""}
-              onValueChange={(v) =>
-                setCreateForm((prev) => ({ ...prev, shiftId: Number(v) }))
-              }
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="เลือกกะผลิต..." />
-              </SelectTrigger>
-              <SelectContent>
-                {shifts.map((s) => (
-                  <SelectItem key={s.id} value={s.id.toString()}>
-                    {s.name} ({s.startTime.slice(0, 5)} - {s.endTime.slice(0, 5)})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Error message */}
-          {createError && (
-            <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400">
-              {createError}
+              <DatePickerModal
+                value={createForm.cuttingDate}
+                onSelect={(v) => setCreateForm((prev) => ({ ...prev, cuttingDate: v }))}
+                maxDate={new Date()}
+              />
             </div>
-          )}
+            {/* กะผลิต */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold tracking-wider text-gray-500 dark:text-gray-400">
+                กะผลิต *
+              </label>
+              <Select
+                value={createForm.shiftId?.toString() ?? ""}
+                onValueChange={(v) =>
+                  setCreateForm((prev) => ({ ...prev, shiftId: Number(v) }))
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="เลือกกะผลิต..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {shifts.map((s) => (
+                    <SelectItem key={s.id} value={s.id.toString()}>
+                      {s.name} ({s.startTime.slice(0, 5)} - {s.endTime.slice(0, 5)})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Error message */}
+            {createError && (
+              <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400">
+                {createError}
+              </div>
+            )}
           </div>
 
           {/* Footer */}

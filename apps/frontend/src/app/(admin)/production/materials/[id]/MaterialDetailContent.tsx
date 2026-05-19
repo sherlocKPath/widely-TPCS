@@ -181,7 +181,7 @@ export default function MaterialDetailContent({
       .getInventoryLocationLookup(formData.materialCode)
       .then((res) => {
         if (isMounted && res.data.success && res.data.data) {
-          setLocationOptions(res.data.data);
+          setLocationOptions(res.data.data.filter((loc) => loc.totalStockQty > 0));
         }
       })
       .catch(() => { })
@@ -208,7 +208,7 @@ export default function MaterialDetailContent({
       .getInventoryLotLookup(formData.materialCode, formData.locationCode)
       .then((res) => {
         if (isMounted && res.data.success && res.data.data) {
-          setLotOptions(res.data.data);
+          setLotOptions(res.data.data.filter((lot) => (lot.currentStockQty ?? 0) > 0));
         }
       })
       .catch(() => { })
@@ -222,7 +222,11 @@ export default function MaterialDetailContent({
   }, [showFormModal, formData.materialCode, formData.locationCode]);
 
   const handleBack = () => {
-    router.push("/production/materials");
+    if (window.history.length > 1) {
+      router.back();
+    } else {
+      router.push("/production/materials");
+    }
   };
 
   const handleAddClick = () => {
@@ -377,6 +381,8 @@ export default function MaterialDetailContent({
     );
   }
 
+  const isReadOnly = detail?.statusCode === "COMPLETED";
+
   return (
     <div className="pb-20 font-sans text-slate-800 dark:text-gray-200">
       <main className="mx-auto max-w-7xl px-4 pt-4 md:px-6 lg:px-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -402,6 +408,16 @@ export default function MaterialDetailContent({
             <ChevronLeft size={16} /> <span>กลับ</span>
           </button>
         </div>
+
+        {isReadOnly && (
+          <div className="mb-4 flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-400">
+            <Info size={18} className="shrink-0" />
+            <span>
+              Job นี้ปิดงานแล้ว (ผลิตเสร็จ) — โหมดอ่านอย่างเดียว
+              หากต้องการแก้ไข กรุณาเปลี่ยน <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs dark:bg-amber-900/40">finish_flag</code> ใน ERP เป็น 0 ก่อน
+            </span>
+          </div>
+        )}
 
         {/* --- 2. INFORMATION CARDS --- */}
         <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -517,7 +533,7 @@ export default function MaterialDetailContent({
             <h3 className="flex items-center gap-2 text-sm font-bold text-gray-700 uppercase dark:text-gray-200">
               <Layers size={18} /> รายการเบิกวัตถุดิบ
             </h3>
-            {canCreate && (
+            {canCreate && !isReadOnly && (
               <button
                 onClick={handleAddClick}
                 className={`${btn.base} ${btn.sm} ${btn.primary} uppercase`}
@@ -553,7 +569,7 @@ export default function MaterialDetailContent({
                     <td className={dt.td}>
                       {/* --- CUSTOM TOOL BUTTONS (Not using btn.icon) --- */}
                       <div className="flex items-center justify-center space-x-2">
-                        {canEdit && (
+                        {canEdit && !isReadOnly && (
                           <button
                             onClick={() => handleEditClick(index)}
                             className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-600 shadow-sm transition-all hover:bg-blue-600 hover:text-white dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
@@ -562,7 +578,7 @@ export default function MaterialDetailContent({
                             <Edit2 size={14} />
                           </button>
                         )}
-                        {canDelete && (
+                        {canDelete && !isReadOnly && (
                           <button
                             onClick={() => handleDeleteClick(index)}
                             className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-600 shadow-sm transition-all hover:bg-red-600 hover:text-white dark:border-red-800 dark:bg-red-900/30 dark:text-red-400"
@@ -570,6 +586,9 @@ export default function MaterialDetailContent({
                           >
                             <Trash2 size={14} />
                           </button>
+                        )}
+                        {isReadOnly && (
+                          <span className="text-xs italic text-gray-400 dark:text-gray-500">—</span>
                         )}
                       </div>
                     </td>
@@ -824,7 +843,6 @@ export default function MaterialDetailContent({
                     setFormData((prev) => ({ ...prev, productionDate: v }))
                   }
                   placeholder="ระบุวันที่ผลิตวัตถุดิบ"
-                  maxDate={new Date()}
                 />
               </div>
 
@@ -973,8 +991,8 @@ const InfoCard: React.FC<InfoCardProps> = ({
         {onEdit && (
           <button
             onClick={onEdit}
-            // ปุ่มแก้ไขใน Card: ปรับเป็นปุ่มเล็กๆ
-            className="rounded-lg bg-blue-600 p-1.5 text-white shadow-sm transition-all hover:bg-blue-700 active:scale-90"
+            title="แก้ไขข้อมูล"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition-all hover:bg-blue-50 hover:text-blue-600 active:scale-90"
           >
             <Edit3 size={14} />
           </button>

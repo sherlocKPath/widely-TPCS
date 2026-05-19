@@ -47,6 +47,11 @@ export const masterService = {
   getLocations: () =>
     api.get<ApiResponse<LocationOption[]>>("/master/locations"),
 
+  getLocationsByItemCode: (itemCode: string) =>
+    api.get<ApiResponse<LocationOption[]>>("/master/locations/by-item", {
+      params: { itemCode },
+    }),
+
   getShifts: () =>
     api.get<ApiResponse<ShiftLookupItem[]>>("/master/shifts"),
 

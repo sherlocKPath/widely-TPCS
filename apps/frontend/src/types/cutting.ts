@@ -62,6 +62,7 @@ export interface CuttingItemDetailDto {
   productCode: string;
   productShortName: string | null;
   machineCode: string;
+  jobStatusCode?: string;
 }
 
 export interface CuttingStaffDetailDto {
@@ -112,4 +113,19 @@ export interface SaveCuttingPerformanceRequest {
 export interface MachineLookupDto {
   machineCode: string;
   machineName: string | null;
+}
+
+export interface CuttingByDateDto {
+  date: string; // ISO YYYY-MM-DD
+  total: number;
+}
+
+export interface MoldingTotalDto {
+  jobOrderId: string;
+  jobNo: string | null;
+  totalQtyA: number;
+  totalQtyB: number;
+  totalQty: number;
+  existingCuttingByDate: CuttingByDateDto[];
+  existingCuttingTotal: number;
 }

@@ -7,6 +7,7 @@ interface SlotsDetailsModalProps {
     isOpen: boolean;
     onClose: () => void;
     slots: (number | null)[];
+    remainderQty?: number | null;
     productCode: string;
     jobNo: string;
 }
@@ -15,6 +16,7 @@ export default function SlotsDetailsModal({
     isOpen,
     onClose,
     slots,
+    remainderQty,
     productCode,
     jobNo,
 }: SlotsDetailsModalProps) {
@@ -66,6 +68,17 @@ export default function SlotsDetailsModal({
                             </div>
                         </div>
                     ))}
+                    {/* เศษ — ต่อท้ายช่องสุดท้าย */}
+                    <div
+                        className={`space-y-1 flex flex-col items-center justify-center rounded-xl border ${remainderQty ? 'border-amber-300 bg-amber-50' : 'border-slate-100 bg-slate-50'} p-3 text-center`}
+                    >
+                        <div className={`text-[10px] font-bold uppercase ${remainderQty ? 'text-amber-600' : 'text-slate-400'}`}>
+                            เศษ
+                        </div>
+                        <div className={`text-sm font-black ${remainderQty ? 'text-amber-700' : 'text-slate-300'}`}>
+                            {remainderQty || "-"}
+                        </div>
+                    </div>
                     {(!slots || slots.length === 0) && (
                         <div className="col-span-full py-8 text-center text-sm font-bold text-slate-400">
                             ไม่มีข้อมูลช่อง

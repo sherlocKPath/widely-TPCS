@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { Save, X, Edit2, AlertTriangle } from "lucide-react";
+import { Save, X, Edit2, AlertTriangle, Plus } from "lucide-react";
 import { productionService } from "@/services/productionService";
 import { toast } from "sonner";
 import { Modal } from "@/components/ui/modal";
@@ -17,10 +17,11 @@ interface IssueItem {
 interface GeneralIssuesRecordProps {
   productionOrderId: string;
   remark: string | null;
+  isReadOnly?: boolean;
   onSaved?: (newRemark: string | null) => void;
 }
 
-export default function GeneralIssuesRecord({ productionOrderId, remark, onSaved }: GeneralIssuesRecordProps) {
+export default function GeneralIssuesRecord({ productionOrderId, remark, isReadOnly = false, onSaved }: GeneralIssuesRecordProps) {
   const { user } = useAuth();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingIssue, setEditingIssue] = useState<IssueItem | null>(null);
@@ -120,13 +121,15 @@ export default function GeneralIssuesRecord({ productionOrderId, remark, onSaved
             <AlertTriangle size={18} className="text-amber-500" />
             <span>ปัญหาที่พบระหว่างกระบวนการผลิต</span>
           </div>
-          <button
-            onClick={issues.length > 0 ? handleOpenEdit : handleOpenAdd}
-            className={`${btn.base} ${btn.iconPrimary} ${btn.icon} !p-1.5`}
-            title={issues.length > 0 ? "แก้ไขปัญหา" : "เพิ่มปัญหา"}
-          >
-            <Edit2 size={14} />
-          </button>
+          {!isReadOnly && (
+            <button
+              onClick={issues.length > 0 ? handleOpenEdit : handleOpenAdd}
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-all hover:bg-amber-50 hover:text-amber-600 active:scale-90"
+              title={issues.length > 0 ? "แก้ไขปัญหา" : "เพิ่มปัญหา"}
+            >
+              {issues.length > 0 ? <Edit2 size={15} /> : <Plus size={16} />}
+            </button>
+          )}
         </div>
         <div className="p-10 space-y-6">
           {issues.length === 0 ? (
@@ -138,7 +141,15 @@ export default function GeneralIssuesRecord({ productionOrderId, remark, onSaved
                   <div className="bg-yellow-50/70 p-8 rounded-3xl border border-yellow-100 text-sm font-bold text-slate-700 leading-relaxed shadow-inner">
                     <div className="whitespace-pre-wrap">"{issue.text}"</div>
                     <div className="mt-4 text-[10px] text-yellow-600 font-medium tracking-wide uppercase">
-                      บันทึกโดย: {issue.createdBy} เมื่อ {new Date(issue.createdAt).toLocaleString("th-TH")}
+                      บันทึกโดย: {issue.createdBy} เมื่อ {(() => {
+                        const d = new Date(issue.createdAt);
+                        const dd = String(d.getDate()).padStart(2, "0");
+                        const mm = String(d.getMonth() + 1).padStart(2, "0");
+                        const yyyy = d.getFullYear();
+                        const hh = String(d.getHours()).padStart(2, "0");
+                        const mi = String(d.getMinutes()).padStart(2, "0");
+                        return `${dd}/${mm}/${yyyy} ${hh}:${mi}`;
+                      })()}
                     </div>
                   </div>
                 </div>
@@ -148,14 +159,19 @@ export default function GeneralIssuesRecord({ productionOrderId, remark, onSaved
         </div>
       </div>
 
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} showCloseButton={false} disableClickOutside={true} className="max-w-2xl border-none !p-0">
+      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} showCloseButton={false} disableClickOutside={true} className="max-w-2xl">
         <form onSubmit={(e) => { e.preventDefault(); handleSaveModal(); }} className="flex flex-col">
           <div className="flex items-center justify-between border-b border-slate-100 bg-brand-500 p-6 text-white">
-            <h3 className="text-lg font-black tracking-tight uppercase">
+            <h3 className="flex items-center text-lg font-black tracking-tight uppercase">
+              {editingIssue ? (
+                <AlertTriangle size={18} className="mr-2" />
+              ) : (
+                <Plus size={18} className="mr-2" />
+              )}
               {editingIssue ? "ปัญหาที่พบระหว่างกระบวนการผลิต" : "เพิ่มปัญหาที่พบ"}
             </h3>
-            <button type="button" onClick={() => setIsModalOpen(false)} className="rounded-full p-2 transition-colors hover:bg-white/10">
-              <X size={24} />
+            <button type="button" onClick={() => setIsModalOpen(false)} className="rounded-full p-2 transition-colors hover:bg-white/20">
+              <X size={20} />
             </button>
           </div>
           <div className="p-8">
@@ -169,16 +185,17 @@ export default function GeneralIssuesRecord({ productionOrderId, remark, onSaved
               />
             </div>
           </div>
-          <div className="flex justify-end space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
-            <button type="button" onClick={() => setIsModalOpen(false)} className={`${btn.base} ${btn.md} ${btn.secondary} uppercase`}>
+          <div className="flex space-x-3 border-t bg-slate-50 p-6 dark:bg-gray-800">
+            <button type="button" onClick={() => setIsModalOpen(false)} className={`${btn.base} ${btn.md} ${btn.secondary} flex-1 uppercase`}>
               ยกเลิก
             </button>
             <button
               type="submit"
               disabled={isSaving || !issueText.trim()}
-              className={`${btn.base} ${btn.md} ${btn.primary} px-8 uppercase`}
+              className={`${btn.base} ${btn.md} ${btn.primary} flex-1 uppercase`}
             >
-              <Save size={16} /> <span>{isSaving ? "กำลังบันทึก..." : "บันทึกข้อมูล"}</span>
+              <Save size={16} className="mr-2" />
+              <span>{isSaving ? "กำลังบันทึก..." : "บันทึกข้อมูล"}</span>
             </button>
           </div>
         </form>

@@ -104,7 +104,7 @@ export default function CreateStaffModal({ isOpen, onClose, onCreated }: CreateS
       {/* Body */}
       <div className="space-y-5 p-8">
         <div className={form.field}>
-          <label className={form.label}>ชื่อพนักงาน <span className="text-red-500">*</span></label>
+          <label className={form.label}>ชื่อพนักงาน <span className="text-black-500">*</span></label>
           <Input
             type="text"
             value={formData.staffName}

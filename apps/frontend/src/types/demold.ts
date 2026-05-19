@@ -61,6 +61,7 @@ export interface DemoldItemDetailDto {
   productShortName: string | null;
   packSizeId: string;
   packSizeAmount: number;
+  jobStatusCode?: string;
 }
 
 export interface DemoldStaffDetailDto {
@@ -120,4 +121,21 @@ export interface PackSizeLookupDto {
   id: string;
   packSizeCode: string | null;
   amount: number;
+  packAmount: number;
+}
+
+export interface DemoldByDateDto {
+  date: string; // ISO YYYY-MM-DD
+  pieces: number;
+}
+
+export interface DemoldValidationDto {
+  jobOrderId: string;
+  jobNo: string | null;
+  moldingTotalQty: number;
+  hasCutting: boolean;
+  molPiece: number | null;
+  existingDemoldByDate: DemoldByDateDto[];
+  existingDemoldPieces: number;
+  limit: number;
 }

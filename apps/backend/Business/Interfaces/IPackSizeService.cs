@@ -9,5 +9,6 @@ namespace TPCS.Api.Business.Interfaces
         Task<PackSizeListDto> CreateAsync(CreatePackSizeRequest request);
         Task<PackSizeListDto> UpdateAsync(Guid id, UpdatePackSizeRequest request);
         Task DeleteAsync(Guid id);
+        Task<List<PackSizeUsageDto>> GetUsagesAsync(Guid id);
     }
 }

@@ -9,6 +9,7 @@ import type {
   CuttingDetailDto,
   SaveCuttingRequest,
   MachineLookupDto,
+  MoldingTotalDto,
 } from "@/types/cutting";
 
 export const cuttingService = {
@@ -26,4 +27,11 @@ export const cuttingService = {
     }),
   lookupMachines: () =>
     api.get<ApiResponse<MachineLookupDto[]>>("/production/cuttings/lookup/machines"),
+  getMoldingTotals: (jobOrderIds: string[], excludeCuttingId?: string) =>
+    api.get<ApiResponse<MoldingTotalDto[]>>("/production/cuttings/lookup/molding-totals", {
+      params: {
+        jobOrderIds: jobOrderIds.join(","),
+        ...(excludeCuttingId ? { excludeCuttingId } : {}),
+      },
+    }),
 };

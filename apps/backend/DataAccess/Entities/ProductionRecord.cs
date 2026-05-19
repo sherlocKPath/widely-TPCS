@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace TPCS.Api.DataAccess.Entities;
@@ -10,6 +10,12 @@ public partial class ProductionRecord
     public Guid ProductionOrderId { get; set; }
 
     public string? LotNo { get; set; }
+
+    public string? MaterialCode { get; set; }
+
+    public DateOnly? MaterialProductionDate { get; set; }
+
+    public decimal? RollQty { get; set; }
 
     public int? Seq { get; set; }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { usePathname } from "next/navigation";
 import { Modal } from "@/components/ui/modal";
 import {
   PlusIcon,
@@ -42,16 +43,38 @@ const EMPTY_FORM: CreateShiftRequest = {
   description: "",
 };
 
+function readUrlState(): { page: number; search: string } {
+  if (typeof window === "undefined") {
+    return { page: 1, search: "" };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const page = Math.max(1, parseInt(params.get("page") || "1", 10) || 1);
+  return { page, search: params.get("q") || "" };
+}
+
 export default function ShiftContent() {
+  const pathname = usePathname();
   const { canCreate, canEdit, canDelete } = usePermission("/master-data/shift");
   const [shiftList, setShiftList] = useState<ShiftListItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(() => readUrlState().page);
 
   // Search
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
-  const [searchText, setSearchText] = useState("");
-  const [appliedSearch, setAppliedSearch] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState(() => readUrlState().search);
+  const [searchText, setSearchText] = useState(appliedSearch);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (currentPage > 1) params.set("page", String(currentPage));
+    if (appliedSearch) params.set("q", appliedSearch);
+    const qs = params.toString();
+    const newUrl = qs ? `${pathname}?${qs}` : pathname;
+    const current = window.location.pathname + window.location.search;
+    if (current !== newUrl) {
+      window.history.replaceState(null, "", newUrl);
+    }
+  }, [currentPage, appliedSearch, pathname]);
 
   // Create
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -422,7 +445,7 @@ export default function ShiftContent() {
         {/* Body */}
         <div className="space-y-5 p-8">
           <div className={form.field}>
-            <Label className={form.label}>ชื่อกะ*</Label>
+            <Label className={form.label}>ชื่อกะ *</Label>
             <Input
               type="text"
               value={newShift.name}
@@ -435,7 +458,7 @@ export default function ShiftContent() {
 
           <div className="grid grid-cols-2 gap-4">
             <div className={form.field}>
-              <Label className={form.label}>เวลาเริ่ม*</Label>
+              <Label className={form.label}>เวลาเริ่ม *</Label>
               <TimePickerModal
                 value={newShift.startTime}
                 onChange={(val) => setNewShift({ ...newShift, startTime: val })}
@@ -443,7 +466,7 @@ export default function ShiftContent() {
               />
             </div>
             <div className={form.field}>
-              <Label className={form.label}>เวลาสิ้นสุด*</Label>
+              <Label className={form.label}>เวลาสิ้นสุด *</Label>
               <TimePickerModal
                 value={newShift.endTime}
                 onChange={(val) => setNewShift({ ...newShift, endTime: val })}

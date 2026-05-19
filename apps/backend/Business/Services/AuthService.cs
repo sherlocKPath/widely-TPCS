@@ -16,6 +16,7 @@ public class AuthService : IAuthService
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IConfiguration _configuration;
+    private static readonly TimeSpan SessionTimeout = TimeSpan.FromMinutes(10);
 
     public AuthService(IUnitOfWork unitOfWork, IConfiguration configuration)
     {
@@ -23,7 +24,7 @@ public class AuthService : IAuthService
         _configuration = configuration;
     }
 
-    public async Task<LoginResponse?> LoginAsync(LoginRequest request)
+    public async Task<LoginResponse?> LoginAsync(LoginRequest request, string? ipAddress = null, string? userAgent = null)
     {
         var userRepo = _unitOfWork.Repository<AppUser>();
         var input = request.UsernameOrEmail.Trim();
@@ -51,14 +52,64 @@ public class AuthService : IAuthService
             throw new UnauthorizedAccessException("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง");
         }
 
+        // Check for active session
+        var sessionRepo = _unitOfWork.Repository<AppUserSession>();
+        var cutoff = DateTime.Now.Subtract(SessionTimeout);
+        var activeSession = await sessionRepo.Query()
+            .Where(s => s.UserId == user.Id && s.IsActive == true && s.LastActivityAt > cutoff)
+            .FirstOrDefaultAsync();
+
+        if (activeSession != null && !request.ForceLogin)
+        {
+            // Return session conflict — no token issued
+            return new LoginResponse
+            {
+                HasActiveSession = true,
+                ActiveSession = new ActiveSessionDto
+                {
+                    DeviceInfo = activeSession.DeviceInfo,
+                    IpAddress = activeSession.IpAddress,
+                    CreatedAt = activeSession.CreatedAt,
+                    LastActivityAt = activeSession.LastActivityAt
+                }
+            };
+        }
+
+        // Invalidate all existing sessions for this user
+        var existingSessions = await sessionRepo.Query()
+            .Where(s => s.UserId == user.Id && s.IsActive == true)
+            .ToListAsync();
+        foreach (var session in existingSessions)
+        {
+            session.IsActive = false;
+            sessionRepo.Update(session);
+        }
+
         // Reset login attempts and update last login
         user.LoginAttemptCount = 0;
-        user.LastLogin = DateTime.UtcNow;
+        user.LastLogin = DateTime.Now;
         userRepo.Update(user);
+
+        // Generate token with JTI
+        var jti = Guid.NewGuid().ToString();
+        var token = GenerateJwtToken(user, jti);
+
+        // Create new session
+        var newSession = new AppUserSession
+        {
+            Id = Guid.NewGuid(),
+            UserId = user.Id,
+            Jti = jti,
+            DeviceInfo = ParseUserAgent(userAgent),
+            IpAddress = ipAddress,
+            IsActive = true,
+            CreatedAt = DateTime.Now,
+            LastActivityAt = DateTime.Now
+        };
+        await sessionRepo.AddAsync(newSession);
         await _unitOfWork.SaveChangesAsync();
 
         var modules = await GetUserModulesAsync(user.AppRoleCode);
-        var token = GenerateJwtToken(user);
 
         return new LoginResponse
         {
@@ -68,7 +119,7 @@ public class AuthService : IAuthService
         };
     }
 
-    public async Task<LoginResponse?> GetCurrentUserAsync(Guid userId)
+    public async Task<LoginResponse?> GetCurrentUserAsync(Guid userId, string jti)
     {
         var userRepo = _unitOfWork.Repository<AppUser>();
         var user = await userRepo.Query()
@@ -79,7 +130,8 @@ public class AuthService : IAuthService
             return null;
 
         var modules = await GetUserModulesAsync(user.AppRoleCode);
-        var token = GenerateJwtToken(user);
+        // Reuse existing JTI — don't create new token/session
+        var token = GenerateJwtToken(user, jti);
 
         return new LoginResponse
         {
@@ -87,6 +139,34 @@ public class AuthService : IAuthService
             User = MapUserDto(user),
             Modules = modules
         };
+    }
+
+    public async Task LogoutAsync(Guid userId, string jti)
+    {
+        var sessionRepo = _unitOfWork.Repository<AppUserSession>();
+        var session = await sessionRepo.Query()
+            .FirstOrDefaultAsync(s => s.UserId == userId && s.Jti == jti && s.IsActive == true);
+
+        if (session != null)
+        {
+            session.IsActive = false;
+            sessionRepo.Update(session);
+            await _unitOfWork.SaveChangesAsync();
+        }
+    }
+
+    public async Task HeartbeatAsync(string jti)
+    {
+        var sessionRepo = _unitOfWork.Repository<AppUserSession>();
+        var session = await sessionRepo.Query()
+            .FirstOrDefaultAsync(s => s.Jti == jti && s.IsActive == true);
+
+        if (session != null)
+        {
+            session.LastActivityAt = DateTime.Now;
+            sessionRepo.Update(session);
+            await _unitOfWork.SaveChangesAsync();
+        }
     }
 
     private async Task<List<ModuleDto>> GetUserModulesAsync(string roleCode)
@@ -119,9 +199,6 @@ public class AuthService : IAuthService
             }
         }).ToList();
 
-        // Auto-include parent modules that are missing from the role's accessible list.
-        // This ensures child modules always nest correctly under their parent in the tree,
-        // even when the parent itself has no AppRoleModule entry.
         var knownCodes = moduleDtos.Select(m => m.Code).ToHashSet();
         var missingParentCodes = moduleDtos
             .Where(m => !string.IsNullOrEmpty(m.ParentId) && !knownCodes.Contains(m.ParentId!))
@@ -172,7 +249,6 @@ public class AuthService : IAuthService
             }
         }
 
-        // Sort at each level
         roots = roots.OrderBy(m => m.Sort).ToList();
         foreach (var root in roots)
         {
@@ -182,7 +258,7 @@ public class AuthService : IAuthService
         return roots;
     }
 
-    private string GenerateJwtToken(AppUser user)
+    private string GenerateJwtToken(AppUser user, string jti)
     {
         var jwtConfig = _configuration.GetSection("Jwt");
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtConfig["SecretKey"]!));
@@ -194,7 +270,7 @@ public class AuthService : IAuthService
             new Claim("username", user.Username ?? ""),
             new Claim(ClaimTypes.Role, user.AppRoleCode),
             new Claim(ClaimTypes.Email, user.Email ?? ""),
-            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+            new Claim(JwtRegisteredClaimNames.Jti, jti)
         };
 
         var expirationMinutes = int.Parse(jwtConfig["ExpirationMinutes"] ?? "480");
@@ -202,7 +278,7 @@ public class AuthService : IAuthService
             issuer: jwtConfig["Issuer"],
             audience: jwtConfig["Audience"],
             claims: claims,
-            expires: DateTime.UtcNow.AddMinutes(expirationMinutes),
+            expires: DateTime.Now.AddMinutes(expirationMinutes),
             signingCredentials: credentials
         );
 
@@ -237,5 +313,40 @@ public class AuthService : IAuthService
         var salt = hmac.Key;
         var hash = hmac.ComputeHash(Encoding.UTF8.GetBytes(password));
         return (hash, salt);
+    }
+
+    private static string? ParseUserAgent(string? userAgent)
+    {
+        if (string.IsNullOrEmpty(userAgent))
+            return null;
+
+        var browser = "Unknown Browser";
+        var os = "Unknown OS";
+
+        // Detect browser (order matters — check specific ones first)
+        if (userAgent.Contains("Edg/"))
+            browser = "Microsoft Edge";
+        else if (userAgent.Contains("OPR/") || userAgent.Contains("Opera"))
+            browser = "Opera";
+        else if (userAgent.Contains("Chrome/") && !userAgent.Contains("Chromium"))
+            browser = "Google Chrome";
+        else if (userAgent.Contains("Firefox/"))
+            browser = "Firefox";
+        else if (userAgent.Contains("Safari/") && !userAgent.Contains("Chrome"))
+            browser = "Safari";
+
+        // Detect OS
+        if (userAgent.Contains("Windows"))
+            os = "Windows";
+        else if (userAgent.Contains("Macintosh") || userAgent.Contains("Mac OS"))
+            os = "macOS";
+        else if (userAgent.Contains("Android"))
+            os = "Android";
+        else if (userAgent.Contains("iPhone") || userAgent.Contains("iPad"))
+            os = "iOS";
+        else if (userAgent.Contains("Linux"))
+            os = "Linux";
+
+        return $"{browser} / {os}";
     }
 }

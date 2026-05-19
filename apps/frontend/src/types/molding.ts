@@ -48,6 +48,8 @@ export interface ProductionOrderDetail {
   jobNo: string;
   productCode: string;
   productName: string | null;
+  statusCode: string;
+  statusName: string;
   machineId: number;
   machineCode: string;
   machineName: string;
@@ -75,6 +77,9 @@ export interface ProductionRecordItem {
   id: string;
   seq: number | null;
   lotNo: string | null;
+  materialCode: string | null;
+  materialProductionDate: string | null;
+  rollQty: number | null;
   productionDate: string | null;
   shift: string | null;
   weight: number | null;

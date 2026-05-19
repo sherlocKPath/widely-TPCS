@@ -20,10 +20,9 @@ interface AddJobModalProps {
     productShortName: string | null;
     machineCode: string;
   }) => void;
-  existingJobOrderIds: string[];
 }
 
-export default function AddJobModal({ isOpen, onClose, onConfirm, existingJobOrderIds }: AddJobModalProps) {
+export default function AddJobModal({ isOpen, onClose, onConfirm }: AddJobModalProps) {
   const [jobOrders, setJobOrders] = useState<JobOrderLookupDto[]>([]);
   const [isLoadingJobs, setIsLoadingJobs] = useState(false);
   const [selectedJob, setSelectedJob] = useState<JobOrderLookupDto | null>(null);
@@ -61,7 +60,7 @@ export default function AddJobModal({ isOpen, onClose, onConfirm, existingJobOrd
       .lookupJobOrders()
       .then((res) => {
         if (isMounted && res.data.success && res.data.data) {
-          setJobOrders(res.data.data.filter((j) => !existingJobOrderIds.includes(j.id)));
+          setJobOrders(res.data.data);
         }
       })
       .catch(() => {
@@ -71,7 +70,7 @@ export default function AddJobModal({ isOpen, onClose, onConfirm, existingJobOrd
         if (isMounted) setIsLoadingJobs(false);
       });
     return () => { isMounted = false; };
-  }, [isOpen, existingJobOrderIds]);
+  }, [isOpen]);
 
   // Load machines when modal opens
   useEffect(() => {
@@ -135,7 +134,7 @@ export default function AddJobModal({ isOpen, onClose, onConfirm, existingJobOrd
         {/* --- Job No. Select --- */}
         <div className="space-y-1.5">
           <label className="text-xs font-bold tracking-wider text-gray-500 dark:text-gray-400">
-            Job No. <span className="text-red-500">*</span>
+            Job No. <span className="text-black-500">*</span>
           </label>
           {isLoadingJobs ? (
             <div className="py-3 text-center text-xs text-gray-400">กำลังโหลด Job...</div>
@@ -171,7 +170,7 @@ export default function AddJobModal({ isOpen, onClose, onConfirm, existingJobOrd
         {/* --- Machine Select --- */}
         <div className="space-y-1.5">
           <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-            เครื่องจักร <span className="text-red-500">*</span>
+            เครื่องจักร <span className="text-black-500">*</span>
           </label>
           {isLoadingMachines ? (
             <div className="py-3 text-center text-xs text-gray-400">กำลังโหลดเครื่องจักร...</div>

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { usePathname } from "next/navigation";
 import { Modal } from "@/components/ui/modal";
 import {
   PlusIcon,
@@ -46,6 +47,7 @@ import type {
   PackSizeListItem,
   CreatePackSizeRequest,
   UpdatePackSizeRequest,
+  PackSizeUsage,
 } from "@/types/packSize";
 import { toast } from "sonner";
 import { validatePackSizeCode } from "@/lib/validationForm";
@@ -57,24 +59,58 @@ const EMPTY_FORM: CreatePackSizeRequest = {
   packSizeCode: "",
   packSizeDesc: "",
   amount: null,
+  packAmount: null,
 };
 
+type PackSizeFilters = { productCode: string; packSizeCode: string };
+const EMPTY_PACK_SIZE_FILTERS: PackSizeFilters = { productCode: "", packSizeCode: "" };
+
+function readUrlState(): { page: number; filters: PackSizeFilters } {
+  if (typeof window === "undefined") {
+    return { page: 1, filters: EMPTY_PACK_SIZE_FILTERS };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const page = Math.max(1, parseInt(params.get("page") || "1", 10) || 1);
+  return {
+    page,
+    filters: {
+      productCode: params.get("productCode") || "",
+      packSizeCode: params.get("packSizeCode") || "",
+    },
+  };
+}
+
 export default function PackSizeContent() {
+  const pathname = usePathname();
   const { canCreate, canEdit, canDelete } = usePermission("/master-data/pack-size");
   const [packSizeList, setPackSizeList] = useState<PackSizeListItem[]>([]);
   const [products, setProducts] = useState<ProductOption[]>([]);
   const [loading, setLoading] = useState(true);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(() => readUrlState().page);
   const [expandedProducts, setExpandedProducts] = useState<Record<string, boolean>>({});
 
   // Search
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
-  const [searchProductCode, setSearchProductCode] = useState("");
-  const [searchPackSizeCode, setSearchPackSizeCode] = useState("");
-  const [appliedFilters, setAppliedFilters] = useState({
-    productCode: "",
-    packSizeCode: "",
-  });
+  const [appliedFilters, setAppliedFilters] = useState<PackSizeFilters>(
+    () => readUrlState().filters,
+  );
+  const [searchProductCode, setSearchProductCode] = useState(appliedFilters.productCode);
+  const [searchPackSizeCode, setSearchPackSizeCode] = useState(appliedFilters.packSizeCode);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (currentPage > 1) params.set("page", String(currentPage));
+    if (appliedFilters.productCode)
+      params.set("productCode", appliedFilters.productCode);
+    if (appliedFilters.packSizeCode)
+      params.set("packSizeCode", appliedFilters.packSizeCode);
+    const qs = params.toString();
+    const newUrl = qs ? `${pathname}?${qs}` : pathname;
+    const current = window.location.pathname + window.location.search;
+    if (current !== newUrl) {
+      window.history.replaceState(null, "", newUrl);
+    }
+  }, [currentPage, appliedFilters, pathname]);
 
   // Create
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -96,6 +132,31 @@ export default function PackSizeContent() {
   const [deleteTarget, setDeleteTarget] = useState<PackSizeListItem | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+
+  // Usages (shown after a failed delete due to FK references)
+  const [showUsagesModal, setShowUsagesModal] = useState(false);
+  const [usages, setUsages] = useState<PackSizeUsage[]>([]);
+  const [usagesLoading, setUsagesLoading] = useState(false);
+
+  const handleViewUsagesClick = async () => {
+    if (!deleteTarget) return;
+    setShowUsagesModal(true);
+    setUsagesLoading(true);
+    try {
+      const res = await packSizeService.getUsages(deleteTarget.id);
+      setUsages(res.data.success && res.data.data ? res.data.data : []);
+    } catch {
+      setUsages([]);
+    } finally {
+      setUsagesLoading(false);
+    }
+  };
+
+  const formatUsageDate = (iso: string): string => {
+    const parts = iso.split("-");
+    if (parts.length < 3) return iso;
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  };
 
   // ---- Fetch ----
   const fetchPackSizes = useCallback(async () => {
@@ -209,7 +270,13 @@ export default function PackSizeContent() {
 
     // Validate amount (required)
     if (newPackSize.amount == null || newPackSize.amount <= 0) {
-      setCreateError("กรุณากรอกจำนวนชิ้นต่อแพ็ค");
+      setCreateError("กรุณากรอกจำนวนชิ้นต่อแพ็ค (แกะ)");
+      return;
+    }
+
+    // Validate packAmount (required)
+    if (newPackSize.packAmount == null || newPackSize.packAmount <= 0) {
+      setCreateError("กรุณากรอกจำนวนชิ้นต่อแพ็ค (เข้าคลัง)");
       return;
     }
 
@@ -240,6 +307,7 @@ export default function PackSizeContent() {
       packSizeCode: item.packSizeCode ?? "",
       packSizeDesc: item.packSizeDesc ?? "",
       amount: item.amount,
+      packAmount: item.packAmount,
     });
     setEditError("");
     setShowEditModal(true);
@@ -254,7 +322,13 @@ export default function PackSizeContent() {
 
     // Validate amount (required)
     if (editForm.amount == null || editForm.amount <= 0) {
-      setEditError("กรุณากรอกจำนวนชิ้นต่อแพ็ค");
+      setEditError("กรุณากรอกจำนวนชิ้นต่อแพ็ค (แกะ)");
+      return;
+    }
+
+    // Validate packAmount (required)
+    if (editForm.packAmount == null || editForm.packAmount <= 0) {
+      setEditError("กรุณากรอกจำนวนชิ้นต่อแพ็ค (เข้าคลัง)");
       return;
     }
 
@@ -493,7 +567,10 @@ export default function PackSizeContent() {
                                       คำอธิบาย
                                     </th>
                                     <th className="px-6 py-2.5 text-center font-black uppercase">
-                                      จำนวน (ชิ้น/แพ็ค)
+                                      จำนวน (แกะ)
+                                    </th>
+                                    <th className="px-6 py-2.5 text-center font-black uppercase">
+                                      จำนวน (เข้าคลัง)
                                     </th>
                                     <th className="w-24 px-6 py-2.5 text-center font-black uppercase">
                                       จัดการ
@@ -514,6 +591,9 @@ export default function PackSizeContent() {
                                       </td>
                                       <td className="px-6 py-3 text-center font-black text-orange-600 dark:text-orange-400">
                                         {item.amount ?? "-"}
+                                      </td>
+                                      <td className="px-6 py-3 text-center font-black text-green-600 dark:text-green-400">
+                                        {item.packAmount ?? "-"}
                                       </td>
                                       <td className="px-6 py-3">
                                         <div className="flex justify-center space-x-2">
@@ -591,7 +671,7 @@ export default function PackSizeContent() {
         <div className="space-y-5 p-8">
           {/* Product Code — Searchable Dropdown (Popover + Command) */}
           <div className={form.field}>
-            <Label className={form.label}>รหัสสินค้า*</Label>
+            <Label className={form.label}>รหัสสินค้า<span className="text-black-500">*</span></Label>
             <MobileSearchSelect
               open={productPopoverOpen}
               onOpenChange={setProductPopoverOpen}
@@ -642,7 +722,7 @@ export default function PackSizeContent() {
           </div>
 
           <div className={form.field}>
-            <Label className={form.label}>รหัส Pack Size*</Label>
+            <Label className={form.label}>รหัส Pack Size<span className="text-black-500">*</span></Label>
             <Input
               type="text"
               value={newPackSize.packSizeCode}
@@ -653,10 +733,12 @@ export default function PackSizeContent() {
               placeholder="ตัวอย่าง : 12-PKG"
               className={form.input}
             />
-            <div className="mt-1.5 flex items-center gap-1.5 text-blue-500 dark:text-blue-400">
-              <Info className="h-4 w-4 shrink-0" />
-              <span className="text-[11px] font-medium sm:text-xs">
+            <div className="mt-1.5 flex items-start gap-1.5 text-blue-500 dark:text-blue-400">
+              <Info className="h-4 w-4 mt-0.5 shrink-0" />
+              <span className="text-[11px] font-medium leading-tight sm:text-xs">
                 อนุญาตเฉพาะตัวอักษรภาษาอังกฤษพิมพ์ใหญ่ ตัวเลข และเครื่องหมายพิเศษ
+                <br />
+                <span className="font-normal opacity-90">(! @ # $ % ^ & * ( ) _ + - = [ ] {"{"} {"}"} ; &apos; : &quot; \ | , . &lt; &gt; / ?)</span>
               </span>
             </div>
           </div>
@@ -673,7 +755,7 @@ export default function PackSizeContent() {
           </div>
 
           <div className={form.field}>
-            <Label className={form.label}>จำนวนชิ้น/แพ็ค*</Label>
+            <Label className={form.label}>จำนวนชิ้น/แพ็ค<span className="text-black-500">*</span> (แกะ)</Label>
             <Input
               type="number"
               min={1}
@@ -682,6 +764,23 @@ export default function PackSizeContent() {
                 setNewPackSize({
                   ...newPackSize,
                   amount: e.target.value ? parseInt(e.target.value) : null,
+                })
+              }
+              placeholder="ตัวอย่าง : 12"
+              className={form.input}
+            />
+          </div>
+
+          <div className={form.field}>
+            <Label className={form.label}>จำนวนชิ้น/แพ็ค<span className="text-black-500">*</span> (เข้าคลัง)</Label>
+            <Input
+              type="number"
+              min={1}
+              value={newPackSize.packAmount ?? ""}
+              onChange={(e) =>
+                setNewPackSize({
+                  ...newPackSize,
+                  packAmount: e.target.value ? parseInt(e.target.value) : null,
                 })
               }
               placeholder="ตัวอย่าง : 12"
@@ -706,7 +805,7 @@ export default function PackSizeContent() {
           </button>
           <button
             onClick={handleCreate}
-            disabled={createLoading || !newPackSize.productCode || !newPackSize.packSizeCode.trim() || newPackSize.amount == null || newPackSize.amount <= 0}
+            disabled={createLoading || !newPackSize.productCode || !newPackSize.packSizeCode.trim() || newPackSize.amount == null || newPackSize.amount <= 0 || newPackSize.packAmount == null || newPackSize.packAmount <= 0}
             className={`${btn.base} ${btn.md} ${btn.primary} flex-1 uppercase`}
           >
             <span>{createLoading ? "กำลังบันทึก..." : "บันทึกข้อมูล"}</span>
@@ -742,7 +841,7 @@ export default function PackSizeContent() {
         <div className="space-y-5 p-8">
           {/* ProductCode — read-only */}
           <div className={form.field}>
-            <Label className={form.label}>รหัสสินค้า*</Label>
+            <Label className={form.label}>รหัสสินค้า<span className="text-red-500">*</span></Label>
             <Input
               type="text"
               value={editTarget?.productCode ?? ""}
@@ -764,7 +863,7 @@ export default function PackSizeContent() {
           </div>
 
           <div className={form.field}>
-            <Label className={form.label}>รหัส Pack Size*</Label>
+            <Label className={form.label}>รหัส Pack Size<span className="text-red-500">*</span></Label>
             <Input
               type="text"
               value={editForm.packSizeCode ?? ""}
@@ -776,10 +875,12 @@ export default function PackSizeContent() {
               className={form.input}
               autoFocus
             />
-            <div className="mt-1.5 flex items-center gap-1.5 text-blue-500 dark:text-blue-400">
-              <Info className="h-4 w-4 shrink-0" />
-              <span className="text-[11px] font-medium sm:text-xs">
+            <div className="mt-1.5 flex items-start gap-1.5 text-blue-500 dark:text-blue-400">
+              <Info className="h-4 w-4 mt-0.5 shrink-0" />
+              <span className="text-[11px] font-medium leading-tight sm:text-xs">
                 อนุญาตเฉพาะตัวอักษรภาษาอังกฤษพิมพ์ใหญ่ ตัวเลข และเครื่องหมายพิเศษ
+                <br />
+                <span className="font-normal opacity-90">(! @ # $ % ^ & * ( ) _ + - = [ ] {"{"} {"}"} ; &apos; : &quot; \ | , . &lt; &gt; / ?)</span>
               </span>
             </div>
           </div>
@@ -796,7 +897,7 @@ export default function PackSizeContent() {
           </div>
 
           <div className={form.field}>
-            <Label className={form.label}>จำนวนชิ้น/แพ็ค*</Label>
+            <Label className={form.label}>จำนวนชิ้น/แพ็ค<span className="text-red-500">*</span> (แกะ)</Label>
             <Input
               type="number"
               min={1}
@@ -805,6 +906,22 @@ export default function PackSizeContent() {
                 setEditForm({
                   ...editForm,
                   amount: e.target.value ? parseInt(e.target.value) : null,
+                })
+              }
+              className={form.input}
+            />
+          </div>
+
+          <div className={form.field}>
+            <Label className={form.label}>จำนวนชิ้น/แพ็ค<span className="text-red-500">*</span> (เข้าคลัง)</Label>
+            <Input
+              type="number"
+              min={1}
+              value={editForm.packAmount ?? ""}
+              onChange={(e) =>
+                setEditForm({
+                  ...editForm,
+                  packAmount: e.target.value ? parseInt(e.target.value) : null,
                 })
               }
               className={form.input}
@@ -828,7 +945,7 @@ export default function PackSizeContent() {
           </button>
           <button
             onClick={handleEditSave}
-            disabled={editLoading || !(editForm.packSizeCode ?? "").trim() || editForm.amount == null || editForm.amount <= 0}
+            disabled={editLoading || !(editForm.packSizeCode ?? "").trim() || editForm.amount == null || editForm.amount <= 0 || editForm.packAmount == null || editForm.packAmount <= 0}
             className={`${btn.base} ${btn.md} ${btn.primary} flex-1 uppercase`}
           >
             <span>{editLoading ? "กำลังบันทึก..." : "บันทึกข้อมูล"}</span>
@@ -861,7 +978,14 @@ export default function PackSizeContent() {
           </p>
           {deleteError && (
             <div className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400">
-              {deleteError}
+              <div>{deleteError}</div>
+              <button
+                onClick={handleViewUsagesClick}
+                className="mt-2 inline-flex items-center gap-1 rounded-md border border-red-300 bg-white px-2.5 py-1 text-xs font-bold text-red-600 transition hover:bg-red-100 dark:border-red-700 dark:bg-red-900/30 dark:text-red-300"
+              >
+                <Info size={12} />
+                ดูข้อมูล
+              </button>
             </div>
           )}
           <div className="mt-6 flex space-x-3">
@@ -877,6 +1001,106 @@ export default function PackSizeContent() {
               className={`${btn.base} ${btn.md} ${btn.danger} w-full`}
             >
               {deleteLoading ? "กำลังลบ..." : "ลบ"}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* ── Usages Modal ── */}
+      <Modal
+        isOpen={showUsagesModal}
+        onClose={() => setShowUsagesModal(false)}
+        showCloseButton={false}
+        className="max-w-2xl"
+      >
+        <div className="p-6">
+          <div className="mb-4 flex items-start justify-between gap-3">
+            <div>
+              <h3 className="text-lg font-bold text-slate-800 dark:text-white">
+                รายการที่ใช้งาน Pack Size{" "}
+                <span className="text-red-600">
+                  {deleteTarget?.packSizeCode ?? deleteTarget?.productCode}
+                </span>
+              </h3>
+              <p className="mt-1 text-xs text-slate-500 dark:text-gray-400">
+                สินค้า {deleteTarget?.productCode}
+              </p>
+            </div>
+            <button
+              onClick={() => setShowUsagesModal(false)}
+              className="rounded-full p-1.5 text-gray-400 transition hover:bg-gray-100 dark:hover:bg-gray-800"
+              title="ปิด"
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          <div className="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700">
+            <table className="w-full text-sm">
+              <thead className="bg-gray-50 dark:bg-white/[0.05]">
+                <tr>
+                  <th className="px-3 py-2.5 text-left text-xs font-bold text-gray-600 dark:text-gray-300">
+                    วันที่แกะ
+                  </th>
+                  <th className="px-3 py-2.5 text-left text-xs font-bold text-gray-600 dark:text-gray-300">
+                    กะ
+                  </th>
+                  <th className="px-3 py-2.5 text-left text-xs font-bold text-gray-600 dark:text-gray-300">
+                    Job No.
+                  </th>
+                  <th className="px-3 py-2.5 text-left text-xs font-bold text-gray-600 dark:text-gray-300">
+                    รหัสสินค้า
+                  </th>
+                  <th className="px-3 py-2.5 text-right text-xs font-bold text-gray-600 dark:text-gray-300">
+                    จำนวน (ห่อ)
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                {usagesLoading ? (
+                  <tr>
+                    <td colSpan={5} className="px-3 py-6 text-center text-sm text-gray-400">
+                      กำลังโหลด...
+                    </td>
+                  </tr>
+                ) : usages.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-3 py-6 text-center text-sm text-gray-400">
+                      ไม่พบข้อมูล
+                    </td>
+                  </tr>
+                ) : (
+                  usages.map((u) => (
+                    <tr key={u.demoldId}>
+                      <td className="px-3 py-2.5 text-gray-700 dark:text-gray-300">
+                        {formatUsageDate(u.demoldDate)}
+                      </td>
+                      <td className="px-3 py-2.5 text-gray-700 dark:text-gray-300">
+                        {u.shiftName ?? "-"}
+                      </td>
+                      <td className="px-3 py-2.5 font-medium text-blue-600 dark:text-blue-400">
+                        {u.jobNo ?? "-"}
+                      </td>
+                      <td className="px-3 py-2.5 text-gray-700 dark:text-gray-300">
+                        {u.productCode}
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-bold text-gray-700 dark:text-gray-300">
+                        {u.totalQty.toLocaleString()}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mt-5 flex justify-end">
+            <button
+              type="button"
+              onClick={() => setShowUsagesModal(false)}
+              className={`${btn.base} ${btn.md} ${btn.secondary}`}
+            >
+              ปิด
             </button>
           </div>
         </div>

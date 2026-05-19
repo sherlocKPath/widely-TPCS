@@ -25,8 +25,16 @@ api.interceptors.response.use(
     if (error.response?.status === 401 && typeof window !== "undefined") {
       const isLoginRequest = error.config?.url?.includes("/auth/login");
       if (!isLoginRequest && !window.location.pathname.includes("/signin")) {
+        const message = error.response?.data?.message;
+        const isSessionRevoked = message === "session_revoked";
+
         localStorage.removeItem("tpcs-token");
         document.cookie = "tpcs-auth=; path=/; max-age=0";
+
+        if (isSessionRevoked) {
+          alert("บัญชีของคุณถูกเข้าใช้งานจากอุปกรณ์อื่น");
+        }
+
         window.location.href = "/signin";
       }
     }

@@ -71,6 +71,7 @@ namespace TPCS.Api.Business.Services
                     PackSizeCode = p.PackSizeCode,
                     PackSizeDesc = p.PackSizeDesc,
                     Amount = p.Amount,
+                    PackAmount = p.PackAmount,
                 };
             }).ToList();
         }
@@ -106,6 +107,7 @@ namespace TPCS.Api.Business.Services
                 PackSizeCode = packSizeCode,
                 PackSizeDesc = request.PackSizeDesc?.Trim(),
                 Amount = request.Amount,
+                PackAmount = request.PackAmount,
             };
 
             await repo.AddAsync(entity);
@@ -139,6 +141,9 @@ namespace TPCS.Api.Business.Services
             if (request.Amount.HasValue)
                 entity.Amount = request.Amount.Value;
 
+            if (request.PackAmount.HasValue)
+                entity.PackAmount = request.PackAmount.Value;
+
             repo.Update(entity);
             await _unitOfWork.SaveChangesAsync();
 
@@ -153,6 +158,23 @@ namespace TPCS.Api.Business.Services
                 PackSizeDesc = entity.PackSizeDesc,
                 Amount = entity.Amount,
             };
+        }
+
+        public async Task<List<PackSizeUsageDto>> GetUsagesAsync(Guid id)
+        {
+            return await _unitOfWork.Repository<DemoldItem>().Query()
+                .Where(di => di.PackSizeId == id)
+                .OrderByDescending(di => di.Demold.DemoldDate)
+                .Select(di => new PackSizeUsageDto
+                {
+                    DemoldId = di.DemoldId,
+                    DemoldDate = di.Demold.DemoldDate,
+                    ShiftName = di.Demold.Shift != null ? di.Demold.Shift.Name : null,
+                    JobNo = di.JobNo,
+                    ProductCode = di.ProductCode,
+                    TotalQty = di.DemoldStaffs.Sum(ds => (ds.QtyA ?? 0) + (ds.QtyB ?? 0)),
+                })
+                .ToListAsync();
         }
 
         public async Task DeleteAsync(Guid id)

@@ -10,6 +10,8 @@ import {
   ClipboardList,
   Activity,
   AlertTriangle,
+  Layers,
+  ListTree,
   ChevronDown,
   ChevronUp,
   Maximize2,
@@ -83,6 +85,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
   const [deleteLoading, setDeleteLoading] = useState(false);
 
   const isCreateMode = detail?.mode === "create";
+  const isReadOnly = detail?.statusCode === "COMPLETED";
 
   const loadDetail = useCallback(async () => {
     try {
@@ -106,19 +109,23 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
   }, [loadDetail]);
 
   const handleBack = () => {
-    router.push("/production/molding");
+    if (window.history.length > 1) {
+      router.back();
+    } else {
+      router.push("/production/molding");
+    }
   };
 
   const toggleGroup = (groupKey: string) => {
     setExpandedGroups((prev) => ({ ...prev, [groupKey]: !prev[groupKey] }));
   };
 
-  // Group records by LotNo + ProductionDate
+  // Group records by LotNo + MaterialCode + MaterialProductionDate
   const groupedRecords = useMemo(() => {
     if (!detail?.records) return [];
     const groups: Record<string, ProductionRecordItem[]> = {};
     for (const rec of detail.records) {
-      const key = `${rec.lotNo ?? "N/A"}-${rec.productionDate ?? "N/A"}`;
+      const key = `${rec.lotNo ?? "N/A"}|${rec.materialCode ?? "N/A"}|${rec.materialProductionDate ?? "N/A"}`;
       if (!groups[key]) groups[key] = [];
       groups[key].push(rec);
     }
@@ -133,7 +140,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
         qtyA: acc.qtyA + (r.qtyA ?? 0),
         qtyB: acc.qtyB + (r.qtyB ?? 0),
         qtyDefect: acc.qtyDefect + (r.qtyDefect ?? 0),
-        total: acc.total + (r.qtyA ?? 0) + (r.qtyB ?? 0) + (r.qtyDefect ?? 0),
+        total: acc.total + (r.qtyA ?? 0) + (r.qtyB ?? 0),
         weight: acc.weight + (r.weight ?? 0),
       }),
       { qtyA: 0, qtyB: 0, qtyDefect: 0, total: 0, weight: 0 }
@@ -285,16 +292,16 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
     <div className="pb-20 font-sans text-slate-800 bg-[#f8fafc]">
       <main className="mx-auto max-w-7xl px-4 pt-4 md:px-6 lg:px-8">
         {/* --- 1. PAGE TITLE + BACK --- */}
-        <div className="mb-6 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <div className={`rounded-xl p-2 text-white shadow-lg ${isCreateMode ? "bg-emerald-600 shadow-emerald-200" : "bg-indigo-600 shadow-indigo-200"}`}>
-              {isCreateMode ? <Plus size={20} /> : <Activity size={20} />}
-            </div>
+        <div className="mb-4 flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <span className={isCreateMode ? "text-emerald-600 dark:text-emerald-400" : "text-blue-600 dark:text-blue-400"}>
+              {isCreateMode ? <Plus size={24} /> : <Layers size={24} />}
+            </span>
             <div>
               <div className="flex items-center space-x-3">
-                <h1 className="text-xl font-black uppercase leading-none tracking-tight text-slate-800">
-                  Job No :{" "}
-                  <span className={isCreateMode ? "text-emerald-700" : "text-indigo-700"}>
+                <h1 className="text-xl font-bold tracking-tight text-slate-800 dark:text-white">
+                  บันทึกขึ้นรูปสินค้า Job No :{" "}
+                  <span className={isCreateMode ? "text-emerald-600 dark:text-emerald-400" : "text-brand-600 dark:text-brand-400"}>
                     {detail?.jobNo ?? ""}
                   </span>
                 </h1>
@@ -306,11 +313,11 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                   {isCreateMode ? "สร้างใหม่" : "แก้ไข"}
                 </Badge>
               </div>
-              <p className="mt-1 text-[10px] font-bold uppercase italic tracking-widest text-slate-400">
+              {/* <p className="mt-1 text-[10px] font-bold uppercase italic tracking-widest text-slate-400">
                 {isCreateMode
                   ? "Create New Production Record"
                   : "Forming Production Detailed Record"}
-              </p>
+              </p> */}
             </div>
           </div>
           <button
@@ -321,12 +328,22 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
           </button>
         </div>
 
+        {isReadOnly && (
+          <div className="mb-4 flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-400">
+            <AlertTriangle size={18} className="shrink-0" />
+            <span>
+              Job นี้ปิดงานแล้ว (ผลิตเสร็จ) — โหมดอ่านอย่างเดียว
+              หากต้องการแก้ไข กรุณาเปลี่ยน <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs dark:bg-amber-900/40">finish_flag</code> ใน ERP เป็น 0 ก่อน
+            </span>
+          </div>
+        )}
+
         {/* --- 2. SUMMARY CARDS --- */}
         <div className="mb-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           <InfoCard
             title="รายละเอียดการผลิต"
             icon={<ClipboardList size={18} className="text-blue-600" />}
-            onEdit={canEdit ? () => setActiveModal("production details") : undefined}
+            onEdit={canEdit && !isReadOnly ? () => setActiveModal("production details") : undefined}
           >
             <DetailRow label="วันที่ผลิต" value={displayDetail?.productionDate ? new Date(displayDetail.productionDate).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" }) : "-"} />
             <DetailRow label="เครื่องจักร" value={displayDetail?.machineCode || "-"} isStrong />
@@ -337,7 +354,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
           <InfoCard
             title="ข้อมูลสินค้า"
             icon={<Settings size={18} className="text-emerald-600" />}
-            onEdit={canEdit ? () => setActiveModal("quality standards") : undefined}
+            onEdit={canEdit && !isReadOnly ? () => setActiveModal("quality standards") : undefined}
           >
             <DetailRow label="รหัสสินค้า" value={displayDetail?.productCode || "-"} isStrong />
             <DetailRow label="ขนาด (กxยxส)" value={sizeDisplay} />
@@ -365,11 +382,11 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
           <div className="mb-6 flex flex-col gap-4 px-2 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <h3 className="flex items-center text-xl font-black uppercase text-slate-800">
-                <Activity size={24} className="mr-2 shrink-0 text-indigo-600" />
+                <ListTree size={24} className="mr-2 shrink-0 text-indigo-600" />
                 รายละเอียดผลการขึ้นรูปรายม้วน
               </h3>
               <p className="mt-1 text-xs font-bold italic tracking-tight text-slate-400">
-                แยกแสดงผลตามล็อตการผลิต (Lot Grouping)
+                แยกแสดงผลจัดกลุ่มตาม ล็อตการผลิต, รหัสวัตถุดิบ และ วันที่ผลิตวัตถุดิบ
               </p>
             </div>
             <div className="flex items-center space-x-3 shrink-0">
@@ -379,7 +396,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
               >
                 <ClipboardList size={18} /> <span>รายการเบิก</span>
               </button>
-              {canCreate && (
+              {canCreate && !isReadOnly && (
                 <button
                   onClick={() => setShowAddModal(true)}
                   disabled={isCreateMode}
@@ -401,7 +418,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                   <th className={dt.th}>Lot No. / Seq</th>
                   <th className={dt.thCenter}>นน.ม้วน (kg)</th>
                   <th className={dt.thCenter}>หนาก่อน/หลัง VAC</th>
-                  <th className={dt.thCenter}>วันที่ผลิต</th>
+                  <th className={dt.thCenter}>วันที่ผลิตวัตถุดิบ</th>
                   <th className={dt.thCenter}>ผลผลิต A</th>
                   <th className={dt.thCenter}>ผลผลิต B</th>
                   <th className={dt.thCenter}>เสีย</th>
@@ -422,7 +439,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                     const groupQtyA = records.reduce((sum, r) => sum + (r.qtyA ?? 0), 0);
                     const groupQtyB = records.reduce((sum, r) => sum + (r.qtyB ?? 0), 0);
                     const groupDefect = records.reduce((sum, r) => sum + (r.qtyDefect ?? 0), 0);
-                    const groupTotal = groupQtyA + groupQtyB + groupDefect;
+                    const groupTotal = groupQtyA + groupQtyB;
                     const groupWeight = records.reduce((sum, r) => sum + (r.weight ?? 0), 0);
 
                     const isExpanded = expandedGroups[groupKey] !== false;
@@ -439,8 +456,18 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                               <div className="flex items-center space-x-4">
                                 <div className="flex items-center space-x-2 rounded-lg bg-indigo-600 px-3 py-1 text-[10px] font-black uppercase text-white shadow-sm">
                                   <Package size={12} />
-                                  <span>Lot: {records[0].lotNo ?? "N/A"}</span>
+                                  <span>Lot : {records[0].lotNo ?? "N/A"}</span>
                                 </div>
+                                {records[0].materialCode && (
+                                  <div className="rounded-lg bg-emerald-600 px-3 py-1 text-[10px] font-black uppercase text-white shadow-sm">
+                                    รหัสวัตถุดิบ : {records[0].materialCode}
+                                  </div>
+                                )}
+                                {records[0].materialProductionDate && (
+                                  <div className="rounded-lg bg-amber-600 px-3 py-1 text-[10px] font-black uppercase text-white shadow-sm">
+                                    วันที่ผลิตวัตถุดิบ : {new Date(records[0].materialProductionDate).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" })}
+                                  </div>
+                                )}
                               </div>
                               {isExpanded ? (
                                 <ChevronUp size={16} className="text-indigo-400" />
@@ -475,7 +502,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                                           <Maximize2 size={16} />
                                         )}
                                       </button>
-                                      {canEdit && (
+                                      {canEdit && !isReadOnly && (
                                         <button
                                           onClick={() => setEditingRoll(rec)}
                                           className={`${btn.base} ${btn.icon} ${btn.iconPrimary}`}
@@ -483,7 +510,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                                           <Edit2 size={14} />
                                         </button>
                                       )}
-                                      {canDelete && (
+                                      {canDelete && !isReadOnly && (
                                         <button
                                           onClick={() => handleDeleteClick(rec)}
                                           className={`${btn.base} ${btn.icon} rounded-lg border border-red-200 bg-red-50 p-2 text-red-600 shadow-sm transition-all hover:bg-red-600 hover:text-white dark:border-red-800 dark:bg-red-900/30 dark:text-red-400`}
@@ -501,16 +528,19 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                                     <div className="text-[10px] font-bold uppercase italic text-slate-400">
                                       Seq : {rec.seq ?? "-"}
                                     </div>
+                                    <div className="text-[10px] font-bold uppercase italic text-slate-400">
+                                      จน.ม้วน : {rec.rollQty != null ? rec.rollQty.toFixed(2) : "-"}
+                                    </div>
                                   </td>
                                   <td className="bg-blue-50/20 px-6 py-4 text-center font-bold text-blue-700">
-                                    {rec.weight ?? "-"}
+                                    {rec.weight != null ? rec.weight.toFixed(2) : "-"}
                                   </td>
                                   <td className="px-6 py-4 text-center font-medium text-slate-500">
                                     {rec.thicknessBeforeVac ?? "-"} / {rec.thicknessAfterVac ?? "-"}
                                   </td>
                                   <td className="px-6 py-4 text-center font-bold italic text-slate-400">
-                                    {rec.productionDate
-                                      ? new Date(rec.productionDate).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" })
+                                    {rec.materialProductionDate
+                                      ? new Date(rec.materialProductionDate).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" })
                                       : "-"}
                                   </td>
                                   <td className="px-6 py-4 text-center text-base font-black text-emerald-600">
@@ -523,7 +553,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                                     {rec.qtyDefect ?? 0}
                                   </td>
                                   <td className="bg-slate-50/30 px-6 py-4 text-center font-black text-slate-800">
-                                    {(rec.qtyA ?? 0) + (rec.qtyB ?? 0) + (rec.qtyDefect ?? 0)}
+                                    {(rec.qtyA ?? 0) + (rec.qtyB ?? 0)}
                                   </td>
                                 </tr>
 
@@ -547,7 +577,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                                 Subtotal (Lot {records[0].lotNo ?? "N/A"})
                               </td>
                               <td className="px-6 py-3 text-center font-black text-blue-800">
-                                {groupWeight.toFixed(1)}
+                                {groupWeight.toFixed(2)}
                               </td>
                               <td colSpan={2} className="bg-slate-100/50"></td>
                               <td className="border-x border-slate-200 px-6 py-3 text-center text-sm text-emerald-600">
@@ -582,7 +612,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
                       Total All Lots Summation
                     </td>
                     <td className="px-6 py-5 text-center text-lg font-black text-blue-400">
-                      {totals.weight.toFixed(1)}
+                      {totals.weight.toFixed(2)}
                     </td>
                     <td colSpan={2} className="bg-slate-900/50"></td>
                     <td className="px-6 py-5 text-center text-xl font-black text-emerald-400">
@@ -617,6 +647,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
         <GeneralIssuesRecord
           productionOrderId={detail?.id || ""}
           remark={detail?.remark || null}
+          isReadOnly={isReadOnly}
           onSaved={(newRemark) => {
             if (detail) setDetail({ ...detail, remark: newRemark });
           }}
@@ -651,6 +682,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
           rollNumber={(detail?.records.length ?? 0) + 1}
           onClose={() => setShowAddModal(false)}
           onSaved={loadDetail}
+          existingRecords={detail?.records || []}
         />
       )}
       {editingRoll && (
@@ -665,6 +697,7 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
           initialData={editingRoll}
           onClose={() => setEditingRoll(null)}
           onSaved={loadDetail}
+          existingRecords={detail?.records || []}
         />
       )}
 
@@ -740,7 +773,7 @@ const InfoCard: React.FC<InfoCardProps> = ({
         {onEdit && (
           <button
             onClick={onEdit}
-            className="rounded-lg bg-blue-600 p-1.5 text-white shadow-sm transition-all hover:bg-blue-700 active:scale-90"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition-all hover:bg-blue-50 hover:text-blue-600 active:scale-90"
           >
             <Edit3 size={14} />
           </button>

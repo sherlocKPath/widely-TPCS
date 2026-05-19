@@ -184,7 +184,13 @@ export default function WarehouseOutboundDetailContent({
 
         <div className="flex items-center gap-3">
           <button
-            onClick={() => router.push("/warehouse/outbound")}
+            onClick={() => {
+              if (window.history.length > 1) {
+                router.back();
+              } else {
+                router.push("/warehouse/outbound");
+              }
+            }}
             className={`${btn.base} ${btn.md} ${btn.secondary} uppercase`}
           >
             <ChevronLeft size={16} /> <span>Back to list</span>

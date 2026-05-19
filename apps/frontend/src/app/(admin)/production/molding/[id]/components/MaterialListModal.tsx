@@ -20,7 +20,7 @@ function formatDate(value: string | null | undefined): string {
   const dd = String(date.getDate()).padStart(2, "0");
   const mm = String(date.getMonth() + 1).padStart(2, "0");
   const yyyy = date.getFullYear();
-  return `${dd}-${mm}-${yyyy}`;
+  return `${dd}/${mm}/${yyyy}`;
 }
 
 export default function MaterialListModal({
@@ -51,7 +51,7 @@ export default function MaterialListModal({
       onClose={onClose}
       showCloseButton={false}
       disableClickOutside={true}
-      className="max-w-4xl border-none !p-0"
+      className="max-w-4xl"
     >
       {/* Header */}
       <div className="flex items-center justify-between border-b border-slate-100 bg-black p-6 text-white">

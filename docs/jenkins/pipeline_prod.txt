@@ -1,0 +1,83 @@
+pipeline {
+    agent any
+
+    environment {
+        PROD_PATH = "/var/www/prod"
+        FRONTEND_PATH = "${PROD_PATH}/apps/frontend"
+        BACKEND_PATH  = "${PROD_PATH}/apps/backend"
+        ENV_PATH      = "${PROD_PATH}/env"
+    }
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                git branch: 'production',
+                    credentialsId: 'gitlab-ssh',
+                    url: 'git@gitlab.com:widely-tpcs/tpcs.git'
+            }
+        }
+
+        stage('Build Frontend') {
+            steps {
+                sh '''
+                set -e
+                cd apps/frontend
+
+                echo ">>> Check ENV file"
+                if [ ! -f ${ENV_PATH}/frontend.env ]; then
+                    echo "❌ frontend.env not found!"
+                    exit 1
+                fi
+
+                cp ${ENV_PATH}/frontend.env .env
+
+                echo ">>> Install deps"
+                npm ci
+
+                echo ">>> Build frontend"
+                npm run build
+                '''
+            }
+        }
+
+        stage('Build Backend') {
+            steps {
+                sh '''
+                set -e
+                cd apps/backend
+
+                echo ">>> Publish backend"
+                dotnet publish -c Release -o ${BACKEND_PATH}
+                '''
+            }
+        }
+
+        stage('Restart Services') {
+            steps {
+                sh '''
+                sudo systemctl restart tpcs-prod
+                sudo systemctl restart tpcs-frontend-prod
+                '''
+            }
+        }
+
+        stage('Verify') {
+            steps {
+                sh '''
+                echo ">>> Backend health check"
+                curl -s -o /dev/null -w "%{http_code}" http://localhost:5005/api/auth/login || true
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo '✅ PROD Deploy Success'
+        }
+        failure {
+            echo '❌ PROD Deploy Failed'
+        }
+    }
+}

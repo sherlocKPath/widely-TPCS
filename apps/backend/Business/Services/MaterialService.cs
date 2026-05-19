@@ -10,6 +10,8 @@ namespace TPCS.Api.Business.Services;
 
 public class MaterialService : IMaterialService
 {
+    private const string CompletedStatus = "COMPLETED";
+
     private readonly IUnitOfWork _unitOfWork;
     private readonly ThepvimolDbContext _thepvimolDb;
 
@@ -17,6 +19,15 @@ public class MaterialService : IMaterialService
     {
         _unitOfWork = unitOfWork;
         _thepvimolDb = thepvimolDb;
+    }
+
+    private static void EnsureJobEditable(JobOrder jobOrder)
+    {
+        if (jobOrder.JobStatus == CompletedStatus)
+        {
+            throw new InvalidOperationException(
+                "Job นี้ปิดงานแล้ว (ผลิตเสร็จ) ไม่สามารถแก้ไขรายการเบิกวัตถุดิบได้");
+        }
     }
 
     public async Task<PaginatedResult<MaterialRequisitionGroupDto>> GetListAsync(MaterialFilterRequest filter)
@@ -28,10 +39,11 @@ public class MaterialService : IMaterialService
         var productLookup = await _thepvimolDb.VwProducts
             .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
 
-        // 2. ดึง JobOrder ที่สถานะ PENDING_MAT หรือ MAT_ISSUED (ไม่ cancelled) พร้อม MaterialRequisitions
+        // 2. ดึง JobOrder ที่สถานะ PENDING_MAT, MAT_ISSUED หรือ IN_PRODUCTION (ไม่ cancelled) พร้อม MaterialRequisitions
+        //    รวม IN_PRODUCTION เพื่อให้เบิกวัตถุดิบเพิ่มได้กรณีผลิตหลายวัน
         var query = _unitOfWork.Repository<JobOrder>().Query()
             .Include(j => j.MaterialRequisitions)
-            .Where(j => !j.IsCancelled && (j.JobStatus == "PENDING_MAT" || j.JobStatus == "MAT_ISSUED"));
+            .Where(j => !j.IsCancelled && (j.JobStatus == "PENDING_MAT" || j.JobStatus == "MAT_ISSUED" || j.JobStatus == "IN_PRODUCTION" || j.JobStatus == "COMPLETED"));
 
         // 3. Apply group-level filters (ระดับ JobOrder)
         if (!string.IsNullOrWhiteSpace(filter.JobNo))
@@ -179,6 +191,7 @@ public class MaterialService : IMaterialService
         var jobOrder = await _unitOfWork.Repository<JobOrder>().Query()
             .FirstOrDefaultAsync(j => j.Id == request.JobOrderId)
             ?? throw new InvalidOperationException("ไม่พบ Job Order");
+        EnsureJobEditable(jobOrder);
 
         var repo = _unitOfWork.Repository<MaterialRequisition>();
 
@@ -200,9 +213,12 @@ public class MaterialService : IMaterialService
             });
         }
 
-        // เปลี่ยนสถานะ job_order เป็น MAT_ISSUED
-        jobOrder.JobStatus = "MAT_ISSUED";
-        _unitOfWork.Repository<JobOrder>().Update(jobOrder);
+        // เปลี่ยนสถานะ job_order เป็น MAT_ISSUED (เฉพาะตอนยังเป็น PENDING_MAT — รักษาสถานะ IN_PRODUCTION / COMPLETED ไว้)
+        if (jobOrder.JobStatus == "PENDING_MAT")
+        {
+            jobOrder.JobStatus = "MAT_ISSUED";
+            _unitOfWork.Repository<JobOrder>().Update(jobOrder);
+        }
 
         await _unitOfWork.SaveChangesAsync();
     }
@@ -212,6 +228,7 @@ public class MaterialService : IMaterialService
         var jobOrder = await _unitOfWork.Repository<JobOrder>().Query()
             .FirstOrDefaultAsync(j => j.Id == jobOrderId)
             ?? throw new InvalidOperationException("ไม่พบ Job Order");
+        EnsureJobEditable(jobOrder);
 
         var repo = _unitOfWork.Repository<MaterialRequisition>();
 
@@ -268,9 +285,12 @@ public class MaterialService : IMaterialService
             }
         }
 
-        // เปลี่ยนสถานะ job_order เป็น MAT_ISSUED
-        jobOrder.JobStatus = "MAT_ISSUED";
-        _unitOfWork.Repository<JobOrder>().Update(jobOrder);
+        // เปลี่ยนสถานะ job_order เป็น MAT_ISSUED (เฉพาะตอนยังเป็น PENDING_MAT — รักษาสถานะ IN_PRODUCTION / COMPLETED ไว้)
+        if (jobOrder.JobStatus == "PENDING_MAT")
+        {
+            jobOrder.JobStatus = "MAT_ISSUED";
+            _unitOfWork.Repository<JobOrder>().Update(jobOrder);
+        }
 
         await _unitOfWork.SaveChangesAsync();
     }
@@ -280,6 +300,7 @@ public class MaterialService : IMaterialService
         var jobOrder = await _unitOfWork.Repository<JobOrder>().Query()
             .FirstOrDefaultAsync(j => j.Id == jobOrderId)
             ?? throw new InvalidOperationException("ไม่พบ Job Order");
+        EnsureJobEditable(jobOrder);
 
         var entity = new MaterialRequisition
         {
@@ -326,6 +347,11 @@ public class MaterialService : IMaterialService
 
     public async Task UpdateItemAsync(Guid jobOrderId, Guid itemId, MaterialRequisitionItemRequest item)
     {
+        var jobOrder = await _unitOfWork.Repository<JobOrder>().Query()
+            .FirstOrDefaultAsync(j => j.Id == jobOrderId)
+            ?? throw new InvalidOperationException("ไม่พบ Job Order");
+        EnsureJobEditable(jobOrder);
+
         var entity = await _unitOfWork.Repository<MaterialRequisition>().Query()
             .FirstOrDefaultAsync(r => r.Id == itemId && r.JobOrderId == jobOrderId)
             ?? throw new InvalidOperationException("ไม่พบรายการเบิกวัตถุดิบ");
@@ -344,6 +370,11 @@ public class MaterialService : IMaterialService
 
     public async Task DeleteItemAsync(Guid jobOrderId, Guid itemId)
     {
+        var jobOrder = await _unitOfWork.Repository<JobOrder>().Query()
+            .FirstOrDefaultAsync(j => j.Id == jobOrderId)
+            ?? throw new InvalidOperationException("ไม่พบ Job Order");
+        EnsureJobEditable(jobOrder);
+
         var entity = await _unitOfWork.Repository<MaterialRequisition>().Query()
             .FirstOrDefaultAsync(r => r.Id == itemId && r.JobOrderId == jobOrderId)
             ?? throw new InvalidOperationException("ไม่พบรายการเบิกวัตถุดิบ");

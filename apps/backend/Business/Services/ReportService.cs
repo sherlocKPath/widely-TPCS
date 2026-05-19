@@ -261,7 +261,7 @@ public class ReportService : IReportService
             })
             .ToList();
 
-        // ── Group Demold by (ProductCode, JobNo) — SUM(DemoldStaff.QtySum) ──
+        // ── Group Demold by (ProductCode, JobNo) — SUM(DemoldStaff.QtySum × PackSizeAmount) = ชิ้น ──
         var demoldGroups = demoldItems
             .GroupBy(di => new
             {
@@ -273,7 +273,7 @@ public class ReportService : IReportService
                 g.Key.ProductCode,
                 g.Key.JobNo,
                 MinDate = g.Min(di => di.Demold?.DemoldDate),
-                TotalQty = g.Sum(di => di.DemoldStaffs.Sum(ds => ds.QtySum ?? 0))
+                TotalQty = g.Sum(di => di.DemoldStaffs.Sum(ds => (ds.QtySum ?? 0)) * di.PackSizeAmount)
             })
             .ToList();
 

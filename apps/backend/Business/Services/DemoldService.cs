@@ -125,6 +125,12 @@ public class DemoldService : IDemoldService
         var productLookup = await _thepvimolDb.VwProducts
             .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
 
+        // ดึง JobStatus ของทุก job ที่ผูกกับ demold items นี้ (เพื่อให้ frontend lock เฉพาะ row ของ COMPLETED)
+        var jobOrderIds = demold.DemoldItems.Select(di => di.JobOrderId).Distinct().ToList();
+        var jobStatusLookup = await _unitOfWork.Repository<JobOrder>().Query()
+            .Where(j => jobOrderIds.Contains(j.Id))
+            .ToDictionaryAsync(j => j.Id, j => j.JobStatus);
+
         // Build items (columns)
         var items = demold.DemoldItems.Select(di => new DemoldItemDetailDto
         {
@@ -135,6 +141,7 @@ public class DemoldService : IDemoldService
             ProductShortName = productLookup.TryGetValue(di.ProductCode, out var sn) ? sn : di.ProductCode,
             PackSizeId = di.PackSizeId,
             PackSizeAmount = di.PackSizeAmount,
+            JobStatusCode = jobStatusLookup.TryGetValue(di.JobOrderId, out var jsc) ? jsc : "",
         }).ToList();
 
         // Build staffs (rows) — collect unique staff across all items
@@ -188,6 +195,17 @@ public class DemoldService : IDemoldService
             .FirstOrDefaultAsync(d => d.Id == id)
             ?? throw new InvalidOperationException("ไม่พบข้อมูลบันทึกการแกะ");
 
+        // Guard: ห้าม Job + Pack Size ซ้ำกันใน session เดียว
+        var duplicateCombo = request.Items
+            .GroupBy(i => new { i.JobOrderId, i.PackSizeId })
+            .FirstOrDefault(g => g.Count() > 1);
+        if (duplicateCombo != null)
+        {
+            var sample = duplicateCombo.First();
+            throw new InvalidOperationException(
+                $"Job {sample.JobNo ?? sample.JobOrderId.ToString()} กับ Pack ({sample.PackSizeAmount} ชิ้น) ถูกเพิ่มซ้ำในรายการเดียวกัน");
+        }
+
         // Update header
         demold.StartTime = request.StartTime;
         demold.EndTime = request.EndTime;
@@ -203,8 +221,30 @@ public class DemoldService : IDemoldService
         foreach (var staff in allExistingStaffs)
             demoldStaffRepo.Delete(staff);
 
+        // Guard: ห้ามลบรายการของ Job ที่ปิดงานแล้ว (UI ป้องกันแล้ว — กันเหตุ tampering API)
+        var jobIdsInDemold = demold.DemoldItems.Select(di => di.JobOrderId).Distinct().ToList();
+        var completedJobIds = (await _unitOfWork.Repository<JobOrder>().Query()
+            .Where(j => jobIdsInDemold.Contains(j.Id) && j.JobStatus == "COMPLETED")
+            .Select(j => j.Id)
+            .ToListAsync()).ToHashSet();
+
         // Sync items — remove items not in request
         var requestItemIds = request.Items.Where(i => i.Id.HasValue).Select(i => i.Id!.Value).ToHashSet();
+
+        if (completedJobIds.Count > 0)
+        {
+            var illegallyRemoved = demold.DemoldItems
+                .Where(di => completedJobIds.Contains(di.JobOrderId) && !requestItemIds.Contains(di.Id))
+                .Select(di => di.JobNo ?? "-")
+                .Distinct()
+                .ToList();
+            if (illegallyRemoved.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    $"ไม่สามารถลบรายการของ Job ที่ปิดงานแล้วได้: {string.Join(", ", illegallyRemoved)}");
+            }
+        }
+
         var itemsToRemove = demold.DemoldItems.Where(di => !requestItemIds.Contains(di.Id)).ToList();
         foreach (var item in itemsToRemove)
             demoldItemRepo.Delete(item);
@@ -320,6 +360,95 @@ public class DemoldService : IDemoldService
             Id = p.Id,
             PackSizeCode = p.PackSizeCode,
             Amount = p.Amount ?? 0,
+            PackAmount = p.PackAmount ?? 0,
+        }).ToList();
+    }
+
+    public async Task<List<DemoldValidationDto>> GetDemoldValidationAsync(List<Guid> jobOrderIds, Guid? excludeDemoldId = null)
+    {
+        if (jobOrderIds == null || jobOrderIds.Count == 0)
+            return new List<DemoldValidationDto>();
+
+        // 1. Molding totals: SUM(QtyA + QtyB) per JobOrderId
+        var moldingTotals = await _unitOfWork.Repository<ProductionOrder>().Query()
+            .Where(po => po.JobOrderId.HasValue && jobOrderIds.Contains(po.JobOrderId.Value))
+            .SelectMany(po => po.ProductionRecords, (po, pr) => new
+            {
+                JobOrderId = po.JobOrderId!.Value,
+                QtyA = pr.QtyA ?? 0,
+                QtyB = pr.QtyB ?? 0,
+            })
+            .GroupBy(x => x.JobOrderId)
+            .Select(g => new
+            {
+                JobOrderId = g.Key,
+                TotalQty = g.Sum(x => x.QtyA + x.QtyB),
+            })
+            .ToDictionaryAsync(x => x.JobOrderId, x => x.TotalQty);
+
+        // 2. Has cutting: check which jobs have CuttingItem records
+        var jobsWithCutting = await _unitOfWork.Repository<CuttingItem>().Query()
+            .Where(ci => jobOrderIds.Contains(ci.JobOrderId))
+            .Select(ci => ci.JobOrderId)
+            .Distinct()
+            .ToHashSetAsync();
+
+        // 3. Existing demold pieces across ALL days (excluding current demold session)
+        var demoldStaffQuery = _unitOfWork.Repository<DemoldStaff>().Query()
+            .Where(ds => jobOrderIds.Contains(ds.DemoldItem.JobOrderId));
+
+        if (excludeDemoldId.HasValue)
+            demoldStaffQuery = demoldStaffQuery.Where(ds => ds.DemoldId != excludeDemoldId.Value);
+
+        var existingDemold = await demoldStaffQuery
+            .GroupBy(ds => new { ds.DemoldItem.JobOrderId, ds.DemoldItem.PackSizeAmount, ds.Demold.DemoldDate })
+            .Select(g => new
+            {
+                g.Key.JobOrderId,
+                g.Key.PackSizeAmount,
+                g.Key.DemoldDate,
+                TotalPacks = g.Sum(ds => ds.QtySum ?? 0),
+            })
+            .ToListAsync();
+
+        // Convert packs to pieces, then aggregate per (JobOrderId, DemoldDate) to build a date breakdown
+        var existingDemoldByJob = existingDemold
+            .GroupBy(x => x.JobOrderId)
+            .ToDictionary(
+                g => g.Key,
+                g => g
+                    .GroupBy(x => x.DemoldDate)
+                    .Select(dg => new DemoldByDateDto
+                    {
+                        Date = dg.Key,
+                        Pieces = dg.Sum(x => (double)x.TotalPacks * x.PackSizeAmount),
+                    })
+                    .OrderBy(d => d.Date)
+                    .ToList()
+            );
+
+        // 4. Get JobNo for each job
+        var jobOrders = await _unitOfWork.Repository<JobOrder>().Query()
+            .Where(j => jobOrderIds.Contains(j.Id))
+            .Select(j => new { j.Id, j.JobNo })
+            .ToListAsync();
+
+        // 5. Get MolPiece from VwOrder by JobNo
+        var jobNos = jobOrders.Select(j => j.JobNo).Where(n => !string.IsNullOrEmpty(n)).ToList();
+        var vwOrders = await _thepvimolDb.VwOrders
+            .Where(v => jobNos.Contains(v.JobNo))
+            .Select(v => new { v.JobNo, v.MolPiece })
+            .ToDictionaryAsync(v => v.JobNo, v => v.MolPiece);
+
+        // 6. Build result
+        return jobOrders.Select(jo => new DemoldValidationDto
+        {
+            JobOrderId = jo.Id,
+            JobNo = jo.JobNo,
+            MoldingTotalQty = moldingTotals.GetValueOrDefault(jo.Id, 0),
+            HasCutting = jobsWithCutting.Contains(jo.Id),
+            MolPiece = !string.IsNullOrEmpty(jo.JobNo) && vwOrders.TryGetValue(jo.JobNo, out var mp) ? mp : null,
+            ExistingDemoldByDate = existingDemoldByJob.GetValueOrDefault(jo.Id, new List<DemoldByDateDto>()),
         }).ToList();
     }
 }

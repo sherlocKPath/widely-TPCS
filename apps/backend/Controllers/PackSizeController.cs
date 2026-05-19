@@ -64,6 +64,13 @@ namespace TPCS.Api.Controllers
             }
         }
 
+        [HttpGet("{id:guid}/usages")]
+        public async Task<ActionResult<ApiResponse<List<PackSizeUsageDto>>>> GetUsages(Guid id)
+        {
+            var result = await _packSizeService.GetUsagesAsync(id);
+            return Ok(ApiResponse<List<PackSizeUsageDto>>.Ok(result));
+        }
+
         [HttpDelete("{id:guid}")]
         public async Task<ActionResult<ApiResponse<object>>> Delete(Guid id)
         {

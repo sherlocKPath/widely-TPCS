@@ -3,6 +3,9 @@ namespace TPCS.Api.DTOs.Production;
 public class SaveProductionRecordRequest
 {
     public string? LotNo { get; set; }
+    public string? MaterialCode { get; set; }
+    public DateOnly? MaterialProductionDate { get; set; }
+    public decimal? RollQty { get; set; }
     public int? Seq { get; set; }
     public DateOnly? ProductionDate { get; set; }
     public string? Shift { get; set; }

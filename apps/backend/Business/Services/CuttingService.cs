@@ -121,6 +121,12 @@ public class CuttingService : ICuttingService
         var productLookup = await _thepvimolDb.VwProducts
             .ToDictionaryAsync(p => p.ProductCode, p => p.ProductShortName ?? p.ProductCode);
 
+        // ดึง JobStatus ของทุก job ที่ผูกกับ cutting items นี้ (เพื่อให้ frontend lock เฉพาะ row ของ COMPLETED)
+        var jobOrderIds = cutting.CuttingItems.Select(ci => ci.JobOrderId).Distinct().ToList();
+        var jobStatusLookup = await _unitOfWork.Repository<JobOrder>().Query()
+            .Where(j => jobOrderIds.Contains(j.Id))
+            .ToDictionaryAsync(j => j.Id, j => j.JobStatus);
+
         // Build items (columns)
         var items = cutting.CuttingItems.Select(ci => new CuttingItemDetailDto
         {
@@ -130,6 +136,7 @@ public class CuttingService : ICuttingService
             ProductCode = ci.ProductCode,
             ProductShortName = productLookup.TryGetValue(ci.ProductCode, out var sn) ? sn : ci.ProductCode,
             MachineCode = ci.MachineCode,
+            JobStatusCode = jobStatusLookup.TryGetValue(ci.JobOrderId, out var jsc) ? jsc : "",
         }).ToList();
 
         // Build staffs (rows) — collect unique staff across all items
@@ -183,6 +190,17 @@ public class CuttingService : ICuttingService
             .FirstOrDefaultAsync(c => c.Id == id)
             ?? throw new InvalidOperationException("ไม่พบข้อมูลบันทึกการตัด");
 
+        // Guard: ห้าม Job + เครื่องจักร ซ้ำกันใน session เดียว
+        var duplicateCombo = request.Items
+            .GroupBy(i => new { i.JobOrderId, i.MachineCode })
+            .FirstOrDefault(g => g.Count() > 1);
+        if (duplicateCombo != null)
+        {
+            var sample = duplicateCombo.First();
+            throw new InvalidOperationException(
+                $"Job {sample.JobNo ?? sample.JobOrderId.ToString()} กับเครื่อง {sample.MachineCode} ถูกเพิ่มซ้ำในรายการเดียวกัน");
+        }
+
         // Update header
         cutting.StartTime = request.StartTime;
         cutting.EndTime = request.EndTime;
@@ -197,8 +215,30 @@ public class CuttingService : ICuttingService
         foreach (var staff in allExistingStaffs)
             cuttingStaffRepo.Delete(staff);
 
+        // Guard: ห้ามลบรายการของ Job ที่ปิดงานแล้ว (UI ป้องกันแล้ว — กันเหตุ tampering API)
+        var jobIdsInCutting = cutting.CuttingItems.Select(ci => ci.JobOrderId).Distinct().ToList();
+        var completedJobIds = (await _unitOfWork.Repository<JobOrder>().Query()
+            .Where(j => jobIdsInCutting.Contains(j.Id) && j.JobStatus == "COMPLETED")
+            .Select(j => j.Id)
+            .ToListAsync()).ToHashSet();
+
         // Sync items — remove items not in request
         var requestItemIds = request.Items.Where(i => i.Id.HasValue).Select(i => i.Id!.Value).ToHashSet();
+
+        if (completedJobIds.Count > 0)
+        {
+            var illegallyRemoved = cutting.CuttingItems
+                .Where(ci => completedJobIds.Contains(ci.JobOrderId) && !requestItemIds.Contains(ci.Id))
+                .Select(ci => ci.JobNo ?? "-")
+                .Distinct()
+                .ToList();
+            if (illegallyRemoved.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    $"ไม่สามารถลบรายการของ Job ที่ปิดงานแล้วได้: {string.Join(", ", illegallyRemoved)}");
+            }
+        }
+
         var itemsToRemove = cutting.CuttingItems.Where(ci => !requestItemIds.Contains(ci.Id)).ToList();
         foreach (var item in itemsToRemove)
             cuttingItemRepo.Delete(item);
@@ -311,5 +351,86 @@ public class CuttingService : ICuttingService
             MachineCode = m.MachineCode,
             MachineName = m.MachineName,
         }).ToList();
+    }
+
+    public async Task<List<MoldingTotalDto>> GetMoldingTotalsAsync(List<Guid> jobOrderIds, Guid? excludeCuttingId = null)
+    {
+        if (jobOrderIds == null || jobOrderIds.Count == 0)
+            return new List<MoldingTotalDto>();
+
+        var results = await _unitOfWork.Repository<ProductionOrder>().Query()
+            .Where(po => po.JobOrderId.HasValue && jobOrderIds.Contains(po.JobOrderId.Value))
+            .Include(po => po.JobOrder)
+            .SelectMany(po => po.ProductionRecords, (po, pr) => new
+            {
+                JobOrderId = po.JobOrderId!.Value,
+                JobNo = po.JobOrder != null ? po.JobOrder.JobNo : null,
+                QtyA = pr.QtyA ?? 0,
+                QtyB = pr.QtyB ?? 0,
+            })
+            .GroupBy(x => new { x.JobOrderId, x.JobNo })
+            .Select(g => new MoldingTotalDto
+            {
+                JobOrderId = g.Key.JobOrderId,
+                JobNo = g.Key.JobNo,
+                TotalQtyA = g.Sum(x => x.QtyA),
+                TotalQtyB = g.Sum(x => x.QtyB),
+            })
+            .ToListAsync();
+
+        // Include jobs that have no production records (molding total = 0)
+        var foundIds = results.Select(r => r.JobOrderId).ToHashSet();
+        var missingIds = jobOrderIds.Where(id => !foundIds.Contains(id)).ToList();
+        if (missingIds.Any())
+        {
+            var jobOrders = await _unitOfWork.Repository<JobOrder>().Query()
+                .Where(j => missingIds.Contains(j.Id))
+                .ToListAsync();
+
+            foreach (var jo in jobOrders)
+            {
+                results.Add(new MoldingTotalDto
+                {
+                    JobOrderId = jo.Id,
+                    JobNo = jo.JobNo,
+                    TotalQtyA = 0,
+                    TotalQtyB = 0,
+                });
+            }
+        }
+
+        // Existing cut totals across other sessions (cross-day) — same job, exclude current session,
+        // grouped per CuttingDate so the modal can show a breakdown
+        var cuttingStaffQuery = _unitOfWork.Repository<CuttingStaff>().Query()
+            .Where(cs => jobOrderIds.Contains(cs.CuttingItem.JobOrderId));
+
+        if (excludeCuttingId.HasValue)
+            cuttingStaffQuery = cuttingStaffQuery.Where(cs => cs.CuttingId != excludeCuttingId.Value);
+
+        var existingByJobAndDate = await cuttingStaffQuery
+            .GroupBy(cs => new { cs.CuttingItem.JobOrderId, cs.Cutting.CuttingDate })
+            .Select(g => new
+            {
+                g.Key.JobOrderId,
+                g.Key.CuttingDate,
+                Total = g.Sum(cs => (cs.QtyA ?? 0) + (cs.QtyB ?? 0)),
+            })
+            .ToListAsync();
+
+        var existingByJob = existingByJobAndDate
+            .GroupBy(x => x.JobOrderId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Select(x => new CuttingByDateDto
+                {
+                    Date = x.CuttingDate,
+                    Total = x.Total,
+                }).OrderBy(d => d.Date).ToList()
+            );
+
+        foreach (var r in results)
+            r.ExistingCuttingByDate = existingByJob.GetValueOrDefault(r.JobOrderId, new List<CuttingByDateDto>());
+
+        return results;
     }
 }

@@ -7,6 +7,8 @@ public class ProductionOrderDetailDto
     public string JobNo { get; set; } = "";
     public string ProductCode { get; set; } = "";
     public string? ProductName { get; set; }
+    public string StatusCode { get; set; } = "";
+    public string StatusName { get; set; } = "";
     public int MachineId { get; set; }
     public string MachineCode { get; set; } = "";
     public string MachineName { get; set; } = "";
@@ -35,6 +37,9 @@ public class ProductionRecordDto
     public Guid Id { get; set; }
     public int? Seq { get; set; }
     public string? LotNo { get; set; }
+    public string? MaterialCode { get; set; }
+    public DateOnly? MaterialProductionDate { get; set; }
+    public decimal? RollQty { get; set; }
     public DateOnly? ProductionDate { get; set; }
     public string? Shift { get; set; }
     public decimal? Weight { get; set; }

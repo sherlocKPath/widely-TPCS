@@ -18,6 +18,8 @@ public class ThepvimolDbContext : DbContext
 
     public virtual DbSet<VwStockLocation> VwStockLocations { get; set; }
 
+    public virtual DbSet<VwLocationItem> VwLocationItems { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<VwOrder>(entity =>
@@ -164,6 +166,28 @@ public class ThepvimolDbContext : DbContext
             entity.Property(e => e.LocationName)
                 .HasMaxLength(50)
                 .HasColumnName("location_name");
+        });
+
+        modelBuilder.Entity<VwLocationItem>(entity =>
+        {
+            entity.HasNoKey();
+
+            entity.ToView("vw_location_item");
+
+            entity.Property(e => e.ItemCode)
+                .HasMaxLength(20)
+                .HasColumnName("item_code");
+
+            entity.Property(e => e.LocationCode)
+                .HasMaxLength(20)
+                .HasColumnName("location_code");
+
+            entity.Property(e => e.LocationName)
+                .HasMaxLength(50)
+                .HasColumnName("location_name");
+
+            entity.Property(e => e.CurrentStockQty)
+                .HasColumnName("current_stock_qty");
         });
     }
 }

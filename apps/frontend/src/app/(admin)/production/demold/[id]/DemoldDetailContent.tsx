@@ -12,6 +12,8 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import AddJobModal from "./components/AddJobModal";
 import AddStaffModal from "./components/AddStaffModal";
+import DemoldExceedModal from "./components/DemoldExceedModal";
+import type { ExceededDemoldJob } from "./components/DemoldExceedModal";
 import { usePermission } from "@/hooks/usePermission";
 import { sanitizePositiveInteger, blockNonDigitKeys } from "@/lib/validationForm";
 
@@ -56,6 +58,12 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
 
   // Saving
   const [isSaving, setIsSaving] = useState(false);
+
+  // Exceed modal
+  const [exceedModal, setExceedModal] = useState<{
+    isOpen: boolean;
+    exceededJobs: ExceededDemoldJob[];
+  }>({ isOpen: false, exceededJobs: [] });
 
   // ── Load detail ──
   useEffect(() => {
@@ -121,6 +129,15 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
       packSizeId: string;
       packSizeAmount: number;
     }) => {
+      // Guard: ห้ามเพิ่ม Job + Pack Size ที่ซ้ำกับรายการเดิม
+      const isDuplicate = localItems.some(
+        (i) => i.jobOrderId === job.jobOrderId && i.packSizeId === job.packSizeId
+      );
+      if (isDuplicate) {
+        toast.error(`Job ${job.jobNo} กับ Pack ${job.packSizeAmount} ชิ้น ถูกเพิ่มไว้แล้ว`);
+        return;
+      }
+
       const tempId = `new-${Date.now()}`;
       const newItem: DemoldItemDetailDto = {
         id: tempId,
@@ -144,7 +161,7 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
         }))
       );
     },
-    []
+    [localItems]
   );
 
   const handleAddStaff = useCallback(
@@ -256,6 +273,74 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
   const handleSave = async () => {
     try {
       setIsSaving(true);
+
+      // --- Validate: ค่าบันทึกรวม (ทุกวัน) ต้องไม่เกิน Limit (VAC) ---
+      const uniqueJobOrderIds = [...new Set(localItems.map((item) => item.jobOrderId))];
+      if (uniqueJobOrderIds.length > 0) {
+        // ส่ง excludeDemoldId = id ของ demold session ปัจจุบัน เพื่อไม่นับซ้ำ
+        const valRes = await demoldService.getValidationLimits(uniqueJobOrderIds, id);
+        if (valRes.data.success && valRes.data.data) {
+          const limitMap = new Map(
+            valRes.data.data.map((v) => [v.jobOrderId, v])
+          );
+
+          // Aggregate current demold totals per jobOrderId (in pieces = packs × packSizeAmount)
+          const demoldByJob: Record<string, { currentPieces: number; jobNo: string }> = {};
+          localItems.forEach((item) => {
+            const ct = columnTotals[item.id];
+            const packs = (ct?.qtyA ?? 0) + (ct?.qtyB ?? 0);
+            const pieces = packs * item.packSizeAmount;
+            if (!demoldByJob[item.jobOrderId]) {
+              demoldByJob[item.jobOrderId] = { currentPieces: 0, jobNo: item.jobNo ?? "-" };
+            }
+            demoldByJob[item.jobOrderId].currentPieces += pieces;
+          });
+
+          // Compare: existing (other days) + current (this session) vs limit
+          const exceeded: ExceededDemoldJob[] = [];
+          for (const [jobOrderId, demold] of Object.entries(demoldByJob)) {
+            const validation = limitMap.get(jobOrderId);
+            const limit = validation?.limit ?? 0;
+            const existingByDate = validation?.existingDemoldByDate ?? [];
+            const existingPieces = validation?.existingDemoldPieces ?? 0;
+            const grandTotal = existingPieces + demold.currentPieces;
+            if (grandTotal > limit) {
+              // Build per-date breakdown so user understands where the grand total came from.
+              // Backend already excludes the current session, so append it here.
+              const breakdown = existingByDate.map((d) => ({
+                date: d.date,
+                pieces: d.pieces,
+                isCurrent: false,
+              }));
+              if (demold.currentPieces > 0 && detail?.demoldDate) {
+                breakdown.push({
+                  date: detail.demoldDate,
+                  pieces: demold.currentPieces,
+                  isCurrent: true,
+                });
+              }
+              breakdown.sort((a, b) => a.date.localeCompare(b.date));
+
+              exceeded.push({
+                jobNo: demold.jobNo,
+                demoldTotal: grandTotal,
+                limit,
+                overAmount: grandTotal - limit,
+                hasCutting: validation?.hasCutting ?? false,
+                breakdown,
+              });
+            }
+          }
+
+          if (exceeded.length > 0) {
+            setExceedModal({ isOpen: true, exceededJobs: exceeded });
+            setIsSaving(false);
+            return;
+          }
+        }
+      }
+
+      // --- Save ---
       const payload: SaveDemoldRequest = {
         startTime,
         endTime,
@@ -294,11 +379,11 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
     if (!dateStr) return "-";
     try {
       const d = new Date(dateStr);
-      return d.toLocaleDateString("th-TH", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      });
+      if (isNaN(d.getTime())) return dateStr;
+      const dd = String(d.getDate()).padStart(2, "0");
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const yyyy = d.getFullYear();
+      return `${dd}/${mm}/${yyyy}`;
     } catch {
       return dateStr;
     }
@@ -330,7 +415,13 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
         </div>
         <div className="flex gap-2">
           <button
-            onClick={() => router.push("/production/demold")}
+            onClick={() => {
+              if (window.history.length > 1) {
+                router.back();
+              } else {
+                router.push("/production/demold");
+              }
+            }}
             className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-bold text-gray-600 shadow-sm transition hover:bg-gray-50 active:scale-95 dark:border-gray-700 dark:bg-white/[0.05] dark:text-gray-300"
           >
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -367,50 +458,60 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
                 >
                   ผู้แกะ
                 </th>
-                {localItems.map((item) => (
-                  <th
-                    key={item.id}
-                    colSpan={2}
-                    className="border-r border-gray-200 px-3 py-2 text-center dark:border-gray-700"
-                  >
-                    <div className="flex items-center justify-between gap-1">
-                      <div className="flex-1 text-left">
-                        <div className="text-xs font-bold text-blue-700 dark:text-blue-400">
-                          {item.jobNo ?? "-"}
+                {localItems.map((item) => {
+                  const isItemLocked = item.jobStatusCode === "COMPLETED";
+                  return (
+                    <th
+                      key={item.id}
+                      colSpan={2}
+                      className={`border-r border-gray-200 px-3 py-2 text-center dark:border-gray-700 ${isItemLocked ? "bg-amber-50/40 dark:bg-amber-900/10" : ""}`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <div className="flex-1 text-left">
+                          <div className="text-xs font-bold text-blue-700 dark:text-blue-400">
+                            {item.jobNo ?? "-"}
+                          </div>
+                          <div className="text-[10px] text-gray-500 dark:text-gray-400">
+                            {item.productShortName ?? item.productCode}
+                          </div>
+                          <div className="text-[10px] text-gray-400 dark:text-gray-500">
+                            Pack: {item.packSizeAmount} ชิ้น
+                          </div>
+                          {isItemLocked && (
+                            <div className="mt-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+                              ปิดงานแล้ว
+                            </div>
+                          )}
                         </div>
-                        <div className="text-[10px] text-gray-500 dark:text-gray-400">
-                          {item.productShortName ?? item.productCode}
-                        </div>
-                        <div className="text-[10px] text-gray-400 dark:text-gray-500">
-                          Pack: {item.packSizeAmount} ชิ้น
+                        <div className="flex flex-col gap-1">
+                          {!isItemLocked && (
+                            <button
+                              type="button"
+                              onClick={() => toggleFinished(item.id)}
+                              title={finishedItems[item.id] ? "แกะหมดแล้ว" : "คลิกเพื่อระบุว่าแกะหมด"}
+                              className={`rounded-lg px-2 py-1 text-[10px] font-bold transition ${
+                                finishedItems[item.id]
+                                  ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
+                                  : "bg-gray-100 text-gray-500 hover:bg-amber-100 hover:text-amber-700 dark:bg-gray-800 dark:text-gray-400"
+                              }`}
+                            >
+                              {finishedItems[item.id] ? "✓ หมด" : "แกะหมด"}
+                            </button>
+                          )}
+                          {canDelete && !isItemLocked && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveJob(item.id, item.jobNo)}
+                              className="rounded-lg px-2 py-1 text-[10px] font-bold text-red-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20"
+                            >
+                              ✕ ลบ
+                            </button>
+                          )}
                         </div>
                       </div>
-                      <div className="flex flex-col gap-1">
-                        <button
-                          type="button"
-                          onClick={() => toggleFinished(item.id)}
-                          title={finishedItems[item.id] ? "แกะหมดแล้ว" : "คลิกเพื่อระบุว่าแกะหมด"}
-                          className={`rounded-lg px-2 py-1 text-[10px] font-bold transition ${
-                            finishedItems[item.id]
-                              ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
-                              : "bg-gray-100 text-gray-500 hover:bg-amber-100 hover:text-amber-700 dark:bg-gray-800 dark:text-gray-400"
-                          }`}
-                        >
-                          {finishedItems[item.id] ? "✓ หมด" : "แกะหมด"}
-                        </button>
-                        {canDelete && (
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveJob(item.id, item.jobNo)}
-                            className="rounded-lg px-2 py-1 text-[10px] font-bold text-red-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20"
-                          >
-                            ✕ ลบ
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </th>
-                ))}
+                    </th>
+                  );
+                })}
                 {/* Add job button column */}
                 <th
                   rowSpan={2}
@@ -501,28 +602,33 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
                   {localItems.map((item) => {
                     const perf = staff.performances[item.id] ?? { qtyA: 0, qtyB: 0 };
                     const isFinished = finishedItems[item.id];
+                    const isItemLocked = item.jobStatusCode === "COMPLETED";
+                    const isDisabled = isFinished || isItemLocked;
+                    const lockBg = isItemLocked ? "bg-amber-50/30 dark:bg-amber-900/5" : "";
                     return (
                       <React.Fragment key={item.id}>
-                        <td className="border-r border-gray-100 px-1 py-1.5 dark:border-gray-800">
+                        <td className={`border-r border-gray-100 px-1 py-1.5 dark:border-gray-800 ${lockBg}`}>
                           <input
                             type="number"
                             min={0}
                             value={perf.qtyA || ""}
                             onChange={(e) => handlePerfChange(staffIdx, item.id, "qtyA", e.target.value)}
                             onKeyDown={(e) => blockNonDigitKeys(e.nativeEvent)}
-                            disabled={isFinished}
-                            className="w-full rounded-lg border border-gray-200 bg-white px-2 py-2 text-center text-sm font-semibold text-gray-800 outline-none transition focus:border-brand-400 focus:ring-1 focus:ring-brand-400 disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-700 dark:bg-gray-900 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                            disabled={isDisabled}
+                            title={isItemLocked ? "Job ปิดงานแล้ว แก้ไขไม่ได้" : undefined}
+                            className="w-full rounded-lg border border-gray-200 bg-white px-2 py-2 text-center text-sm font-semibold text-gray-800 outline-none transition focus:border-brand-400 focus:ring-1 focus:ring-brand-400 disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed dark:border-gray-700 dark:bg-gray-900 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
                           />
                         </td>
-                        <td className="border-r border-gray-200 px-1 py-1.5 dark:border-gray-700">
+                        <td className={`border-r border-gray-200 px-1 py-1.5 dark:border-gray-700 ${lockBg}`}>
                           <input
                             type="number"
                             min={0}
                             value={perf.qtyB || ""}
                             onChange={(e) => handlePerfChange(staffIdx, item.id, "qtyB", e.target.value)}
                             onKeyDown={(e) => blockNonDigitKeys(e.nativeEvent)}
-                            disabled={isFinished}
-                            className="w-full rounded-lg border border-gray-200 bg-white px-2 py-2 text-center text-sm font-semibold text-gray-800 outline-none transition focus:border-brand-400 focus:ring-1 focus:ring-brand-400 disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-700 dark:bg-gray-900 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                            disabled={isDisabled}
+                            title={isItemLocked ? "Job ปิดงานแล้ว แก้ไขไม่ได้" : undefined}
+                            className="w-full rounded-lg border border-gray-200 bg-white px-2 py-2 text-center text-sm font-semibold text-gray-800 outline-none transition focus:border-brand-400 focus:ring-1 focus:ring-brand-400 disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed dark:border-gray-700 dark:bg-gray-900 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
                           />
                         </td>
                       </React.Fragment>
@@ -633,7 +739,6 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
         isOpen={isJobModalOpen}
         onClose={() => setIsJobModalOpen(false)}
         onConfirm={handleAddJob}
-        existingJobOrderIds={localItems.map((i) => i.jobOrderId)}
       />
       <AddStaffModal
         isOpen={isStaffModalOpen}
@@ -649,6 +754,12 @@ export default function DemoldDetailContent({ id }: DemoldDetailContentProps) {
         message={confirmDialog.message}
         confirmLabel="ลบ"
         variant="danger"
+      />
+
+      <DemoldExceedModal
+        isOpen={exceedModal.isOpen}
+        onClose={() => setExceedModal({ isOpen: false, exceededJobs: [] })}
+        exceededJobs={exceedModal.exceededJobs}
       />
     </div>
   );

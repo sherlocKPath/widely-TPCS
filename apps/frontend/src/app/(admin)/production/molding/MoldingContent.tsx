@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import {
   Layers,
   Plus,
@@ -14,6 +14,7 @@ import {
 import TableLoader from "@/components/ui/TableLoader";
 import Pagination from "@/components/ui/pagination/Pagination";
 import { productionService } from "@/services/productionService";
+import { masterService } from "@/services/masterService";
 import { usePermission } from "@/hooks/usePermission";
 import Badge from "@/components/ui/badge/Badge";
 import { dt } from "@/styles/dataTable";
@@ -21,21 +22,30 @@ import DatePickerModal from "@/components/ui/datepicker/DatePickerModal";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type {
   ProductionOrderGroupDto,
   ProductionOrderFilterParams,
 } from "@/types/molding";
 import type { JobOrderItem } from "@/types/production";
+import type { JobStatusOption } from "@/types/master";
 import CreateMoldingModal from "./components/CreateMoldingModal";
 
 const PAGE_SIZE = 10;
 
 /** สถานะที่แสดงในหน้า Molding */
-const MOLDING_STATUSES = "MAT_ISSUED,IN_PRODUCTION";
+const MOLDING_STATUSES = "MAT_ISSUED,IN_PRODUCTION,COMPLETED";
 
 const STATUS_COLOR: Record<string, "success" | "warning" | "info" | "error"> = {
   MAT_ISSUED: "success",
   IN_PRODUCTION: "warning",
+  COMPLETED: "error",
 };
 
 const EMPTY_SEARCH = {
@@ -43,6 +53,7 @@ const EMPTY_SEARCH = {
   productCode: "",
   startDate: "",
   endDate: "",
+  status: "",
 };
 
 function formatDate(value: string | null | undefined): string {
@@ -52,7 +63,7 @@ function formatDate(value: string | null | undefined): string {
   const dd = String(date.getDate()).padStart(2, "0");
   const mm = String(date.getMonth() + 1).padStart(2, "0");
   const yyyy = date.getFullYear();
-  return `${dd}-${mm}-${yyyy}`;
+  return `${dd}/${mm}/${yyyy}`;
 }
 
 function formatTime(value: string | null | undefined): string {
@@ -60,8 +71,27 @@ function formatTime(value: string | null | undefined): string {
   return value.slice(0, 5);
 }
 
+function readUrlState(): { page: number; search: typeof EMPTY_SEARCH } {
+  if (typeof window === "undefined") {
+    return { page: 1, search: EMPTY_SEARCH };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const page = Math.max(1, parseInt(params.get("page") || "1", 10) || 1);
+  return {
+    page,
+    search: {
+      jobNo: params.get("jobNo") || "",
+      productCode: params.get("productCode") || "",
+      startDate: params.get("startDate") || "",
+      endDate: params.get("endDate") || "",
+      status: params.get("status") || "",
+    },
+  };
+}
+
 export default function MoldingContent() {
   const router = useRouter();
+  const pathname = usePathname();
   const { canCreate, canEdit } = usePermission("/production/molding");
 
   // List state
@@ -74,11 +104,46 @@ export default function MoldingContent() {
   // Expand/Collapse
   const [expandedJobs, setExpandedJobs] = useState<Record<string, boolean>>({});
 
+  const [jobStatuses, setJobStatuses] = useState<JobStatusOption[]>([]);
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
-  const [tempSearch, setTempSearch] = useState(EMPTY_SEARCH);
-  const [activeSearch, setActiveSearch] = useState(EMPTY_SEARCH);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(() => readUrlState().page);
+  const [activeSearch, setActiveSearch] = useState(() => readUrlState().search);
+  const [tempSearch, setTempSearch] = useState(activeSearch);
   const [selectedJobOrder, setSelectedJobOrder] = useState<JobOrderItem | null>(null);
+
+  useEffect(() => {
+    let ignore = false;
+    masterService
+      .getJobStatuses()
+      .then((res) => {
+        if (!ignore && res.data.success && res.data.data) {
+          setJobStatuses(res.data.data);
+        }
+      })
+      .catch(() => { });
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (currentPage > 1) params.set("page", String(currentPage));
+    if (activeSearch.jobNo) params.set("jobNo", activeSearch.jobNo);
+    if (activeSearch.productCode)
+      params.set("productCode", activeSearch.productCode);
+    if (activeSearch.startDate)
+      params.set("startDate", activeSearch.startDate);
+    if (activeSearch.endDate) params.set("endDate", activeSearch.endDate);
+    if (activeSearch.status) params.set("status", activeSearch.status);
+    const qs = params.toString();
+    const newUrl = qs ? `${pathname}?${qs}` : pathname;
+    const current = window.location.pathname + window.location.search;
+    if (current !== newUrl) {
+      window.history.replaceState(null, "", newUrl);
+    }
+  }, [currentPage, activeSearch, pathname]);
 
   const toggleExpand = (jobOrderId: string) => {
     setExpandedJobs((prev) => ({
@@ -95,7 +160,7 @@ export default function MoldingContent() {
       const params: ProductionOrderFilterParams = {
         page,
         pageSize: PAGE_SIZE,
-        status: MOLDING_STATUSES,
+        status: filters.status || MOLDING_STATUSES,
       };
       if (filters.jobNo.trim()) params.jobNo = filters.jobNo.trim();
       if (filters.productCode.trim()) params.productCode = filters.productCode.trim();
@@ -124,8 +189,8 @@ export default function MoldingContent() {
   }, []);
 
   useEffect(() => {
-    fetchList(EMPTY_SEARCH, 1);
-  }, [fetchList]);
+    fetchList(activeSearch, currentPage);
+  }, [fetchList, activeSearch, currentPage]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -137,19 +202,16 @@ export default function MoldingContent() {
     setActiveSearch(tempSearch);
     setCurrentPage(1);
     setIsSearchExpanded(false);
-    fetchList(tempSearch, 1);
   };
 
   const handleClearSearch = () => {
     setTempSearch(EMPTY_SEARCH);
     setActiveSearch(EMPTY_SEARCH);
     setCurrentPage(1);
-    fetchList(EMPTY_SEARCH, 1);
   };
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
-    fetchList(activeSearch, page);
   };
 
   /** สร้าง JobOrderItem object สำหรับ CreateMoldingModal จาก group data */
@@ -164,6 +226,10 @@ export default function MoldingContent() {
       statusCode: group.statusCode,
       statusName: group.statusName,
       hasMoldingRecord: group.orderCount > 0,
+      rollCount: null,
+      vacPieces: null,
+      cutPieces: null,
+      demoldPieces: null,
     };
     setSelectedJobOrder(jobOrderItem);
   };
@@ -174,10 +240,10 @@ export default function MoldingContent() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <span className="text-brand-500">
-            <Layers className="h-8 w-8" fill="currentColor" stroke="white" strokeWidth={1.5} />
+            <Layers className="h-8 w-8" />
           </span>
           <h2 className="text-xl font-semibold text-gray-700 dark:text-white/90">
-            รายการบันทึกขึ้นรูปสินค้า (Molding)
+            รายการบันทึกขึ้นรูปสินค้า (VAC)
           </h2>
         </div>
       </div>
@@ -198,7 +264,7 @@ export default function MoldingContent() {
 
         {isSearchExpanded && (
           <form onSubmit={handleSearchSubmit} className={dt.searchForm}>
-            <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-5">
               {/* Job No. */}
               <div className="space-y-2">
                 <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">
@@ -251,6 +317,41 @@ export default function MoldingContent() {
                     maxDate={new Date()}
                   />
                 </div>
+              </div>
+
+              {/* สถานะ */}
+              <div className="space-y-2">
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">
+                  สถานะ
+                </Label>
+                <Select
+                  value={tempSearch.status || "ALL"}
+                  onValueChange={(v) =>
+                    setTempSearch((prev) => ({
+                      ...prev,
+                      status: v === "ALL" ? "" : v,
+                    }))
+                  }
+                >
+                  <SelectTrigger className="focus:border-brand-500 w-full cursor-pointer rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                    <SelectValue placeholder="ทั้งหมด" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">ทั้งหมด</SelectItem>
+                    {jobStatuses
+                      .filter(
+                        (s) =>
+                          s.statusCode === "MAT_ISSUED" ||
+                          s.statusCode === "IN_PRODUCTION" ||
+                          s.statusCode === "COMPLETED",
+                      )
+                      .map((s) => (
+                        <SelectItem key={s.statusCode} value={s.statusCode}>
+                          {s.statusName}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
@@ -336,7 +437,7 @@ export default function MoldingContent() {
                         </td>
                         <td className={dt.td}>
                           <div className="flex items-center justify-center">
-                            {canCreate && (
+                            {canCreate && group.statusCode !== "COMPLETED" && (
                               <button
                                 title="เพิ่มบันทึกขึ้นรูป"
                                 onClick={() => openCreateModal(group)}
@@ -375,7 +476,7 @@ export default function MoldingContent() {
                                     <th className="px-6 py-2.5 text-center font-black uppercase">
                                       จำนวนม้วน
                                     </th>
-                                    <th className="w-20 px-6 py-2.5 text-center font-black uppercase">
+                                    <th className="w-20 px-6 py-2.5 text-center font-black">
                                       Tool
                                     </th>
                                   </tr>
@@ -412,7 +513,15 @@ export default function MoldingContent() {
                                           </span>
                                         </td>
                                         <td className="px-6 py-3 text-center">
-                                          {canEdit && (
+                                          {group.statusCode === "COMPLETED" ? (
+                                            <button
+                                              title="ดูบันทึกขึ้นรูป (อ่านอย่างเดียว)"
+                                              onClick={() => router.push(`/production/molding/${order.id}`)}
+                                              className="flex items-center justify-center rounded-lg border border-gray-200 bg-gray-50 p-2 text-gray-600 shadow-sm transition hover:border-gray-600 hover:bg-gray-600 hover:text-white active:scale-90 dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-400"
+                                            >
+                                              <Search size={14} />
+                                            </button>
+                                          ) : canEdit && (
                                             <button
                                               title="แก้ไขบันทึกขึ้นรูป"
                                               onClick={() => router.push(`/production/molding/${order.id}`)}

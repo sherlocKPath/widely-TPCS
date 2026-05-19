@@ -11,10 +11,12 @@ namespace TPCS.Api.Business.Services;
 public class WarehouseService : IWarehouseService
 {
     private readonly AppDbContext _context;
+    private readonly ThepvimolDbContext _thepvimolDb;
 
-    public WarehouseService(AppDbContext context)
+    public WarehouseService(AppDbContext context, ThepvimolDbContext thepvimolDb)
     {
         _context = context;
+        _thepvimolDb = thepvimolDb;
     }
 
     // ... GetDailyInboundSummaryAsync method is here ...
@@ -84,6 +86,16 @@ public class WarehouseService : IWarehouseService
         if (receipt == null)
             return ApiResponse<WarehouseInboundDetailDto>.Fail("Data not found");
 
+        // Lookup location names
+        var locationCodes = receipt.GoodsReceiptItems
+            .Where(i => !string.IsNullOrEmpty(i.Location))
+            .Select(i => i.Location!)
+            .Distinct()
+            .ToList();
+        var locationLookup = await _thepvimolDb.VwStockLocations
+            .Where(l => locationCodes.Contains(l.LocationCode))
+            .ToDictionaryAsync(l => l.LocationCode, l => l.LocationName);
+
         var dto = new WarehouseInboundDetailDto
         {
             Id = receipt.Id,
@@ -115,8 +127,11 @@ public class WarehouseService : IWarehouseService
                     ProductName = item.JobOrder?.ProductName,
                     JobOrderId = item.JobOrderId,
                     JobNo = item.JobOrder != null ? item.JobOrder.JobNo : "",
+                    JobStatusCode = item.JobOrder?.JobStatus,
                     Location = item.Location ?? string.Empty,
+                    LocationName = !string.IsNullOrEmpty(item.Location) && locationLookup.TryGetValue(item.Location, out var locName) ? locName : null,
                     QtyPerBox = item.QtyPerBox ?? 0,
+                    PieceQty = item.PieceQty,
                     RemainderQty = item.RemainderQty,
                     Slots = slots
                 };
@@ -157,6 +172,49 @@ public class WarehouseService : IWarehouseService
             await _context.GoodsReceipts.AddAsync(receipt);
         }
 
+        // Guard: ห้าม add/edit รายการของ Job ที่ปิดงานแล้ว
+        var jobIdsToCheck = new HashSet<Guid>();
+        foreach (var itemDto in request.Items)
+        {
+            if (itemDto.JobOrderId.HasValue)
+                jobIdsToCheck.Add(itemDto.JobOrderId.Value);
+        }
+        if (receipt.GoodsReceiptItems != null)
+        {
+            foreach (var existing in receipt.GoodsReceiptItems)
+            {
+                if (existing.JobOrderId.HasValue)
+                    jobIdsToCheck.Add(existing.JobOrderId.Value);
+            }
+        }
+        var completedJobs = jobIdsToCheck.Count > 0
+            ? await _context.JobOrders
+                .Where(j => jobIdsToCheck.Contains(j.Id) && j.JobStatus == "COMPLETED")
+                .ToDictionaryAsync(j => j.Id, j => j.JobNo)
+            : new Dictionary<Guid, string>();
+
+        foreach (var itemDto in request.Items)
+        {
+            // Add ใหม่ → ห้ามชี้ไป Job COMPLETED
+            if (!itemDto.Id.HasValue && itemDto.JobOrderId.HasValue
+                && completedJobs.TryGetValue(itemDto.JobOrderId.Value, out var addJobNo))
+            {
+                return ApiResponse<string>.Fail(
+                    $"ไม่สามารถเพิ่มรายการของ Job ที่ปิดงานแล้ว: {addJobNo}");
+            }
+            // Edit รายการเดิม → ห้ามถ้า Job เดิมเป็น COMPLETED
+            if (itemDto.Id.HasValue)
+            {
+                var existingItem = receipt.GoodsReceiptItems?.FirstOrDefault(x => x.Id == itemDto.Id.Value);
+                if (existingItem?.JobOrderId is Guid existingJobId
+                    && completedJobs.TryGetValue(existingJobId, out var editJobNo))
+                {
+                    return ApiResponse<string>.Fail(
+                        $"ไม่สามารถแก้ไขรายการของ Job ที่ปิดงานแล้ว: {editJobNo}");
+                }
+            }
+        }
+
         foreach (var itemDto in request.Items)
         {
             GoodsReceiptItem? item = null;
@@ -190,6 +248,7 @@ public class WarehouseService : IWarehouseService
 
             item.ProductCode = itemDto.ProductCode ?? "";
             item.JobOrderId = itemDto.JobOrderId;
+            item.ItemPackId = itemDto.ItemPackId;
             item.Location = itemDto.Location;
             item.QtyPerBox = itemDto.QtyPerBox;
             item.RemainderQty = itemDto.RemainderQty;
@@ -274,15 +333,23 @@ public class WarehouseService : IWarehouseService
     // เพิ่มฟังก์ชัน Delete ใหม่ที่นี่
     public async Task<ApiResponse<string>> DeleteInboundItemAsync(Guid itemId)
     {
-        // 1. ค้นหา Item ที่ต้องการลบ พร้อมกับข้อมูล Slots ที่เกี่ยวข้อง
+        // 1. ค้นหา Item ที่ต้องการลบ พร้อมกับข้อมูล Slots + JobOrder
         var itemToDelete = await _context.GoodsReceiptItems
             .Include(i => i.GoodsReceiptSlots)
+            .Include(i => i.JobOrder)
             .FirstOrDefaultAsync(i => i.Id == itemId);
 
         // 2. ตรวจสอบว่ามีข้อมูลหรือไม่
         if (itemToDelete == null)
         {
             return ApiResponse<string>.Fail("Item not found");
+        }
+
+        // Guard: ห้ามลบรายการของ Job ที่ปิดงานแล้ว
+        if (itemToDelete.JobOrder?.JobStatus == "COMPLETED")
+        {
+            return ApiResponse<string>.Fail(
+                $"ไม่สามารถลบรายการของ Job ที่ปิดงานแล้ว: {itemToDelete.JobOrder.JobNo}");
         }
 
         // 3. ลบข้อมูลใน Slots ที่เกี่ยวข้องออกก่อน (ถ้ามี)

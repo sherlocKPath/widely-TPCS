@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Warehouse } from "lucide-react";
+import { ChevronLeft, Warehouse, Search } from "lucide-react";
 import { PencilIcon, TrashBinIcon, PlusIcon } from "@/icons";
 import TableLoader from "@/components/ui/TableLoader";
 import { dt } from "@/styles/dataTable";
@@ -53,6 +53,9 @@ export default function WarehouseDetailsContent({
   const [editingItem, setEditingItem] = useState<
     WarehouseInboundDetailItem | undefined
   >(undefined);
+  const [viewingItem, setViewingItem] = useState<
+    WarehouseInboundDetailItem | undefined
+  >(undefined);
 
   // State for delete confirmation modal
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -63,6 +66,7 @@ export default function WarehouseDetailsContent({
   const [isSlotsModalOpen, setIsSlotsModalOpen] = useState(false);
   const [slotsModalData, setSlotsModalData] = useState<{
     slots: (number | null)[];
+    remainderQty: number | null;
     productCode: string;
     jobNo: string;
   } | null>(null);
@@ -110,23 +114,38 @@ export default function WarehouseDetailsContent({
       }
 
       totalQty += rowSum;
-      totalPcs += rowSum * Number(row.qtyPerBox || 0);
+      totalPcs += row.pieceQty != null ? row.pieceQty : rowSum * Number(row.qtyPerBox || 0);
       totalRemainder += Number(row.remainderQty || 0);
     });
 
-    return { qty: totalQty, pcs: totalPcs, remainder: totalRemainder };
+    return { qty: totalQty, pcs: totalPcs + totalRemainder, remainder: totalRemainder };
   }, [details]);
 
   // Handle Open Add Modal
   const handleAddClick = () => {
     setEditingItem(undefined);
+    setViewingItem(undefined);
     setShowModal(true);
   };
 
   // Handle Open Edit Modal
   const handleEditClick = (item: WarehouseInboundDetailItem) => {
     setEditingItem(item);
+    setViewingItem(undefined);
     setShowModal(true);
+  };
+
+  // Handle Open View Modal (read-only — for COMPLETED jobs)
+  const handleViewClick = (item: WarehouseInboundDetailItem) => {
+    setEditingItem(undefined);
+    setViewingItem(item);
+    setShowModal(true);
+  };
+
+  const handleCloseModal = () => {
+    setShowModal(false);
+    setEditingItem(undefined);
+    setViewingItem(undefined);
   };
 
   // Handle Save (Received from Modal)
@@ -147,6 +166,7 @@ export default function WarehouseDetailsContent({
             productCode: data.productCode,
             jobOrderId: data.jobOrderId,
             location: data.location,
+            itemPackId: data.itemPackId || undefined,
             qtyPerBox: Number(data.qtyPerBox),
             remainderQty: data.remainderQty === "" ? null : Number(data.remainderQty),
             slots: data.slots,
@@ -160,6 +180,7 @@ export default function WarehouseDetailsContent({
       const isEditing = !!editingItem;
       setShowModal(false);
       setEditingItem(undefined);
+      setViewingItem(undefined);
 
       if (res.data.success) {
         // After a successful save (create or update), just refetch the data.
@@ -205,6 +226,7 @@ export default function WarehouseDetailsContent({
   const handleViewSlotsClick = (item: WarehouseInboundDetailItem) => {
     setSlotsModalData({
       slots: item.slots || [],
+      remainderQty: item.remainderQty ?? null,
       productCode: item.productCode,
       jobNo: item.jobNo
     });
@@ -216,22 +238,30 @@ export default function WarehouseDetailsContent({
       {/* --- 1. TOP HEADER BAR (sticky within this container) --- */}
       <div className="sticky top-0 z-30 flex shrink-0 flex-row items-center justify-between gap-4 border-b border-slate-200 bg-white p-4 shadow-sm md:px-6 md:py-4 lg:px-8 w-full">
         {/* Left side: Icon & Title */}
-        <div className="flex shrink-0 items-center gap-2.5">
-          <div className="flex shrink-0 items-center justify-center rounded-lg bg-indigo-50 p-1.5 text-indigo-600 md:p-2 dark:bg-indigo-900/30 dark:text-indigo-400">
-            <Warehouse size={18} className="md:h-5 md:w-5" />
+        <div className="flex shrink-0 items-center space-x-3">
+          <span className="text-blue-600 dark:text-blue-400">
+            <Warehouse size={24} />
+          </span>
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-slate-800 dark:text-white shrink-0">
+              <span className="hidden sm:inline">สินค้าส่งเข้าคลังประจำวันที่ : </span>
+              <span className="sm:hidden">วันที่ : </span>
+              <span className="text-brand-600 dark:text-brand-400">
+                {loading ? "Loading..." : formatDate(headerDate)}
+              </span>
+            </h1>
           </div>
-          <h1 className="text-base font-black tracking-tight text-slate-800 uppercase sm:text-lg md:text-xl dark:text-white shrink-0">
-            <span className="hidden sm:inline">สินค้าส่งเข้าคลังประจำวันที่ : </span>
-            <span className="sm:hidden">วันที่ : </span>
-            <span className="text-indigo-600 dark:text-indigo-400">
-              {loading ? "Loading..." : formatDate(headerDate)}
-            </span>
-          </h1>
         </div>
 
         <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2 lg:gap-3">
           <button
-            onClick={() => router.push("/warehouse")}
+            onClick={() => {
+              if (window.history.length > 1) {
+                router.back();
+              } else {
+                router.push("/warehouse");
+              }
+            }}
             className={`${btn.base} rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-[10px] font-bold text-gray-700 shadow-sm transition-all hover:bg-gray-50 active:scale-95 sm:px-3 sm:py-2 sm:text-xs md:px-4 md:py-2.5 md:text-sm lg:px-5 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 flex items-center gap-1 uppercase whitespace-nowrap`}
           >
             <ChevronLeft size={14} className="sm:h-4 sm:w-4" />
@@ -260,12 +290,12 @@ export default function WarehouseDetailsContent({
                   <th className={`${dt.thCenter} w-16`}>ลำดับ</th>
                   <th className={`${dt.th} w-48`}>รหัสสินค้า</th>
                   <th className={`${dt.thCenter} w-28`}>Job No.</th>
-                  <th className={`${dt.thCenter} w-20`}>ที่จัดเก็บ</th>
+                  <th className={`${dt.thCenter} w-28`}>ที่จัดเก็บ</th>
+                  <th className={`${dt.thCenter} w-24`}>จน. ชิ้น/กล่อง</th>
                   <th className={`${dt.thCenter} w-24`}>
                     รวม (กล่อง)
                   </th>
                   <th className={`${dt.thCenter} w-16`}>เศษ</th>
-                  <th className={`${dt.thCenter} w-24`}>ชิ้น/กล่อง</th>
                   <th
                     className={`${dt.thCenter} w-32 bg-blue-50/50 text-blue-700 dark:bg-blue-900/10 dark:text-blue-400`}
                   >
@@ -307,10 +337,21 @@ export default function WarehouseDetailsContent({
                         <td
                           className={`${dt.tdCenter} font-medium text-blue-600`}
                         >
-                          {row.jobNo}
+                          <div>{row.jobNo}</div>
+                          {row.jobStatusCode === "COMPLETED" && (
+                            <div className="mt-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+                              ปิดงานแล้ว
+                            </div>
+                          )}
                         </td>
                         <td className={`${dt.tdCenter} text-slate-500`}>
-                          {row.location || "-"}
+                          {row.locationName && (
+                            <div className="font-semibold text-slate-700 dark:text-slate-300">{row.locationName}</div>
+                          )}
+                          <div className="text-[11px] text-gray-400">{row.location || "-"}</div>
+                        </td>
+                        <td className={`${dt.tdCenter} text-slate-600`}>
+                          {row.qtyPerBox}
                         </td>
                         <td
                           className={`${dt.tdCenter} font-black text-slate-800 dark:text-slate-200`}
@@ -320,13 +361,10 @@ export default function WarehouseDetailsContent({
                         <td className={`${dt.tdCenter} text-gray-400 font-bold`}>
                           {row.remainderQty || "-"}
                         </td>
-                        <td className={`${dt.tdCenter} text-slate-600`}>
-                          {row.qtyPerBox}
-                        </td>
                         <td
                           className={`${dt.tdCenter} bg-blue-50/50 font-black text-blue-700 dark:bg-blue-900/20`}
                         >
-                          {rowTotalPcs.toLocaleString()}
+                          {(row.pieceQty ?? rowTotalPcs).toLocaleString()}
                         </td>
                         <td className={dt.tdCenter}>
                           <div className="flex justify-center space-x-1">
@@ -339,7 +377,7 @@ export default function WarehouseDetailsContent({
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></svg>
                               </button>
                             )}
-                             {canEdit && (
+                             {canEdit && row.jobStatusCode !== "COMPLETED" && (
                                <button
                                  onClick={() => handleEditClick(row)}
                                  className={`${btn.icon} text-blue-400 hover:text-blue-600 hover:bg-blue-50`}
@@ -348,13 +386,22 @@ export default function WarehouseDetailsContent({
                                  <PencilIcon />
                                </button>
                              )}
-                             {canDelete && (
+                             {canDelete && row.jobStatusCode !== "COMPLETED" && (
                                <button
                                  onClick={() => handleDeleteClick(row)}
                                  className={`${btn.icon} text-red-400 hover:text-red-600 hover:bg-red-50`}
                                  title="Delete Item"
                                >
                                  <TrashBinIcon />
+                               </button>
+                             )}
+                             {row.jobStatusCode === "COMPLETED" && (
+                               <button
+                                 onClick={() => handleViewClick(row)}
+                                 className={`${btn.icon} text-gray-500 hover:text-gray-700 hover:bg-gray-100`}
+                                 title="ดูข้อมูล (อ่านอย่างเดียว)"
+                               >
+                                 <Search size={18} />
                                </button>
                              )}
                           </div>
@@ -369,7 +416,7 @@ export default function WarehouseDetailsContent({
                 <tfoot className="border-t-2 border-gray-200 bg-gray-50 font-bold dark:border-gray-700 dark:bg-gray-800">
                   <tr>
                     <td
-                      colSpan={4}
+                      colSpan={5}
                       className="px-6 py-4 text-right text-xs tracking-widest text-slate-500 uppercase dark:text-slate-400"
                     >
                       รวมทั้งหมด
@@ -380,7 +427,6 @@ export default function WarehouseDetailsContent({
                     <td className="px-2 py-4 text-center text-base font-black text-blue-700 dark:text-blue-400">
                       {grandTotals.remainder.toLocaleString()}
                     </td>
-                    <td></td>
                     <td className="px-2 py-4 text-center text-lg font-black text-blue-700 dark:text-blue-400">
                       {grandTotals.pcs.toLocaleString()}
                     </td>
@@ -393,30 +439,34 @@ export default function WarehouseDetailsContent({
         </div>
       </main>
 
-      {/* --- ADD / EDIT MODAL COMPONENT --- */}
-      {showModal && (
-        <AddInboundItemModal
-          key={editingItem ? editingItem.id : "new"}
-          isOpen={showModal}
-          onClose={() => setShowModal(false)}
-          onSave={handleSave}
-          existingJobIds={details.map((d) => d.jobOrderId)}
-          initialData={
-            editingItem
-              ? {
-                productCode: editingItem.productCode,
-                jobNo: editingItem.jobNo,
-                jobOrderId: editingItem.jobOrderId,
-                location: editingItem.location,
-                qtyPerBox: editingItem.qtyPerBox,
-                remainderQty: editingItem.remainderQty ?? "",
-                slots: editingItem.slots,
-              }
-              : undefined
-          }
-          isEditing={!!editingItem}
-        />
-      )}
+      {/* --- ADD / EDIT / VIEW MODAL COMPONENT --- */}
+      {showModal && (() => {
+        const activeItem = viewingItem ?? editingItem;
+        return (
+          <AddInboundItemModal
+            key={activeItem ? activeItem.id : "new"}
+            isOpen={showModal}
+            onClose={handleCloseModal}
+            onSave={handleSave}
+            existingJobIds={details.map((d) => d.jobOrderId)}
+            initialData={
+              activeItem
+                ? {
+                  productCode: activeItem.productCode,
+                  jobNo: activeItem.jobNo,
+                  jobOrderId: activeItem.jobOrderId,
+                  location: activeItem.location,
+                  qtyPerBox: activeItem.qtyPerBox,
+                  remainderQty: activeItem.remainderQty ?? "",
+                  slots: activeItem.slots,
+                }
+                : undefined
+            }
+            isEditing={!!editingItem}
+            isReadOnly={!!viewingItem}
+          />
+        );
+      })()}
 
       {/* --- DELETE CONFIRMATION MODAL --- */}
       {itemToDelete && (
@@ -438,6 +488,7 @@ export default function WarehouseDetailsContent({
           isOpen={isSlotsModalOpen}
           onClose={() => setIsSlotsModalOpen(false)}
           slots={slotsModalData.slots}
+          remainderQty={slotsModalData.remainderQty}
           productCode={slotsModalData.productCode}
           jobNo={slotsModalData.jobNo}
         />

@@ -168,7 +168,11 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
           // loadData(); // ไม่ต้องโหลดข้อมูลใหม่ เพราะเราจะเปลี่ยนหน้า
           setTimeout(() => {
             setSaveMessage(null);
-            router.push("/permission/users");
+            if (window.history.length > 1) {
+              router.back();
+            } else {
+              router.push("/permission/users");
+            }
           }, 1000); // รอ 1 วินาทีให้ user เห็นข้อความ success ก่อนเปลี่ยนหน้า
         }
       } catch {
@@ -198,7 +202,11 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
           setConfirmPassword("");
           setTimeout(() => {
             setSaveMessage(null);
-            router.push("/permission/users");
+            if (window.history.length > 1) {
+              router.back();
+            } else {
+              router.push("/permission/users");
+            }
           }, 1000);
         }
       } catch {
@@ -319,7 +327,7 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
                 {/* Email + Role */}
                 <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2">
                   <div className={form.field}>
-                    <Label className={form.label}>อีเมล*</Label>
+                    <Label className={form.label}>อีเมล</Label>
                     <div className="relative">
                       <span className="absolute top-1/2 left-4 -translate-y-1/2 text-slate-400">
                         <EnvelopeIcon />
@@ -334,7 +342,7 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
                     </div>
                   </div>
                   <div className={form.field}>
-                    <Label className={form.label}>บทบาท*</Label>
+                    <Label className={form.label}>บทบาท *</Label>
                     <div className="relative">
                       <span className="absolute top-1/2 left-4 z-10 -translate-y-1/2 text-slate-400">
                         <LockIcon />
@@ -365,7 +373,7 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
                   </h4>
                   <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                     <div className={form.field}>
-                      <Label className={form.label}>ชื่อ*</Label>
+                      <Label className={form.label}>ชื่อ *</Label>
                       <Input
                         type="text"
                         value={formFname}
@@ -375,7 +383,7 @@ export default function UserSettingsContent({ userId }: { userId: string }) {
                       />
                     </div>
                     <div className={form.field}>
-                      <Label className={form.label}>นามสกุล*</Label>
+                      <Label className={form.label}>นามสกุล *</Label>
                       <Input
                         type="text"
                         value={formLname}

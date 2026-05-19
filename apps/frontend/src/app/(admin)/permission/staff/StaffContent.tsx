@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { usePathname } from "next/navigation";
 import { Modal } from "@/components/ui/modal";
 import {
   PlusIcon,
@@ -45,20 +46,51 @@ const EMPTY_FORM: CreateStaffRequest = {
   isActive: true,
 };
 
+type StaffFilters = { name: string; status: string };
+const EMPTY_FILTERS: StaffFilters = { name: "", status: "" };
+
+function readUrlState(): { page: number; filters: StaffFilters } {
+  if (typeof window === "undefined") {
+    return { page: 1, filters: EMPTY_FILTERS };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const page = Math.max(1, parseInt(params.get("page") || "1", 10) || 1);
+  return {
+    page,
+    filters: {
+      name: params.get("name") || "",
+      status: params.get("status") || "",
+    },
+  };
+}
+
 export default function StaffContent() {
+  const pathname = usePathname();
   const { canCreate, canEdit, canDelete } = usePermission("/permission/staff");
   const [staffList, setStaffList] = useState<StaffListItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(() => readUrlState().page);
 
   // Search
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
-  const [searchName, setSearchName] = useState("");
-  const [searchStatus, setSearchStatus] = useState("");
-  const [appliedFilters, setAppliedFilters] = useState({
-    name: "",
-    status: "",
-  });
+  const [appliedFilters, setAppliedFilters] = useState<StaffFilters>(
+    () => readUrlState().filters,
+  );
+  const [searchName, setSearchName] = useState(appliedFilters.name);
+  const [searchStatus, setSearchStatus] = useState(appliedFilters.status);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (currentPage > 1) params.set("page", String(currentPage));
+    if (appliedFilters.name) params.set("name", appliedFilters.name);
+    if (appliedFilters.status) params.set("status", appliedFilters.status);
+    const qs = params.toString();
+    const newUrl = qs ? `${pathname}?${qs}` : pathname;
+    const current = window.location.pathname + window.location.search;
+    if (current !== newUrl) {
+      window.history.replaceState(null, "", newUrl);
+    }
+  }, [currentPage, appliedFilters, pathname]);
 
   // Create
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -440,7 +472,7 @@ export default function StaffContent() {
         {/* Body */}
         <div className="space-y-5 p-8">
           <div className={form.field}>
-            <Label className={form.label}>ชื่อพนักงาน*</Label>
+            <Label className={form.label}>ชื่อพนักงาน *</Label>
             <Input
               type="text"
               value={newStaff.staffName}

@@ -98,4 +98,23 @@ public class DemoldController : ControllerBase
         var result = await _demoldService.LookupPackSizesAsync(productCode);
         return Ok(ApiResponse<List<PackSizeLookupDto>>.Ok(result));
     }
+
+    [HttpGet("lookup/validation-limits")]
+    public async Task<IActionResult> LookupValidationLimits(
+        [FromQuery] string? jobOrderIds,
+        [FromQuery] Guid? excludeDemoldId)
+    {
+        if (string.IsNullOrWhiteSpace(jobOrderIds))
+            return Ok(ApiResponse<List<DemoldValidationDto>>.Ok(new List<DemoldValidationDto>()));
+
+        var ids = jobOrderIds.Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(s => Guid.TryParse(s.Trim(), out var g) ? g : (Guid?)null)
+            .Where(g => g.HasValue)
+            .Select(g => g!.Value)
+            .Distinct()
+            .ToList();
+
+        var result = await _demoldService.GetDemoldValidationAsync(ids, excludeDemoldId);
+        return Ok(ApiResponse<List<DemoldValidationDto>>.Ok(result));
+    }
 }

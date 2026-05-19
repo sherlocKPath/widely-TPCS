@@ -12,6 +12,8 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import AddJobModal from "./components/AddJobModal";
 import AddStaffModal from "./components/AddStaffModal";
+import CuttingExceedModal from "./components/CuttingExceedModal";
+import type { ExceededJob } from "./components/CuttingExceedModal";
 import { usePermission } from "@/hooks/usePermission";
 import { sanitizePositiveInteger, blockNonDigitKeys } from "@/lib/validationForm";
 
@@ -55,6 +57,12 @@ export default function CuttingDetailContent({ id }: CuttingDetailContentProps) 
 
   // Saving
   const [isSaving, setIsSaving] = useState(false);
+
+  // Exceed modal
+  const [exceedModal, setExceedModal] = useState<{
+    isOpen: boolean;
+    exceededJobs: ExceededJob[];
+  }>({ isOpen: false, exceededJobs: [] });
 
   // ── Load detail ──
   useEffect(() => {
@@ -119,6 +127,15 @@ export default function CuttingDetailContent({ id }: CuttingDetailContentProps) 
       productShortName: string | null;
       machineCode: string;
     }) => {
+      // Guard: ห้ามเพิ่ม Job + เครื่องจักร ที่ซ้ำกับรายการเดิม
+      const isDuplicate = localItems.some(
+        (i) => i.jobOrderId === job.jobOrderId && i.machineCode === job.machineCode
+      );
+      if (isDuplicate) {
+        toast.error(`Job ${job.jobNo} กับเครื่อง ${job.machineCode} ถูกเพิ่มไว้แล้ว`);
+        return;
+      }
+
       const tempId = `new-${Date.now()}`;
       const newItem: CuttingItemDetailDto = {
         id: tempId,
@@ -141,7 +158,7 @@ export default function CuttingDetailContent({ id }: CuttingDetailContentProps) 
         }))
       );
     },
-    []
+    [localItems]
   );
 
   const handleAddStaff = useCallback(
@@ -233,6 +250,72 @@ export default function CuttingDetailContent({ id }: CuttingDetailContentProps) 
   const handleSave = async () => {
     try {
       setIsSaving(true);
+
+      // --- Validate: ค่าบันทึกรวม (ทุกวัน) ต้องไม่เกิน Molding (VAC frames) ---
+      const uniqueJobOrderIds = [...new Set(localItems.map((item) => item.jobOrderId))];
+      if (uniqueJobOrderIds.length > 0) {
+        // ส่ง excludeCuttingId = id ของ cutting session ปัจจุบัน เพื่อไม่นับซ้ำ
+        const moldingRes = await cuttingService.getMoldingTotals(uniqueJobOrderIds, id);
+        if (moldingRes.data.success && moldingRes.data.data) {
+          const moldingMap = new Map(
+            moldingRes.data.data.map((m) => [m.jobOrderId, m])
+          );
+
+          // Aggregate cutting totals (current session only) per jobOrderId
+          const cuttingByJob: Record<string, { current: number; jobNo: string }> = {};
+          localItems.forEach((item) => {
+            const ct = columnTotals[item.id];
+            const itemTotal = (ct?.qtyA ?? 0) + (ct?.qtyB ?? 0);
+            if (!cuttingByJob[item.jobOrderId]) {
+              cuttingByJob[item.jobOrderId] = { current: 0, jobNo: item.jobNo ?? "-" };
+            }
+            cuttingByJob[item.jobOrderId].current += itemTotal;
+          });
+
+          // Compare existing (other days) + current (this session) vs molding total
+          const exceeded: ExceededJob[] = [];
+          for (const [jobOrderId, cutting] of Object.entries(cuttingByJob)) {
+            const molding = moldingMap.get(jobOrderId);
+            const moldingTotal = molding?.totalQty ?? 0;
+            const existingByDate = molding?.existingCuttingByDate ?? [];
+            const existing = molding?.existingCuttingTotal ?? 0;
+            const grandTotal = existing + cutting.current;
+            if (grandTotal > moldingTotal) {
+              // Build per-date breakdown so user understands where the grand total came from.
+              // Backend already excludes the current session, so append it here.
+              const breakdown = existingByDate.map((d) => ({
+                date: d.date,
+                total: d.total,
+                isCurrent: false,
+              }));
+              if (cutting.current > 0 && detail?.cuttingDate) {
+                breakdown.push({
+                  date: detail.cuttingDate,
+                  total: cutting.current,
+                  isCurrent: true,
+                });
+              }
+              breakdown.sort((a, b) => a.date.localeCompare(b.date));
+
+              exceeded.push({
+                jobNo: cutting.jobNo,
+                cuttingTotal: grandTotal,
+                moldingTotal,
+                overAmount: grandTotal - moldingTotal,
+                breakdown,
+              });
+            }
+          }
+
+          if (exceeded.length > 0) {
+            setExceedModal({ isOpen: true, exceededJobs: exceeded });
+            setIsSaving(false);
+            return;
+          }
+        }
+      }
+
+      // --- Save ---
       const payload: SaveCuttingRequest = {
         startTime,
         endTime,
@@ -270,11 +353,11 @@ export default function CuttingDetailContent({ id }: CuttingDetailContentProps) 
     if (!dateStr) return "-";
     try {
       const d = new Date(dateStr);
-      return d.toLocaleDateString("th-TH", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      });
+      if (isNaN(d.getTime())) return dateStr;
+      const dd = String(d.getDate()).padStart(2, "0");
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const yyyy = d.getFullYear();
+      return `${dd}/${mm}/${yyyy}`;
     } catch {
       return dateStr;
     }
@@ -311,7 +394,13 @@ export default function CuttingDetailContent({ id }: CuttingDetailContentProps) 
         </div>
         <div className="flex gap-2">
           <button
-            onClick={() => router.push("/production/cutting")}
+            onClick={() => {
+              if (window.history.length > 1) {
+                router.back();
+              } else {
+                router.push("/production/cutting");
+              }
+            }}
             className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-bold text-gray-600 shadow-sm transition hover:bg-gray-50 active:scale-95 dark:border-gray-700 dark:bg-white/[0.05] dark:text-gray-300"
           >
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -349,38 +438,46 @@ export default function CuttingDetailContent({ id }: CuttingDetailContentProps) 
                 >
                   ผู้ตัด
                 </th>
-                {localItems.map((item) => (
-                  <th
-                    key={item.id}
-                    colSpan={2}
-                    className="border-r border-gray-200 px-3 py-2 text-center dark:border-gray-700"
-                  >
-                    <div className="flex items-center justify-between gap-1">
-                      <div className="flex-1 text-left">
-                        <div className="text-xs font-bold text-blue-700 dark:text-blue-400">
-                          {item.jobNo ?? "-"}
+                {localItems.map((item) => {
+                  const isItemLocked = item.jobStatusCode === "COMPLETED";
+                  return (
+                    <th
+                      key={item.id}
+                      colSpan={2}
+                      className={`border-r border-gray-200 px-3 py-2 text-center dark:border-gray-700 ${isItemLocked ? "bg-amber-50/40 dark:bg-amber-900/10" : ""}`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <div className="flex-1 text-left">
+                          <div className="text-xs font-bold text-blue-700 dark:text-blue-400">
+                            {item.jobNo ?? "-"}
+                          </div>
+                          <div className="text-[10px] text-gray-500 dark:text-gray-400">
+                            {item.productShortName ?? item.productCode}
+                          </div>
+                          <div className="text-[10px] font-black uppercase tracking-tight text-indigo-500 dark:text-indigo-400">
+                            {item.machineCode}
+                          </div>
+                          {isItemLocked && (
+                            <div className="mt-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+                              ปิดงานแล้ว
+                            </div>
+                          )}
                         </div>
-                        <div className="text-[10px] text-gray-500 dark:text-gray-400">
-                          {item.productShortName ?? item.productCode}
-                        </div>
-                        <div className="text-[10px] font-black uppercase tracking-tight text-indigo-500 dark:text-indigo-400">
-                          {item.machineCode}
+                        <div className="flex flex-col gap-1">
+                          {canDelete && !isItemLocked && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveJob(item.id, item.jobNo)}
+                              className="rounded-lg px-2 py-1 text-[10px] font-bold text-red-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20"
+                            >
+                              ✕ ลบ
+                            </button>
+                          )}
                         </div>
                       </div>
-                      <div className="flex flex-col gap-1">
-                        {canDelete && (
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveJob(item.id, item.jobNo)}
-                            className="rounded-lg px-2 py-1 text-[10px] font-bold text-red-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20"
-                          >
-                            ✕ ลบ
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </th>
-                ))}
+                    </th>
+                  );
+                })}
                 {/* Add job button column */}
                 <th
                   rowSpan={2}
@@ -470,26 +567,35 @@ export default function CuttingDetailContent({ id }: CuttingDetailContentProps) 
                   {/* Performance inputs */}
                   {localItems.map((item) => {
                     const perf = staff.performances[item.id] ?? { qtyA: 0, qtyB: 0 };
+                    const isItemLocked = item.jobStatusCode === "COMPLETED";
+                    const inputBase = "w-full rounded-lg border px-2 py-2 text-center text-sm font-semibold outline-none transition";
+                    const inputCls = isItemLocked
+                      ? `${inputBase} cursor-not-allowed border-gray-200 bg-gray-100 text-gray-500 dark:border-gray-800 dark:bg-gray-800/60 dark:text-gray-400`
+                      : `${inputBase} border-gray-200 bg-white text-gray-800 focus:border-brand-400 focus:ring-1 focus:ring-brand-400 dark:border-gray-700 dark:bg-gray-900 dark:text-white`;
                     return (
                       <React.Fragment key={item.id}>
-                        <td className="border-r border-gray-100 px-1 py-1.5 dark:border-gray-800">
+                        <td className={`border-r border-gray-100 px-1 py-1.5 dark:border-gray-800 ${isItemLocked ? "bg-amber-50/30 dark:bg-amber-900/5" : ""}`}>
                           <input
                             type="number"
                             min={0}
                             value={perf.qtyA || ""}
                             onChange={(e) => handlePerfChange(staffIdx, item.id, "qtyA", e.target.value)}
                             onKeyDown={(e) => blockNonDigitKeys(e.nativeEvent)}
-                            className="w-full rounded-lg border border-gray-200 bg-white px-2 py-2 text-center text-sm font-semibold text-gray-800 outline-none transition focus:border-brand-400 focus:ring-1 focus:ring-brand-400 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                            disabled={isItemLocked}
+                            title={isItemLocked ? "Job ปิดงานแล้ว แก้ไขไม่ได้" : undefined}
+                            className={inputCls}
                           />
                         </td>
-                        <td className="border-r border-gray-200 px-1 py-1.5 dark:border-gray-700">
+                        <td className={`border-r border-gray-200 px-1 py-1.5 dark:border-gray-700 ${isItemLocked ? "bg-amber-50/30 dark:bg-amber-900/5" : ""}`}>
                           <input
                             type="number"
                             min={0}
                             value={perf.qtyB || ""}
                             onChange={(e) => handlePerfChange(staffIdx, item.id, "qtyB", e.target.value)}
                             onKeyDown={(e) => blockNonDigitKeys(e.nativeEvent)}
-                            className="w-full rounded-lg border border-gray-200 bg-white px-2 py-2 text-center text-sm font-semibold text-gray-800 outline-none transition focus:border-brand-400 focus:ring-1 focus:ring-brand-400 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                            disabled={isItemLocked}
+                            title={isItemLocked ? "Job ปิดงานแล้ว แก้ไขไม่ได้" : undefined}
+                            className={inputCls}
                           />
                         </td>
                       </React.Fragment>
@@ -576,7 +682,6 @@ export default function CuttingDetailContent({ id }: CuttingDetailContentProps) 
         isOpen={isJobModalOpen}
         onClose={() => setIsJobModalOpen(false)}
         onConfirm={handleAddJob}
-        existingJobOrderIds={localItems.map((i) => i.jobOrderId)}
       />
       <AddStaffModal
         isOpen={isStaffModalOpen}
@@ -592,6 +697,12 @@ export default function CuttingDetailContent({ id }: CuttingDetailContentProps) 
         message={confirmDialog.message}
         confirmLabel="ลบ"
         variant="danger"
+      />
+
+      <CuttingExceedModal
+        isOpen={exceedModal.isOpen}
+        onClose={() => setExceedModal({ isOpen: false, exceededJobs: [] })}
+        exceededJobs={exceedModal.exceededJobs}
       />
     </div>
   );
