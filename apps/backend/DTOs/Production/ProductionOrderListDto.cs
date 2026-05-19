@@ -17,5 +17,5 @@ public class ProductionOrderListDto
     public string? Color { get; set; }
     public string? FilmCode { get; set; }
     public string? Remark { get; set; }
-    public int RecordCount { get; set; }
+    public decimal RollQtyTotal { get; set; }
 }

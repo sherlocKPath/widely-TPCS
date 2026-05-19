@@ -12,7 +12,7 @@ public class JobOrderDto
     public string StatusName { get; set; } = null!;
     public bool HasMoldingRecord { get; set; }
 
-    public int? RollCount { get; set; }
+    public decimal? RollCount { get; set; }
     public int? VacPieces { get; set; }
     public int? CutPieces { get; set; }
     public int? DemoldPieces { get; set; }

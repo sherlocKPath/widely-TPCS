@@ -509,7 +509,7 @@ export default function MoldingContent() {
                                         </td>
                                         <td className="px-6 py-3 text-center">
                                           <span className="rounded-full border border-orange-100 bg-orange-50 px-3 py-1 font-black text-orange-600 dark:border-orange-800 dark:bg-orange-900/20 dark:text-orange-400">
-                                            {order.recordCount}
+                                            {order.rollQtyTotal.toFixed(2)}
                                           </span>
                                         </td>
                                         <td className="px-6 py-3 text-center">
