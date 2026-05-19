@@ -449,7 +449,7 @@ export default function JobOrdersContent() {
                 <th className={dt.th}>รายละเอียดสินค้า</th>
                 <th className={`${dt.th} w-40`}>จำนวนสั่งผลิต (ชิ้น)</th>
                 <th className={`${dt.th} w-40`}>วันที่สั่งผลิต</th>
-                <th className={`${dt.thCenter} w-24`}>จน. ม้วน</th>
+                <th className={`${dt.thCenter} w-28`}>เบิกรวม (ม้วน)</th>
                 <th className={`${dt.thCenter} w-28`}>จน. เฟรม แวค</th>
                 <th className={`${dt.thCenter} w-24`}>จน. ตัด</th>
                 <th className={`${dt.thCenter} w-24`}>จน. แกะ</th>
@@ -515,7 +515,7 @@ export default function JobOrdersContent() {
                         <td
                           className={`${dt.tdCenter} font-semibold ${job.rollCount == null ? "text-gray-400" : ""}`}
                         >
-                          {fmtCount(job.rollCount)}
+                          {job.rollCount == null ? "-" : job.rollCount}
                         </td>
                         <td
                           className={`${dt.tdCenter} font-semibold ${job.vacPieces == null ? "text-gray-400" : ""}`}
@@ -826,6 +826,9 @@ function DemoldRecordsTable({
                 วันที่ผลิต
               </th>
               <th className="border-b border-gray-200 px-3 py-2 text-right font-bold dark:border-gray-700">
+                Pack Size
+              </th>
+              <th className="border-b border-gray-200 px-3 py-2 text-right font-bold dark:border-gray-700">
                 จำนวน A
               </th>
               <th className="border-b border-gray-200 px-3 py-2 text-right font-bold dark:border-gray-700">
@@ -840,7 +843,7 @@ function DemoldRecordsTable({
             {isLoading ? (
               <tr>
                 <td
-                  colSpan={5}
+                  colSpan={6}
                   className="px-3 py-6 text-center text-gray-500 dark:text-gray-400"
                 >
                   <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
@@ -850,7 +853,7 @@ function DemoldRecordsTable({
             ) : !records || records.length === 0 ? (
               <tr>
                 <td
-                  colSpan={5}
+                  colSpan={6}
                   className="px-3 py-6 text-center text-gray-500 dark:text-gray-400"
                 >
                   ไม่พบข้อมูลการแกะ
@@ -859,11 +862,14 @@ function DemoldRecordsTable({
             ) : (
               records.map((r, idx) => (
                 <tr
-                  key={`${r.demoldDate}|${idx}`}
+                  key={`${r.demoldDate}|${r.packSizeAmount}|${idx}`}
                   className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/30"
                 >
                   <td className="px-3 py-2 text-center">{idx + 1}</td>
                   <td className="px-3 py-2">{formatDate(r.demoldDate)}</td>
+                  <td className="px-3 py-2 text-right">
+                    {r.packSizeAmount.toLocaleString()} ชิ้น
+                  </td>
                   <td className="px-3 py-2 text-right">
                     {formatDecimal(r.qtyA)}
                   </td>
