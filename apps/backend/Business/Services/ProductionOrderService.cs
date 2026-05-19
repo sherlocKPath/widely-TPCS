@@ -101,7 +101,7 @@ public class ProductionOrderService : IProductionOrderService
                 Color = p.Color,
                 FilmCode = p.FilmCode,
                 Remark = p.Remark,
-                RecordCount = p.ProductionRecords.Count,
+                RollQtyTotal = p.ProductionRecords.Sum(r => r.RollQty ?? 0m),
             })
             .ToListAsync();
 
@@ -190,7 +190,7 @@ public class ProductionOrderService : IProductionOrderService
                     Color = p.Color,
                     FilmCode = p.FilmCode,
                     Remark = p.Remark,
-                    RecordCount = p.ProductionRecords.Count,
+                    RollQtyTotal = p.ProductionRecords.Sum(r => r.RollQty ?? 0m),
                 }).ToList(),
         }).ToList();
 

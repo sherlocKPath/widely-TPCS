@@ -14,7 +14,7 @@ export interface ProductionOrderListItem {
   color: string | null;
   filmCode: string | null;
   remark: string | null;
-  recordCount: number;
+  rollQtyTotal: number;
 }
 
 export interface ProductionOrderGroupDto {

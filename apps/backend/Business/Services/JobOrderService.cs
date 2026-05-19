@@ -92,8 +92,8 @@ public class JobOrderService : IJobOrderService
         var rollCounts = await _unitOfWork.Repository<MaterialRequisition>().Query()
             .Where(m => pageJobIds.Contains(m.JobOrderId))
             .GroupBy(m => m.JobOrderId)
-            .Select(g => new { JobOrderId = g.Key, Count = g.Count() })
-            .ToDictionaryAsync(x => x.JobOrderId, x => x.Count);
+            .Select(g => new { JobOrderId = g.Key, Total = g.Sum(m => m.Amount ?? 0m) })
+            .ToDictionaryAsync(x => x.JobOrderId, x => x.Total);
 
         var vacPieces = await _unitOfWork.Repository<ProductionOrder>().Query()
             .Where(po => po.JobOrderId.HasValue && pageJobIds.Contains(po.JobOrderId.Value))
@@ -144,7 +144,7 @@ public class JobOrderService : IJobOrderService
                 StatusCode  = j.JobStatus,
                 StatusName  = j.JobStatusNavigation?.StatusName ?? j.JobStatus,
                 HasMoldingRecord = j.ProductionOrders.Any(),
-                RollCount    = rollCounts.TryGetValue(j.Id, out var rc) ? rc : (int?)null,
+                RollCount    = rollCounts.TryGetValue(j.Id, out var rc) ? rc : (decimal?)null,
                 VacPieces    = vacPieces.TryGetValue(j.Id, out var vp) ? vp : (int?)null,
                 CutPieces    = cutPieces.TryGetValue(j.Id, out var cp) ? cp : (int?)null,
                 DemoldPieces = demoldPieces.TryGetValue(j.Id, out var dp) ? dp : (int?)null,
@@ -252,11 +252,13 @@ public class JobOrderService : IJobOrderService
             .Select(r => new DemoldRecordDto
             {
                 DemoldDate = r.DemoldDate.ToDateTime(TimeOnly.MinValue),
+                PackSizeAmount = r.PackSizeAmount,
                 QtyA = r.QtyA * r.PackSizeAmount,
                 QtyB = r.QtyB * r.PackSizeAmount,
                 QtyDefect = 0,
             })
             .OrderBy(r => r.DemoldDate)
+            .ThenBy(r => r.PackSizeAmount)
             .ToList();
     }
 }

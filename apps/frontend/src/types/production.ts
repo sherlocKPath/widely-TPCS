@@ -155,6 +155,7 @@ export interface CutRecordItem {
 
 export interface DemoldRecordItem {
   demoldDate: string;
+  packSizeAmount: number;
   qtyA: number;
   qtyB: number;
   qtyDefect: number;
