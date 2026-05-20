@@ -90,8 +90,10 @@ public class ReportService : IReportService
                 g.Key.MaterialCode,
                 g.Key.LotNo,
                 ProductCode = g.First().ProductionOrder.JobOrder!.ProductCode,
-                MinDate = g.Min(x => x.ProductionDate),
-                RollCount = g.Count()
+                // ProductionRecord.ProductionDate may be null; fall back to the order's date
+                MinDate = g.Min(x => x.ProductionDate ?? x.ProductionOrder.ProductionDate),
+                // จน.ม้วนผลิต = ผลรวม RollQty (ทศนิยม) ไม่ใช่จำนวนเรคคอร์ด
+                RollQtySum = g.Sum(x => x.RollQty ?? 0m)
             })
             .ToList();
 
@@ -112,7 +114,7 @@ public class ReportService : IReportService
             prodDict.TryGetValue(key, out var prod);
 
             var materialAmount = mat?.TotalAmount ?? 0;
-            var moldingRolls = prod?.RollCount ?? 0;
+            var moldingRolls = prod?.RollQtySum ?? 0m;
 
             return new
             {
@@ -168,15 +170,19 @@ public class ReportService : IReportService
                 x.MoldingDate,
                 Dto = new MoldingVsMaterialItemDto
                 {
+                    JobNo = string.IsNullOrEmpty(x.JobNo) ? null : x.JobNo,
+
                     // Material side — populate only when material exists
                     MaterialDate = matExists ? x.MaterialDate?.ToString("dd/MM/yyyy") : null,
                     MaterialProductCode = matExists ? (string.IsNullOrEmpty(x.ProductCode) ? null : x.ProductCode) : null,
+                    MaterialCode = matExists ? (string.IsNullOrEmpty(x.MaterialCode) ? null : x.MaterialCode) : null,
                     MaterialLotNo = matExists ? (string.IsNullOrEmpty(x.LotNo) ? null : x.LotNo) : null,
                     MaterialAmount = x.MaterialAmount,
 
                     // Molding side — populate only when molding exists
                     MoldingDate = prodExists ? x.MoldingDate?.ToString("dd/MM/yyyy") : null,
                     MoldingProductCode = prodExists ? (string.IsNullOrEmpty(x.ProductCode) ? null : x.ProductCode) : null,
+                    MoldingMaterialCode = prodExists ? (string.IsNullOrEmpty(x.MaterialCode) ? null : x.MaterialCode) : null,
                     MoldingLotNo = prodExists ? (string.IsNullOrEmpty(x.LotNo) ? null : x.LotNo) : null,
                     MoldingRolls = x.MoldingRolls,
 
@@ -193,10 +199,12 @@ public class ReportService : IReportService
         {
             "materialdate" => isDesc ? withDtos.OrderByDescending(x => x.MaterialDate) : withDtos.OrderBy(x => x.MaterialDate),
             "materialproductcode" => isDesc ? withDtos.OrderByDescending(x => x.ProductCode) : withDtos.OrderBy(x => x.ProductCode),
+            "materialcode" => isDesc ? withDtos.OrderByDescending(x => x.MaterialCode) : withDtos.OrderBy(x => x.MaterialCode),
             "materiallotno" => isDesc ? withDtos.OrderByDescending(x => x.LotNo) : withDtos.OrderBy(x => x.LotNo),
             "materialamount" => isDesc ? withDtos.OrderByDescending(x => x.Dto.MaterialAmount) : withDtos.OrderBy(x => x.Dto.MaterialAmount),
             "moldingdate" => isDesc ? withDtos.OrderByDescending(x => x.MoldingDate) : withDtos.OrderBy(x => x.MoldingDate),
             "moldingproductcode" => isDesc ? withDtos.OrderByDescending(x => x.ProductCode) : withDtos.OrderBy(x => x.ProductCode),
+            "moldingmaterialcode" => isDesc ? withDtos.OrderByDescending(x => x.MaterialCode) : withDtos.OrderBy(x => x.MaterialCode),
             "moldinglotno" => isDesc ? withDtos.OrderByDescending(x => x.LotNo) : withDtos.OrderBy(x => x.LotNo),
             "moldingrolls" => isDesc ? withDtos.OrderByDescending(x => x.Dto.MoldingRolls) : withDtos.OrderBy(x => x.Dto.MoldingRolls),
             "difference" => isDesc ? withDtos.OrderByDescending(x => x.Dto.Difference) : withDtos.OrderBy(x => x.Dto.Difference),
