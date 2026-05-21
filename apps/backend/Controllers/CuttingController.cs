@@ -62,6 +62,23 @@ public class CuttingController : ControllerBase
         }
     }
 
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        try
+        {
+            var result = await _cuttingService.DeleteAsync(id);
+            if (!result)
+                return NotFound(ApiResponse<object>.Fail("ไม่พบข้อมูลบันทึกการตัดหรือลบไม่สำเร็จ"));
+
+            return Ok(ApiResponse<bool>.Ok(true, "ลบบันทึกการตัดเรียบร้อยแล้ว"));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ApiResponse<string>.Fail(ex.Message));
+        }
+    }
+
     [HttpGet("lookup/job-orders")]
     public async Task<IActionResult> LookupJobOrders([FromQuery] string? search)
     {

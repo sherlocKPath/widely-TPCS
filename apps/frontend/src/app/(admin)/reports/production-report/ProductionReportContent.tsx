@@ -236,7 +236,9 @@ export default function ProductionReportContent() {
             const ws = XLSX.utils.aoa_to_sheet([EXPORT_HEADERS, ...rows]);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Report");
-            XLSX.writeFile(wb, "Report_Material_Vs_Molding.xlsx");
+            const d = new Date();
+            const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+            XLSX.writeFile(wb, `Production_Report_${stamp}.xlsx`);
         } catch {
             alert("เกิดข้อผิดพลาดในการ Export");
         } finally {
@@ -263,7 +265,9 @@ export default function ProductionReportContent() {
                 headStyles: { fillColor: [52, 114, 247] },
             });
 
-            doc.save("Report_Material_Vs_Molding.pdf");
+            const d = new Date();
+            const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+            doc.save(`Production_Report_${stamp}.pdf`);
         } catch {
             alert("เกิดข้อผิดพลาดในการ Export");
         } finally {

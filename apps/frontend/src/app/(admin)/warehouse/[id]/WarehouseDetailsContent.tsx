@@ -19,6 +19,7 @@ import AddInboundItemModal, {
 import { toast } from "sonner";
 import ConfirmationModal from "./components/ConfirmationModal";
 import SlotsDetailsModal from "./components/SlotsDetailsModal";
+import { Modal } from "@/components/ui/modal";
 
 interface WarehouseDetailsContentProps {
   inboundId: string; // รับได้ทั้ง GUID และ Date String (YYYY-MM-DD)
@@ -70,6 +71,10 @@ export default function WarehouseDetailsContent({
     productCode: string;
     jobNo: string;
   } | null>(null);
+
+  // Delete whole receipt (header) state
+  const [showDeleteReceipt, setShowDeleteReceipt] = useState(false);
+  const [deleteReceiptLoading, setDeleteReceiptLoading] = useState(false);
 
   // Fetch Data from API
   const fetchData = useCallback(async (idToFetch: string) => {
@@ -233,6 +238,25 @@ export default function WarehouseDetailsContent({
     setIsSlotsModalOpen(true);
   };
 
+  // Delete the whole receipt — only allowed when it has no items (ลบรายการลูกให้หมดก่อน)
+  const handleDeleteReceipt = async () => {
+    try {
+      setDeleteReceiptLoading(true);
+      const res = await warehouseService.deleteInbound(inboundId);
+      if (res.data.success) {
+        toast.success("ลบรายการรับเข้าเรียบร้อยแล้ว");
+        router.push("/warehouse");
+      } else {
+        toast.error(res.data.message || "เกิดข้อผิดพลาด");
+        setDeleteReceiptLoading(false);
+      }
+    } catch (err) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      toast.error(axiosErr?.response?.data?.message || "ระบบขัดข้อง ไม่สามารถลบได้");
+      setDeleteReceiptLoading(false);
+    }
+  };
+
   return (
     <div className="flex h-[calc(100vh-65px)] flex-col overflow-hidden bg-[#f8fafc] font-sans text-slate-800">
       {/* --- 1. TOP HEADER BAR (sticky within this container) --- */}
@@ -254,6 +278,19 @@ export default function WarehouseDetailsContent({
         </div>
 
         <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2 lg:gap-3">
+          {canDelete && (
+            <button
+              onClick={() => setShowDeleteReceipt(true)}
+              className={`${btn.base} rounded-lg border border-red-200 bg-red-50 px-2 py-1.5 text-[10px] font-bold text-red-600 shadow-sm transition-all hover:bg-red-100 active:scale-95 sm:px-3 sm:py-2 sm:text-xs md:px-4 md:py-2.5 md:text-sm lg:px-5 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/30 flex items-center gap-1 uppercase whitespace-nowrap`}
+            >
+              <TrashBinIcon />
+              <span className="hidden sm:inline">ลบรายการรับเข้า</span>
+              <span className="sm:hidden">ลบ</span>
+            </button>
+          )}
+          {canDelete && (
+            <div aria-hidden className="mx-0.5 h-6 w-px shrink-0 self-center bg-gray-200 dark:bg-gray-700 sm:h-8" />
+          )}
           <button
             onClick={() => {
               if (window.history.length > 1) {
@@ -493,6 +530,72 @@ export default function WarehouseDetailsContent({
           jobNo={slotsModalData.jobNo}
         />
       )}
+
+      {/* --- DELETE WHOLE RECEIPT MODAL --- */}
+      <Modal
+        isOpen={showDeleteReceipt}
+        onClose={() => !deleteReceiptLoading && setShowDeleteReceipt(false)}
+        showCloseButton={false}
+        className="max-w-sm"
+        disableClickOutside={true}
+      >
+        {details.length > 0 ? (
+          <div className="p-6 text-center">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-amber-50 text-amber-500 dark:bg-amber-900/20 dark:text-amber-400">
+              <svg className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+              </svg>
+            </div>
+            <h3 className="mb-2 text-lg font-bold text-gray-800 dark:text-white/90">
+              ไม่สามารถลบรายการรับเข้าได้
+            </h3>
+            <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">
+              กรุณาลบรายการสินค้าทั้งหมดออกจากรายการรับเข้านี้ก่อน จึงจะลบได้
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowDeleteReceipt(false)}
+              className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-bold text-gray-600 transition hover:bg-gray-50 active:scale-95 dark:border-gray-700 dark:bg-white/[0.05] dark:text-gray-300"
+            >
+              เข้าใจแล้ว
+            </button>
+          </div>
+        ) : (
+          <div className="p-6 text-center">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-red-500 dark:bg-red-900/20 dark:text-red-400">
+              <svg className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.16-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.04-2.09 1.02-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+              </svg>
+            </div>
+            <h3 className="mb-2 text-lg font-bold text-gray-800 dark:text-white/90">
+              ยืนยันการลบรายการรับเข้า?
+            </h3>
+            <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">
+              ต้องการลบรายการรับเข้าประจำวันที่{" "}
+              <span className="font-bold text-red-600">{formatDate(headerDate)}</span>{" "}
+              อย่างถาวรหรือไม่?
+            </p>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setShowDeleteReceipt(false)}
+                disabled={deleteReceiptLoading}
+                className="flex-1 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-bold text-gray-600 transition hover:bg-gray-50 active:scale-95 disabled:opacity-50 dark:border-gray-700 dark:bg-white/[0.05] dark:text-gray-300"
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteReceipt}
+                disabled={deleteReceiptLoading}
+                className="flex-1 rounded-xl bg-red-500 px-4 py-2.5 text-sm font-bold text-white shadow-md transition hover:bg-red-600 active:scale-95 disabled:opacity-50"
+              >
+                {deleteReceiptLoading ? "กำลังลบ..." : "ลบถาวร"}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

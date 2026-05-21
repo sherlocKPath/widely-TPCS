@@ -361,14 +361,17 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
             {canDelete && !isReadOnly && (
               <button
                 onClick={handleDeleteOrderClick}
-                className={`${btn.base} ${btn.md} ${btn.danger} flex items-center gap-1`}
+                className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-bold text-red-600 shadow-sm transition hover:bg-red-100 active:scale-95 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/30"
               >
                 <Trash2 size={16} /> <span>ลบรายการขึ้นรูป</span>
               </button>
             )}
+            {canDelete && !isReadOnly && (
+              <div aria-hidden className="mx-1 h-8 w-px bg-gray-200 dark:bg-gray-700" />
+            )}
             <button
               onClick={handleBack}
-              className={`${btn.base} ${btn.md} ${btn.secondary} flex items-center gap-1 uppercase`}
+              className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-bold text-gray-600 shadow-sm transition hover:bg-gray-50 active:scale-95 dark:border-gray-700 dark:bg-white/[0.05] dark:text-gray-300"
             >
               <ChevronLeft size={18} /> <span>กลับ</span>
             </button>
