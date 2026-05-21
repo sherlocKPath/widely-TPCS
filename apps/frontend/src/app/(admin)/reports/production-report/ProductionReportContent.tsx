@@ -64,7 +64,7 @@ const DEFAULT_SEARCH = {
 };
 
 function formatNumber(n: number): string {
-    return n.toLocaleString("th-TH");
+    return n.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 export default function ProductionReportContent() {
@@ -79,6 +79,22 @@ export default function ProductionReportContent() {
 
     const [sortField, setSortField] = useState<string | null>(null);
     const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+
+    // Tooltip โชว์ Job No + รหัสสินค้า ตอน hover ที่ cell รหัสวัตถุดิบ / Lot No (ไม่ทำเป็นคอลัมน์ จะได้ไม่รก)
+    const [hoverTip, setHoverTip] = useState<{ jobNo: string; productCode: string; x: number; y: number } | null>(null);
+
+    const tipProps = (item: MoldingVsMaterialItem) => ({
+        onMouseEnter: (e: React.MouseEvent) =>
+            setHoverTip({
+                jobNo: item.jobNo || "–",
+                productCode: item.materialProductCode ?? item.moldingProductCode ?? "–",
+                x: e.clientX,
+                y: e.clientY,
+            }),
+        onMouseMove: (e: React.MouseEvent) =>
+            setHoverTip((prev) => (prev ? { ...prev, x: e.clientX, y: e.clientY } : prev)),
+        onMouseLeave: () => setHoverTip(null),
+    });
 
     const buildParams = useCallback(
         (filters: typeof DEFAULT_SEARCH, page: number, sf: string | null, sd: "asc" | "desc", pageSize: number = PAGE_SIZE): ReportFilterParams => {
@@ -172,13 +188,13 @@ export default function ProductionReportContent() {
 
     const EXPORT_HEADERS = [
         "วันที่เบิกม้วน",
-        "รหัสสินค้า",
+        "รหัสวัตถุดิบ",
         "Lot No",
         "จำนวนเบิก(ม้วน)",
         "วันที่ผลิต",
-        "รหัสสินค้า",
+        "รหัสวัตถุดิบ",
         "Lot No",
-        "จำนวนผลิต(ม้วน)",
+        "จน. ม้วนผลิต",
         "ผลต่าง",
     ];
 
@@ -187,11 +203,11 @@ export default function ProductionReportContent() {
             const diffValue = item.difference != null ? (item.difference === 0 ? 0 : -item.difference) : null;
             return [
                 item.materialDate || "-",
-                item.materialProductCode || "-",
+                item.materialCode || "-",
                 item.materialLotNo || "-",
                 item.materialAmount > 0 ? item.materialAmount : "-",
                 item.moldingDate || "-",
-                item.moldingProductCode || "-",
+                item.moldingMaterialCode || "-",
                 item.moldingLotNo || "-",
                 item.moldingRolls > 0 ? item.moldingRolls : "-",
                 diffValue != null ? diffValue : "-",
@@ -220,7 +236,9 @@ export default function ProductionReportContent() {
             const ws = XLSX.utils.aoa_to_sheet([EXPORT_HEADERS, ...rows]);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Report");
-            XLSX.writeFile(wb, "Report_Material_Vs_Molding.xlsx");
+            const d = new Date();
+            const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+            XLSX.writeFile(wb, `Production_Report_${stamp}.xlsx`);
         } catch {
             alert("เกิดข้อผิดพลาดในการ Export");
         } finally {
@@ -247,7 +265,9 @@ export default function ProductionReportContent() {
                 headStyles: { fillColor: [52, 114, 247] },
             });
 
-            doc.save("Report_Material_Vs_Molding.pdf");
+            const d = new Date();
+            const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+            doc.save(`Production_Report_${stamp}.pdf`);
         } catch {
             alert("เกิดข้อผิดพลาดในการ Export");
         } finally {
@@ -393,13 +413,13 @@ export default function ProductionReportContent() {
                             </tr>
                             <tr>
                                 <SortableTh field="materialDate" label="วันที่เบิกม้วน" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="materialProductCode" label="รหัสสินค้า" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="materialCode" label="รหัสวัตถุดิบ" current={sortField} dir={sortDir} onSort={handleSort} center />
                                 <SortableTh field="materialLotNo" label="Lot No" current={sortField} dir={sortDir} onSort={handleSort} center />
                                 <SortableTh field="materialAmount" label="จน.เบิกออก" current={sortField} dir={sortDir} onSort={handleSort} center />
                                 <SortableTh field="moldingDate" label="วันที่ผลิต" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="moldingProductCode" label="รหัสสินค้า" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="moldingMaterialCode" label="รหัสวัตถุดิบ" current={sortField} dir={sortDir} onSort={handleSort} center />
                                 <SortableTh field="moldingLotNo" label="Lot No" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="moldingRolls" label="จำนวนผลิต" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="moldingRolls" label="จน. ม้วนผลิต" current={sortField} dir={sortDir} onSort={handleSort} center />
                                 <SortableTh field="difference" label="ผลต่าง" current={sortField} dir={sortDir} onSort={handleSort} center />
                             </tr>
                         </thead>
@@ -426,10 +446,10 @@ export default function ProductionReportContent() {
                                         <td className={dt.tdCenter}>
                                             {item.materialDate || <span className="text-xs text-gray-400">–</span>}
                                         </td>
-                                        <td className={`${dt.tdCenter} font-bold`}>
-                                            {item.materialProductCode || <span className="text-xs text-gray-400">–</span>}
+                                        <td className={`${dt.tdCenter} font-bold cursor-help`} {...tipProps(item)}>
+                                            {item.materialCode || <span className="text-xs text-gray-400">–</span>}
                                         </td>
-                                        <td className={dt.tdCenter}>
+                                        <td className={`${dt.tdCenter} cursor-help`} {...tipProps(item)}>
                                             {item.materialLotNo || <span className="text-xs text-gray-400">–</span>}
                                         </td>
                                         <td className={dt.tdCenter}>
@@ -442,10 +462,10 @@ export default function ProductionReportContent() {
                                         <td className={dt.tdCenter}>
                                             {item.moldingDate || <span className="text-xs text-gray-400">–</span>}
                                         </td>
-                                        <td className={`${dt.tdCenter} font-bold`}>
-                                            {item.moldingProductCode || <span className="text-xs text-gray-400">–</span>}
+                                        <td className={`${dt.tdCenter} font-bold cursor-help`} {...tipProps(item)}>
+                                            {item.moldingMaterialCode || <span className="text-xs text-gray-400">–</span>}
                                         </td>
-                                        <td className={dt.tdCenter}>
+                                        <td className={`${dt.tdCenter} cursor-help`} {...tipProps(item)}>
                                             {item.moldingLotNo || <span className="text-xs text-gray-400">–</span>}
                                         </td>
                                         <td className={dt.tdCenter}>
@@ -492,6 +512,22 @@ export default function ProductionReportContent() {
                     />
                 )}
             </div>
+
+            {hoverTip && (
+                <div
+                    className="pointer-events-none fixed z-[9999] rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs shadow-lg dark:border-gray-700 dark:bg-gray-800"
+                    style={{ left: Math.min(hoverTip.x + 14, window.innerWidth - 220), top: hoverTip.y + 14 }}
+                >
+                    <div className="flex items-center gap-1.5">
+                        <span className="font-semibold text-gray-500 dark:text-gray-400">Job No:</span>
+                        <span className="font-bold text-gray-800 dark:text-white">{hoverTip.jobNo}</span>
+                    </div>
+                    <div className="mt-0.5 flex items-center gap-1.5">
+                        <span className="font-semibold text-gray-500 dark:text-gray-400">รหัสสินค้า:</span>
+                        <span className="font-bold text-gray-800 dark:text-white">{hoverTip.productCode}</span>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

@@ -65,6 +65,7 @@ interface LocalItemFormData {
   locationCode: string;
   lotNo: string;
   productionDate: string;
+  requisitionDate: string;
   amount: string | number;
   remark: string;
 }
@@ -74,9 +75,15 @@ const emptyForm: LocalItemFormData = {
   locationCode: "",
   lotNo: "",
   productionDate: "",
+  requisitionDate: "",
   amount: "",
   remark: "",
 };
+
+/** แสดงวันที่จาก UTC timestamp เป็นวันที่ตามเวลาไทย (dd/MM/yyyy) ไม่ขึ้นกับ timezone ของ browser — สำคัญกับงานกะดึก */
+function formatBkkDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-GB", { timeZone: "Asia/Bangkok" });
+}
 
 export default function MaterialDetailContent({
   id,
@@ -234,6 +241,7 @@ export default function MaterialDetailContent({
     setFormData({
       ...emptyForm,
       materialCode: detail?.materialCode ?? "",
+      requisitionDate: format(new Date(), "yyyy-MM-dd"),
     });
     setFormErrors(null);
     setMaterialSearch("");
@@ -248,6 +256,7 @@ export default function MaterialDetailContent({
       locationCode: item.locationCode ?? "",
       lotNo: item.lotNo ?? "",
       productionDate: item.productionDate ? item.productionDate.slice(0, 10) : "",
+      requisitionDate: item.requisitionDate ? item.requisitionDate.slice(0, 10) : "",
       amount: item.amount ?? "",
       remark: item.remark ?? "",
     });
@@ -299,6 +308,7 @@ export default function MaterialDetailContent({
         locationCode: formData.locationCode || undefined,
         lotNo: formData.lotNo || undefined,
         productionDate: formData.productionDate || undefined,
+        requisitionDate: formData.requisitionDate || undefined,
         amount,
         remark: formData.remark || undefined,
       };
@@ -551,6 +561,7 @@ export default function MaterialDetailContent({
                   <th className={dt.th}>รหัสวัตถุดิบ</th>
                   <th className={dt.th}>Lot No.</th>
                   <th className={dt.thCenter}>วันที่ผลิตวัตถุดิบ</th>
+                  <th className={dt.thCenter}>วันที่เบิก</th>
                   <th className={dt.thCenter}>จำนวน (ม้วน)</th>
                   <th className={dt.th}>หมายเหตุ</th>
                 </tr>
@@ -558,7 +569,7 @@ export default function MaterialDetailContent({
               <tbody className={dt.tbody}>
                 {localItems.length === 0 && (
                   <tr>
-                    <td colSpan={7} className={dt.empty}>
+                    <td colSpan={8} className={dt.empty}>
                       ยังไม่มีรายการเบิกวัตถุดิบ กดปุ่ม
                       &quot;เพิ่มรายการเบิก&quot; เพื่อเริ่มสร้าง
                     </td>
@@ -605,6 +616,9 @@ export default function MaterialDetailContent({
                       {item.productionDate
                         ? format(new Date(item.productionDate), "dd/MM/yyyy")
                         : "-"}
+                    </td>
+                    <td className={dt.tdCenter}>
+                      {item.requisitionDate ? formatBkkDate(item.requisitionDate) : "-"}
                     </td>
                     <td
                       className={`${dt.tdCenter} font-bold text-orange-600 dark:text-orange-400`}
@@ -843,6 +857,18 @@ export default function MaterialDetailContent({
                     setFormData((prev) => ({ ...prev, productionDate: v }))
                   }
                   placeholder="ระบุวันที่ผลิตวัตถุดิบ"
+                />
+              </div>
+
+              {/* Withdrawal Date (วันที่เบิก) — แก้ไขได้, default = วันนี้ */}
+              <div className={form.field}>
+                <label className={form.label}>วันที่เบิก</label>
+                <DatePickerModal
+                  value={formData.requisitionDate}
+                  onSelect={(v) =>
+                    setFormData((prev) => ({ ...prev, requisitionDate: v }))
+                  }
+                  placeholder="ระบุวันที่เบิก"
                 />
               </div>
 

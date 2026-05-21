@@ -12,7 +12,7 @@ import {
   RotateCcw,
   Warehouse,
 } from "lucide-react";
-import { PencilIcon, TrashBinIcon, PlusIcon } from "@/icons";
+import { PencilIcon, PlusIcon } from "@/icons";
 import Pagination from "@/components/ui/pagination/Pagination";
 import TableLoader from "@/components/ui/TableLoader";
 import DatePickerModal from "@/components/ui/datepicker/DatePickerModal";
@@ -74,7 +74,7 @@ function readUrlState(): { page: number; search: typeof EMPTY_SEARCH } {
 }
 
 export default function WarehouseContent() {
-  const { canCreate, canEdit, canDelete } = usePermission("/warehouse");
+  const { canCreate, canEdit } = usePermission("/warehouse");
   const router = useRouter();
   const pathname = usePathname();
 
@@ -112,8 +112,6 @@ export default function WarehouseContent() {
   // Modal State
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedDate, setSelectedDate] = useState("");
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [itemToDelete, setItemToDelete] = useState<WarehouseDailySummaryItem | null>(null);
 
   const fetchSummary = useCallback(
     async (filters: typeof EMPTY_SEARCH, page: number) => {
@@ -226,39 +224,6 @@ export default function WarehouseContent() {
     const finalId = idToUse.includes("T") ? idToUse.split("T")[0] : idToUse;
     router.push(`/warehouse/${encodeURIComponent(finalId)}`);
   };
-
-  const handleDeleteClick = (item: WarehouseDailySummaryItem) => {
-    setItemToDelete(item);
-    setShowDeleteModal(true);
-  };
-
-  const confirmDelete = async () => {
-    if (!itemToDelete) return;
-
-    try {
-      setIsLoading(true);
-      const idToUse = (itemToDelete as any).id || itemToDelete.date;
-      const finalId = idToUse.includes("T") ? idToUse.split("T")[0] : idToUse;
-
-      const res = await warehouseService.deleteInbound(finalId);
-
-      if (res.data.success) {
-        // Refresh data
-        await fetchSummary(searchParams, currentPage);
-        toast.success("ลบข้อมูลสำเร็จ");
-      } else {
-        toast.error(`เกิดข้อผิดพลาด: ${res.data.message}`);
-      }
-    } catch (err) {
-      console.error("Failed to delete inbound:", err);
-      toast.error("เกิดข้อผิดพลาดในการลบข้อมูล");
-    } finally {
-      setIsLoading(false);
-      setShowDeleteModal(false);
-      setItemToDelete(null);
-    }
-  };
-
 
   return (
     <div className="space-y-4 p-4 md:p-6">
@@ -416,15 +381,6 @@ export default function WarehouseContent() {
                             <PencilIcon />
                           </button>
                         )}
-                        {canDelete && (
-                          <button
-                            onClick={() => handleDeleteClick(item)}
-                            className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-500 transition-all hover:bg-red-600 hover:text-white active:scale-90 dark:border-red-700 dark:bg-red-900/30"
-                            title="Delete"
-                          >
-                            <TrashBinIcon />
-                          </button>
-                        )}
                       </div>
                     </td>
                   </tr>
@@ -503,43 +459,6 @@ export default function WarehouseContent() {
         </form>
       </Modal>
 
-      {/* --- MODAL: ยืนยันการลบข้อมูล --- */}
-      <Modal
-        isOpen={showDeleteModal}
-        onClose={() => setShowDeleteModal(false)}
-        showCloseButton={false}
-        disableClickOutside={true}
-        className="max-w-sm"
-      >
-        <div className="p-6">
-          <h3 className="mb-2 text-lg font-bold text-slate-800 dark:text-white">
-            ยืนยันการลบข้อมูล
-          </h3>
-          <p className="text-sm text-slate-500 dark:text-gray-400">
-            คุณต้องการลบข้อมูลการรับเข้าของวันที่{" "}
-            <span className="font-bold text-red-600">
-              {itemToDelete ? formatDate(itemToDelete.date) : ""}
-            </span>{" "}
-            ใช่หรือไม่? ข้อมูลนี้จะไม่สามารถกู้คืนได้
-          </p>
-          <div className="mt-6 flex space-x-3">
-            <button
-              onClick={() => setShowDeleteModal(false)}
-              className={`${btn.base} ${btn.md} ${btn.secondary} w-full`}
-              disabled={isLoading}
-            >
-              ยกเลิก
-            </button>
-            <button
-              onClick={confirmDelete}
-              disabled={isLoading}
-              className={`${btn.base} ${btn.md} ${btn.danger} w-full`}
-            >
-              {isLoading ? "กำลังลบ..." : "ลบ"}
-            </button>
-          </div>
-        </div>
-      </Modal>
     </div>
   );
 }

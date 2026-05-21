@@ -10,6 +10,8 @@ import {
   ChevronUp,
   Search,
   RotateCcw,
+  Trash2,
+  AlertTriangle,
 } from "lucide-react";
 import TableLoader from "@/components/ui/TableLoader";
 import Pagination from "@/components/ui/pagination/Pagination";
@@ -18,6 +20,9 @@ import { masterService } from "@/services/masterService";
 import { usePermission } from "@/hooks/usePermission";
 import Badge from "@/components/ui/badge/Badge";
 import { dt } from "@/styles/dataTable";
+import { btn } from "@/styles/button";
+import { Modal } from "@/components/ui/modal";
+import { toast } from "sonner";
 import DatePickerModal from "@/components/ui/datepicker/DatePickerModal";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -32,6 +37,7 @@ import {
 import type {
   ProductionOrderGroupDto,
   ProductionOrderFilterParams,
+  ProductionOrderDeleteInfo,
 } from "@/types/molding";
 import type { JobOrderItem } from "@/types/production";
 import type { JobStatusOption } from "@/types/master";
@@ -92,7 +98,7 @@ function readUrlState(): { page: number; search: typeof EMPTY_SEARCH } {
 export default function MoldingContent() {
   const router = useRouter();
   const pathname = usePathname();
-  const { canCreate, canEdit } = usePermission("/production/molding");
+  const { canCreate, canEdit, canDelete } = usePermission("/production/molding");
 
   // List state
   const [groups, setGroups] = useState<ProductionOrderGroupDto[]>([]);
@@ -110,6 +116,12 @@ export default function MoldingContent() {
   const [activeSearch, setActiveSearch] = useState(() => readUrlState().search);
   const [tempSearch, setTempSearch] = useState(activeSearch);
   const [selectedJobOrder, setSelectedJobOrder] = useState<JobOrderItem | null>(null);
+
+  // ลบรายการขึ้นรูป (ทั้ง production order)
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; jobNo: string } | null>(null);
+  const [deleteInfo, setDeleteInfo] = useState<ProductionOrderDeleteInfo | null>(null);
+  const [confirmJobNo, setConfirmJobNo] = useState("");
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   useEffect(() => {
     let ignore = false;
@@ -232,6 +244,38 @@ export default function MoldingContent() {
       demoldPieces: null,
     };
     setSelectedJobOrder(jobOrderItem);
+  };
+
+  const handleDeleteClick = async (orderId: string, jobNo: string) => {
+    setDeleteTarget({ id: orderId, jobNo });
+    setDeleteInfo(null);
+    setConfirmJobNo("");
+    try {
+      const res = await productionService.getOrderDeleteInfo(orderId);
+      if (res.data.success && res.data.data) setDeleteInfo(res.data.data);
+    } catch {
+      /* เช็คไม่ได้ก็ยังลบได้ แค่ไม่มีคำเตือน downstream */
+    }
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deleteTarget) return;
+    try {
+      setDeleteLoading(true);
+      const res = await productionService.deleteProductionOrder(deleteTarget.id);
+      if (res.data.success) {
+        toast.success("ลบรายการขึ้นรูปเรียบร้อยแล้ว");
+        setDeleteTarget(null);
+        fetchList(activeSearch, currentPage);
+      } else {
+        toast.error(res.data.message || "เกิดข้อผิดพลาด");
+      }
+    } catch (err) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      toast.error(axiosErr?.response?.data?.message || "ระบบขัดข้อง ไม่สามารถลบได้");
+    } finally {
+      setDeleteLoading(false);
+    }
   };
 
   return (
@@ -513,23 +557,38 @@ export default function MoldingContent() {
                                           </span>
                                         </td>
                                         <td className="px-6 py-3 text-center">
-                                          {group.statusCode === "COMPLETED" ? (
-                                            <button
-                                              title="ดูบันทึกขึ้นรูป (อ่านอย่างเดียว)"
-                                              onClick={() => router.push(`/production/molding/${order.id}`)}
-                                              className="flex items-center justify-center rounded-lg border border-gray-200 bg-gray-50 p-2 text-gray-600 shadow-sm transition hover:border-gray-600 hover:bg-gray-600 hover:text-white active:scale-90 dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-400"
-                                            >
-                                              <Search size={14} />
-                                            </button>
-                                          ) : canEdit && (
-                                            <button
-                                              title="แก้ไขบันทึกขึ้นรูป"
-                                              onClick={() => router.push(`/production/molding/${order.id}`)}
-                                              className="flex items-center justify-center rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-600 shadow-sm transition hover:border-blue-600 hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
-                                            >
-                                              <Edit2 size={14} />
-                                            </button>
-                                          )}
+                                          <div className="flex items-center justify-center gap-2">
+                                            {group.statusCode === "COMPLETED" ? (
+                                              <button
+                                                title="ดูบันทึกขึ้นรูป (อ่านอย่างเดียว)"
+                                                onClick={() => router.push(`/production/molding/${order.id}`)}
+                                                className="flex items-center justify-center rounded-lg border border-gray-200 bg-gray-50 p-2 text-gray-600 shadow-sm transition hover:border-gray-600 hover:bg-gray-600 hover:text-white active:scale-90 dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-400"
+                                              >
+                                                <Search size={14} />
+                                              </button>
+                                            ) : (
+                                              <>
+                                                {canEdit && (
+                                                  <button
+                                                    title="แก้ไขบันทึกขึ้นรูป"
+                                                    onClick={() => router.push(`/production/molding/${order.id}`)}
+                                                    className="flex items-center justify-center rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-600 shadow-sm transition hover:border-blue-600 hover:bg-blue-600 hover:text-white active:scale-90 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
+                                                  >
+                                                    <Edit2 size={14} />
+                                                  </button>
+                                                )}
+                                                {canDelete && (
+                                                  <button
+                                                    title="ลบรายการขึ้นรูป"
+                                                    onClick={() => handleDeleteClick(order.id, group.jobNo)}
+                                                    className="flex items-center justify-center rounded-lg border border-red-200 bg-red-50 p-2 text-red-600 shadow-sm transition hover:border-red-600 hover:bg-red-600 hover:text-white active:scale-90 dark:border-red-800 dark:bg-red-900/30 dark:text-red-400"
+                                                  >
+                                                    <Trash2 size={14} />
+                                                  </button>
+                                                )}
+                                              </>
+                                            )}
+                                          </div>
                                         </td>
                                       </tr>
                                     ))
@@ -580,6 +639,73 @@ export default function MoldingContent() {
           }}
         />
       )}
+
+      {/* Delete Production Order Confirm */}
+      <Modal
+        isOpen={!!deleteTarget}
+        onClose={() => !deleteLoading && setDeleteTarget(null)}
+        showCloseButton={false}
+        className="max-w-md"
+        disableClickOutside={true}
+      >
+        <div className="p-6">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-50 text-red-500 dark:bg-red-900/20 dark:text-red-400">
+            <Trash2 size={32} />
+          </div>
+          <h3 className="mb-2 text-center text-lg font-bold text-slate-800 dark:text-white">
+            ยืนยันการลบรายการขึ้นรูป?
+          </h3>
+          <p className="mb-4 text-center text-sm text-slate-500 dark:text-gray-400">
+            จะลบรายการขึ้นรูปของ Job{" "}
+            <span className="font-bold text-red-600">{deleteTarget?.jobNo}</span>
+            {deleteInfo ? (
+              <>
+                {" "}พร้อมม้วนทั้งหมด{" "}
+                <span className="font-bold">{deleteInfo.rollCount}</span> ม้วน
+              </>
+            ) : null}{" "}
+            อย่างถาวร
+          </p>
+
+          {deleteInfo?.hasDownstream && (
+            <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-400">
+              <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+              <span>
+                งานนี้มีข้อมูลขั้นถัดไปแล้ว (ตัด / แกะ / เข้าคลัง) การลบอาจกระทบข้อมูลที่เกี่ยวข้อง
+              </span>
+            </div>
+          )}
+
+          <label className="mb-1 block text-xs font-bold text-gray-600 dark:text-gray-400">
+            พิมพ์ Job No.{" "}
+            <span className="font-mono text-red-600">{deleteTarget?.jobNo}</span>{" "}
+            เพื่อยืนยัน
+          </label>
+          <Input
+            value={confirmJobNo}
+            onChange={(e) => setConfirmJobNo(e.target.value)}
+            placeholder="ระบุ Job No."
+            className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+          />
+
+          <div className="mt-6 grid grid-cols-2 gap-3">
+            <button
+              onClick={() => setDeleteTarget(null)}
+              disabled={deleteLoading}
+              className={`${btn.base} ${btn.md} ${btn.secondary} w-full`}
+            >
+              ยกเลิก
+            </button>
+            <button
+              onClick={handleDeleteConfirm}
+              disabled={deleteLoading || confirmJobNo.trim() !== deleteTarget?.jobNo}
+              className={`${btn.base} ${btn.md} ${btn.danger} w-full`}
+            >
+              {deleteLoading ? "กำลังลบ..." : "ลบถาวร"}
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

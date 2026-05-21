@@ -30,17 +30,22 @@ public class MoldingVsMaterialReportDto
 
 public class MoldingVsMaterialItemDto
 {
+    // กุญแจจับคู่ 2 ฝั่ง (ใช้แสดงใน tooltip ไม่ได้เป็นคอลัมน์)
+    public string? JobNo { get; set; }
+
     // เบิกวัตถุดิบ (Material)
     public string? MaterialDate { get; set; }
     public string? MaterialProductCode { get; set; }
+    public string? MaterialCode { get; set; }
     public string? MaterialLotNo { get; set; }
     public decimal MaterialAmount { get; set; }
 
     // ขึ้นรูป (Molding)
     public string? MoldingDate { get; set; }
     public string? MoldingProductCode { get; set; }
+    public string? MoldingMaterialCode { get; set; }
     public string? MoldingLotNo { get; set; }
-    public int MoldingRolls { get; set; }
+    public decimal MoldingRolls { get; set; }
 
     // ผลต่าง (null = ข้อมูลไม่ครบทั้ง 2 ด้าน)
     public decimal? Difference { get; set; }
@@ -49,7 +54,7 @@ public class MoldingVsMaterialItemDto
 public class MoldingVsMaterialSummaryDto
 {
     public decimal TotalMaterialAmount { get; set; }
-    public int TotalMoldingRolls { get; set; }
+    public decimal TotalMoldingRolls { get; set; }
 }
 
 // ── Report 2: แกะสินค้า vs เข้าคลัง ──

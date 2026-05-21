@@ -10,6 +10,7 @@ import type {
 } from "@/types/cutting";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Modal } from "@/components/ui/modal";
 import AddJobModal from "./components/AddJobModal";
 import AddStaffModal from "./components/AddStaffModal";
 import CuttingExceedModal from "./components/CuttingExceedModal";
@@ -63,6 +64,10 @@ export default function CuttingDetailContent({ id }: CuttingDetailContentProps) 
     isOpen: boolean;
     exceededJobs: ExceededJob[];
   }>({ isOpen: false, exceededJobs: [] });
+
+  // Delete whole cutting session
+  const [showDelete, setShowDelete] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   // ── Load detail ──
   useEffect(() => {
@@ -348,6 +353,25 @@ export default function CuttingDetailContent({ id }: CuttingDetailContentProps) 
     }
   };
 
+  // ── Delete whole cutting session ──
+  const handleDeleteConfirm = async () => {
+    try {
+      setDeleteLoading(true);
+      const res = await cuttingService.deleteCutting(id);
+      if (res.data.success) {
+        toast.success("ลบบันทึกการตัดเรียบร้อยแล้ว");
+        router.push("/production/cutting");
+      } else {
+        toast.error(res.data.message || "เกิดข้อผิดพลาด");
+        setDeleteLoading(false);
+      }
+    } catch (err) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      toast.error(axiosErr?.response?.data?.message || "ระบบขัดข้อง ไม่สามารถลบได้");
+      setDeleteLoading(false);
+    }
+  };
+
   // ── Format date ──
   const formatDate = (dateStr?: string) => {
     if (!dateStr) return "-";
@@ -392,7 +416,21 @@ export default function CuttingDetailContent({ id }: CuttingDetailContentProps) 
             </p>
           )}
         </div>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+          {canDelete && (
+            <button
+              onClick={() => setShowDelete(true)}
+              className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-bold text-red-600 shadow-sm transition hover:bg-red-100 active:scale-95 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/30"
+            >
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.16-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.04-2.09 1.02-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+              </svg>
+              ลบบันทึกการตัด
+            </button>
+          )}
+          {canDelete && (
+            <div aria-hidden className="mx-1 h-8 w-px bg-gray-200 dark:bg-gray-700" />
+          )}
           <button
             onClick={() => {
               if (window.history.length > 1) {
@@ -704,6 +742,72 @@ export default function CuttingDetailContent({ id }: CuttingDetailContentProps) 
         onClose={() => setExceedModal({ isOpen: false, exceededJobs: [] })}
         exceededJobs={exceedModal.exceededJobs}
       />
+
+      {/* ── Delete cutting session ── */}
+      <Modal
+        isOpen={showDelete}
+        onClose={() => !deleteLoading && setShowDelete(false)}
+        showCloseButton={false}
+        className="max-w-sm"
+        disableClickOutside={true}
+      >
+        {localItems.length > 0 ? (
+          <div className="p-6 text-center">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-amber-50 text-amber-500 dark:bg-amber-900/20 dark:text-amber-400">
+              <svg className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+              </svg>
+            </div>
+            <h3 className="mb-2 text-lg font-bold text-gray-800 dark:text-white/90">
+              ไม่สามารถลบบันทึกการตัดได้
+            </h3>
+            <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">
+              กรุณาลบรายการ (Job) ทั้งหมดออกจากบันทึกการตัดนี้ก่อน จึงจะลบบันทึกได้
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowDelete(false)}
+              className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-bold text-gray-600 transition hover:bg-gray-50 active:scale-95 dark:border-gray-700 dark:bg-white/[0.05] dark:text-gray-300"
+            >
+              เข้าใจแล้ว
+            </button>
+          </div>
+        ) : (
+          <div className="p-6 text-center">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-red-500 dark:bg-red-900/20 dark:text-red-400">
+              <svg className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.16-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.04-2.09 1.02-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+              </svg>
+            </div>
+            <h3 className="mb-2 text-lg font-bold text-gray-800 dark:text-white/90">
+              ยืนยันการลบบันทึกการตัด?
+            </h3>
+            <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">
+              ต้องการลบบันทึกการตัดประจำวันที่{" "}
+              <span className="font-bold text-red-600">{formatDate(detail?.cuttingDate)}</span>{" "}
+              อย่างถาวรหรือไม่?
+            </p>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setShowDelete(false)}
+                disabled={deleteLoading}
+                className="flex-1 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-bold text-gray-600 transition hover:bg-gray-50 active:scale-95 disabled:opacity-50 dark:border-gray-700 dark:bg-white/[0.05] dark:text-gray-300"
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteConfirm}
+                disabled={deleteLoading}
+                className="flex-1 rounded-xl bg-red-500 px-4 py-2.5 text-sm font-bold text-white shadow-md transition hover:bg-red-600 active:scale-95 disabled:opacity-50"
+              >
+                {deleteLoading ? "กำลังลบ..." : "ลบถาวร"}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

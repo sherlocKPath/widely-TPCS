@@ -29,6 +29,7 @@ import type {
   ProductionOrderDetail,
   ProductionRecordItem,
   ProductionRollHeightItem,
+  ProductionOrderDeleteInfo,
 } from "@/types/molding";
 import EditCardModal, {
   type UpdateProductionDetailsData,
@@ -79,10 +80,16 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
   const [editingRoll, setEditingRoll] = useState<ProductionRecordItem | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Delete Modal State
+  // Delete Modal State (ลบรายม้วน)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<ProductionRecordItem | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+
+  // Delete whole production order (header) state
+  const [showDeleteOrder, setShowDeleteOrder] = useState(false);
+  const [deleteOrderInfo, setDeleteOrderInfo] = useState<ProductionOrderDeleteInfo | null>(null);
+  const [confirmOrderJobNo, setConfirmOrderJobNo] = useState("");
+  const [deleteOrderLoading, setDeleteOrderLoading] = useState(false);
 
   const isCreateMode = detail?.mode === "create";
   const isReadOnly = detail?.statusCode === "COMPLETED";
@@ -270,6 +277,36 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
     }
   };
 
+  const handleDeleteOrderClick = async () => {
+    setDeleteOrderInfo(null);
+    setConfirmOrderJobNo("");
+    setShowDeleteOrder(true);
+    try {
+      const res = await productionService.getOrderDeleteInfo(id);
+      if (res.data.success && res.data.data) setDeleteOrderInfo(res.data.data);
+    } catch {
+      /* เช็คไม่ได้ก็ยังลบได้ แค่ไม่มีคำเตือน downstream */
+    }
+  };
+
+  const handleDeleteOrderConfirm = async () => {
+    try {
+      setDeleteOrderLoading(true);
+      const res = await productionService.deleteProductionOrder(id);
+      if (res.data.success) {
+        toast.success("ลบรายการขึ้นรูปเรียบร้อยแล้ว");
+        router.push("/production/molding");
+      } else {
+        toast.error(res.data.message || "เกิดข้อผิดพลาด");
+      }
+    } catch (err) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      toast.error(axiosErr?.response?.data?.message || "ระบบขัดข้อง ไม่สามารถลบได้");
+    } finally {
+      setDeleteOrderLoading(false);
+    }
+  };
+
   if (isLoading) {
     return <PageLoader />;
   }
@@ -320,12 +357,25 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
               </p> */}
             </div>
           </div>
-          <button
-            onClick={handleBack}
-            className={`${btn.base} ${btn.md} ${btn.secondary} flex items-center gap-1 uppercase`}
-          >
-            <ChevronLeft size={18} /> <span>กลับ</span>
-          </button>
+          <div className="flex items-center gap-2">
+            {canDelete && !isReadOnly && (
+              <button
+                onClick={handleDeleteOrderClick}
+                className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-bold text-red-600 shadow-sm transition hover:bg-red-100 active:scale-95 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/30"
+              >
+                <Trash2 size={16} /> <span>ลบรายการขึ้นรูป</span>
+              </button>
+            )}
+            {canDelete && !isReadOnly && (
+              <div aria-hidden className="mx-1 h-8 w-px bg-gray-200 dark:bg-gray-700" />
+            )}
+            <button
+              onClick={handleBack}
+              className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-bold text-gray-600 shadow-sm transition hover:bg-gray-50 active:scale-95 dark:border-gray-700 dark:bg-white/[0.05] dark:text-gray-300"
+            >
+              <ChevronLeft size={18} /> <span>กลับ</span>
+            </button>
+          </div>
         </div>
 
         {isReadOnly && (
@@ -735,6 +785,73 @@ export default function MoldingDetailContent({ id }: MoldingDetailContentProps) 
               className={`${btn.base} ${btn.md} ${btn.danger} w-full`}
             >
               ยืนยัน
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* --- DELETE WHOLE PRODUCTION ORDER (HEADER) CONFIRM --- */}
+      <Modal
+        isOpen={showDeleteOrder}
+        onClose={() => !deleteOrderLoading && setShowDeleteOrder(false)}
+        showCloseButton={false}
+        className="max-w-md"
+        disableClickOutside={true}
+      >
+        <div className="p-6">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-50 text-red-500 dark:bg-red-900/20 dark:text-red-400">
+            <Trash2 size={32} />
+          </div>
+          <h3 className="mb-2 text-center text-lg font-bold text-slate-800 dark:text-white">
+            ยืนยันการลบรายการขึ้นรูป?
+          </h3>
+          <p className="mb-4 text-center text-sm text-slate-500 dark:text-gray-400">
+            จะลบรายการขึ้นรูปของ Job{" "}
+            <span className="font-bold text-red-600">{detail?.jobNo}</span>
+            {deleteOrderInfo ? (
+              <>
+                {" "}พร้อมม้วนทั้งหมด{" "}
+                <span className="font-bold">{deleteOrderInfo.rollCount}</span> ม้วน
+              </>
+            ) : null}{" "}
+            อย่างถาวร
+          </p>
+
+          {deleteOrderInfo?.hasDownstream && (
+            <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-400">
+              <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+              <span>
+                งานนี้มีข้อมูลขั้นถัดไปแล้ว (ตัด / แกะ / เข้าคลัง) การลบอาจกระทบข้อมูลที่เกี่ยวข้อง
+              </span>
+            </div>
+          )}
+
+          <label className="mb-1 block text-xs font-bold text-gray-600 dark:text-gray-400">
+            พิมพ์ Job No.{" "}
+            <span className="font-mono text-red-600">{detail?.jobNo}</span>{" "}
+            เพื่อยืนยัน
+          </label>
+          <input
+            value={confirmOrderJobNo}
+            onChange={(e) => setConfirmOrderJobNo(e.target.value)}
+            placeholder="ระบุ Job No."
+            className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+          />
+
+          <div className="mt-6 grid grid-cols-2 gap-3">
+            <button
+              onClick={() => setShowDeleteOrder(false)}
+              disabled={deleteOrderLoading}
+              className={`${btn.base} ${btn.md} ${btn.secondary} w-full`}
+            >
+              ยกเลิก
+            </button>
+            <button
+              onClick={handleDeleteOrderConfirm}
+              disabled={deleteOrderLoading || confirmOrderJobNo.trim() !== detail?.jobNo}
+              className={`${btn.base} ${btn.md} ${btn.danger} w-full`}
+            >
+              {deleteOrderLoading ? "กำลังลบ..." : "ลบถาวร"}
             </button>
           </div>
         </div>

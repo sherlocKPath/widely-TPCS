@@ -18,6 +18,8 @@ public class MaterialController : ControllerBase
         _materialService = materialService;
     }
 
+    private string? GetUsername() => User.FindFirst("username")?.Value;
+
     [HttpGet]
     public async Task<IActionResult> GetList([FromQuery] MaterialFilterRequest filter)
     {
@@ -39,7 +41,7 @@ public class MaterialController : ControllerBase
     {
         try
         {
-            await _materialService.CreateAsync(request);
+            await _materialService.CreateAsync(request, GetUsername());
             return Ok(ApiResponse<string>.Ok("", "สร้างใบเบิกวัตถุดิบสำเร็จ"));
         }
         catch (InvalidOperationException ex)
@@ -53,7 +55,7 @@ public class MaterialController : ControllerBase
     {
         try
         {
-            await _materialService.UpdateAsync(id, request);
+            await _materialService.UpdateAsync(id, request, GetUsername());
             return Ok(ApiResponse<string>.Ok("", "อัปเดตใบเบิกวัตถุดิบสำเร็จ"));
         }
         catch (InvalidOperationException ex)
@@ -67,7 +69,7 @@ public class MaterialController : ControllerBase
     {
         try
         {
-            var result = await _materialService.AddItemAsync(jobOrderId, item);
+            var result = await _materialService.AddItemAsync(jobOrderId, item, GetUsername());
             return Ok(ApiResponse<MaterialRequisitionItemDto>.Ok(result, "เพิ่มรายการเบิกวัตถุดิบสำเร็จ"));
         }
         catch (InvalidOperationException ex)
@@ -81,7 +83,7 @@ public class MaterialController : ControllerBase
     {
         try
         {
-            await _materialService.UpdateItemAsync(jobOrderId, itemId, item);
+            await _materialService.UpdateItemAsync(jobOrderId, itemId, item, GetUsername());
             return Ok(ApiResponse<string>.Ok("", "อัปเดตรายการเบิกวัตถุดิบสำเร็จ"));
         }
         catch (InvalidOperationException ex)

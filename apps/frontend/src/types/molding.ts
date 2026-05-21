@@ -28,6 +28,14 @@ export interface ProductionOrderGroupDto {
   orders: ProductionOrderListItem[];
 }
 
+export interface ProductionOrderDeleteInfo {
+  jobNo: string;
+  statusCode: string;
+  isCompleted: boolean;
+  hasDownstream: boolean;
+  rollCount: number;
+}
+
 export interface ProductionOrderFilterParams {
   jobNo?: string;
   productCode?: string;
