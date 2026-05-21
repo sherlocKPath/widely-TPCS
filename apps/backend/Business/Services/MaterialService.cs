@@ -113,6 +113,7 @@ public class MaterialService : IMaterialService
                     LocationCode   = r.LocationCode,
                     LotNo          = r.LotNo,
                     ProductionDate = r.ProductionDate,
+                    RequisitionDate = r.RequisitionDate,
                     Amount         = r.Amount,
                     Remark         = r.Remark,
                     CreatedAt      = AsUtc(r.CreatedAt),
@@ -182,6 +183,7 @@ public class MaterialService : IMaterialService
                 LocationCode   = r.LocationCode,
                 LotNo          = r.LotNo,
                 ProductionDate = r.ProductionDate,
+                RequisitionDate = r.RequisitionDate,
                 Amount         = r.Amount,
                 Remark         = r.Remark,
                 CreatedAt      = AsUtc(r.CreatedAt),
@@ -214,6 +216,7 @@ public class MaterialService : IMaterialService
                 ProductCode    = jobOrder.ProductCode,
                 Amount         = item.Amount,
                 Remark         = item.Remark,
+                RequisitionDate = item.RequisitionDate ?? DateOnly.FromDateTime(DateTime.Today),
                 CreatedAt      = DateTime.UtcNow,
                 CreatedBy      = username,
             });
@@ -268,6 +271,7 @@ public class MaterialService : IMaterialService
                     entity.ProductionDate = item.ProductionDate;
                     entity.Amount         = item.Amount;
                     entity.Remark         = item.Remark;
+                    entity.RequisitionDate = item.RequisitionDate ?? entity.RequisitionDate;
                     entity.UpdatedAt      = DateTime.UtcNow;
                     entity.UpdatedBy      = username;
                     repo.Update(entity);
@@ -289,6 +293,7 @@ public class MaterialService : IMaterialService
                     ProductCode    = jobOrder.ProductCode,
                     Amount         = item.Amount,
                     Remark         = item.Remark,
+                    RequisitionDate = item.RequisitionDate ?? DateOnly.FromDateTime(DateTime.Today),
                     CreatedAt      = DateTime.UtcNow,
                     CreatedBy      = username,
                 });
@@ -325,6 +330,7 @@ public class MaterialService : IMaterialService
             ProductCode    = jobOrder.ProductCode,
             Amount         = item.Amount,
             Remark         = item.Remark,
+            RequisitionDate = item.RequisitionDate ?? DateOnly.FromDateTime(DateTime.Today),
             CreatedAt      = DateTime.UtcNow,
             CreatedBy      = username,
         };
@@ -352,6 +358,7 @@ public class MaterialService : IMaterialService
             LocationCode   = entity.LocationCode,
             LotNo          = entity.LotNo,
             ProductionDate = entity.ProductionDate,
+            RequisitionDate = entity.RequisitionDate,
             Amount         = entity.Amount,
             Remark         = entity.Remark,
             CreatedAt      = AsUtc(entity.CreatedAt),
@@ -377,6 +384,7 @@ public class MaterialService : IMaterialService
         entity.ProductionDate = item.ProductionDate;
         entity.Amount         = item.Amount;
         entity.Remark         = item.Remark;
+        entity.RequisitionDate = item.RequisitionDate ?? entity.RequisitionDate;
         entity.UpdatedAt      = DateTime.UtcNow;
         entity.UpdatedBy      = username;
 

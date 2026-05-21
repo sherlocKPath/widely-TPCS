@@ -68,6 +68,7 @@ export interface MaterialRequisitionItemDto {
   locationCode: string | null;
   lotNo: string | null;
   productionDate: string | null;
+  requisitionDate: string | null;
   amount: number | null;
   remark: string | null;
   createdAt: string | null;
@@ -107,6 +108,7 @@ export interface MaterialRequisitionItemRequest {
   locationCode?: string;
   lotNo?: string;
   productionDate?: string;
+  requisitionDate?: string;
   amount?: number;
   remark?: string;
 }

@@ -820,6 +820,7 @@ public partial class AppDbContext : DbContext
                 .HasMaxLength(50)
                 .HasColumnName("product_code");
             entity.Property(e => e.ProductionDate).HasColumnName("production_date");
+            entity.Property(e => e.RequisitionDate).HasColumnName("requisition_date");
             entity.Property(e => e.Remark)
                 .HasColumnType("text")
                 .HasColumnName("remark");

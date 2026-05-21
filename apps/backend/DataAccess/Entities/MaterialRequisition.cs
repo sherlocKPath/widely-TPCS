@@ -19,6 +19,8 @@ public partial class MaterialRequisition
 
     public DateOnly? ProductionDate { get; set; }
 
+    public DateOnly? RequisitionDate { get; set; }
+
     public string? ProductCode { get; set; }
 
     public decimal? Amount { get; set; }
