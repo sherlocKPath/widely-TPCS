@@ -85,6 +85,29 @@ public class DemoldController : ControllerBase
         }
     }
 
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        try
+        {
+            var result = await _demoldService.DeleteAsync(id);
+            if (!result)
+                return NotFound(ApiResponse<object>.Fail("ไม่พบข้อมูลบันทึกการแกะหรือลบไม่สำเร็จ"));
+
+            _logger.LogInformation("Demold deleted: Id={Id} By={User}", id, GetUsername());
+
+            return Ok(ApiResponse<bool>.Ok(true, "ลบบันทึกการแกะเรียบร้อยแล้ว"));
+        }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogWarning(
+                "Demold delete failed: Id={Id} By={User} Reason={Reason}",
+                id, GetUsername(), ex.Message);
+
+            return BadRequest(ApiResponse<string>.Fail(ex.Message));
+        }
+    }
+
     [HttpGet("lookup/job-orders")]
     public async Task<IActionResult> LookupJobOrders([FromQuery] string? search)
     {

@@ -21,6 +21,8 @@ export const demoldService = {
     api.get<ApiResponse<DemoldDetailDto>>(`/production/demolds/${id}`),
   save: (id: string, data: SaveDemoldRequest) =>
     api.put<ApiResponse<string>>(`/production/demolds/${id}`, data),
+  deleteDemold: (id: string) =>
+    api.delete<ApiResponse<boolean>>(`/production/demolds/${id}`),
   lookupJobOrders: (search?: string) =>
     api.get<ApiResponse<JobOrderLookupDto[]>>("/production/demolds/lookup/job-orders", {
       params: search ? { search } : undefined,

@@ -318,6 +318,24 @@ public class DemoldService : IDemoldService
         await _unitOfWork.SaveChangesAsync();
     }
 
+    public async Task<bool> DeleteAsync(Guid id)
+    {
+        var demold = await _unitOfWork.Repository<Demold>().Query()
+            .Include(d => d.DemoldItems)
+            .FirstOrDefaultAsync(d => d.Id == id);
+
+        if (demold == null) return false;
+
+        // ลบได้เฉพาะบันทึกที่ไม่มีรายการแล้ว — ต้องลบรายการ (Job) ออกให้หมดก่อน
+        if (demold.DemoldItems.Any())
+            throw new InvalidOperationException("ไม่สามารถลบได้ กรุณาลบรายการทั้งหมดออกจากบันทึกการแกะนี้ก่อน");
+
+        _unitOfWork.Repository<Demold>().Delete(demold);
+        await _unitOfWork.SaveChangesAsync();
+
+        return true;
+    }
+
     public async Task<List<JobOrderLookupDto>> LookupJobOrdersAsync(string? search)
     {
         var productLookup = await _thepvimolDb.VwProducts

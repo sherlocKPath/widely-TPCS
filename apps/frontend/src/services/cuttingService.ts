@@ -21,6 +21,8 @@ export const cuttingService = {
     api.get<ApiResponse<CuttingDetailDto>>(`/production/cuttings/${id}`),
   save: (id: string, data: SaveCuttingRequest) =>
     api.put<ApiResponse<string>>(`/production/cuttings/${id}`, data),
+  deleteCutting: (id: string) =>
+    api.delete<ApiResponse<boolean>>(`/production/cuttings/${id}`),
   lookupJobOrders: (search?: string) =>
     api.get<ApiResponse<JobOrderLookupDto[]>>("/production/cuttings/lookup/job-orders", {
       params: search ? { search } : undefined,

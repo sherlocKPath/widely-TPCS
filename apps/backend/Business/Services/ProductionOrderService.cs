@@ -467,6 +467,73 @@ public class ProductionOrderService : IProductionOrderService
         return true;
     }
 
+    public async Task<ProductionOrderDeleteInfoDto?> GetOrderDeleteInfoAsync(Guid orderId)
+    {
+        var order = await _unitOfWork.Repository<ProductionOrder>().Query()
+            .Include(p => p.JobOrder)
+            .FirstOrDefaultAsync(p => p.Id == orderId);
+
+        if (order?.JobOrder == null) return null;
+
+        var rollCount = await _unitOfWork.Repository<ProductionRecord>().Query()
+            .CountAsync(r => r.ProductionOrderId == orderId);
+
+        // ใช้ขั้นถัดไปหรือยัง (ระดับ job): ตัด / แกะ / เข้าคลัง
+        var hasDownstream = await _unitOfWork.Repository<JobOrder>().Query()
+            .Where(j => j.Id == order.JobOrderId)
+            .Select(j => j.CuttingItems.Any() || j.DemoldItems.Any() || j.GoodsReceiptItems.Any())
+            .FirstOrDefaultAsync();
+
+        return new ProductionOrderDeleteInfoDto
+        {
+            JobNo = order.JobOrder.JobNo,
+            StatusCode = order.JobOrder.JobStatus,
+            IsCompleted = order.JobOrder.JobStatus == CompletedStatus,
+            HasDownstream = hasDownstream,
+            RollCount = rollCount,
+        };
+    }
+
+    public async Task<bool> DeleteProductionOrderAsync(Guid orderId)
+    {
+        await EnsureProductionOrderEditableAsync(orderId); // บล็อกถ้า COMPLETED
+
+        var order = await _unitOfWork.Repository<ProductionOrder>().Query()
+            .FirstOrDefaultAsync(p => p.Id == orderId);
+
+        if (order == null) return false;
+
+        var jobOrderId = order.JobOrderId;
+
+        // ลบม้วน (ProductionRecord) ทั้งหมดของ order นี้ก่อน
+        var records = await _unitOfWork.Repository<ProductionRecord>().Query()
+            .Where(r => r.ProductionOrderId == orderId)
+            .ToListAsync();
+        foreach (var rec in records)
+            _unitOfWork.Repository<ProductionRecord>().Delete(rec);
+
+        _unitOfWork.Repository<ProductionOrder>().Delete(order);
+        await _unitOfWork.SaveChangesAsync();
+
+        // ถ้า job นี้ไม่เหลือ production order แล้ว → revert สถานะกลับเป็น MAT_ISSUED
+        var remainingOrders = await _unitOfWork.Repository<ProductionOrder>().Query()
+            .CountAsync(p => p.JobOrderId == jobOrderId);
+
+        if (remainingOrders == 0)
+        {
+            var jobOrder = await _unitOfWork.Repository<JobOrder>().Query()
+                .FirstOrDefaultAsync(j => j.Id == jobOrderId);
+            if (jobOrder != null && jobOrder.JobStatus != CompletedStatus)
+            {
+                jobOrder.JobStatus = "MAT_ISSUED";
+                _unitOfWork.Repository<JobOrder>().Update(jobOrder);
+                await _unitOfWork.SaveChangesAsync();
+            }
+        }
+
+        return true;
+    }
+
     public async Task<bool> UpdateProductionRecordAsync(Guid recordId, SaveProductionRecordRequest request)
     {
         await EnsureProductionRecordEditableAsync(recordId);

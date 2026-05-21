@@ -216,7 +216,9 @@ export default function WarehouseReportContent() {
             const ws = XLSX.utils.aoa_to_sheet([EXPORT_HEADERS, ...rows]);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Report");
-            XLSX.writeFile(wb, "Report_Warehouse_Vs_Demold.xlsx");
+            const d = new Date();
+            const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+            XLSX.writeFile(wb, `Warehouse_Report_${stamp}.xlsx`);
         } catch {
             alert("เกิดข้อผิดพลาดในการ Export");
         } finally {
@@ -243,7 +245,9 @@ export default function WarehouseReportContent() {
                 headStyles: { fillColor: [52, 114, 247] },
             });
 
-            doc.save("Report_Warehouse_Vs_Demold.pdf");
+            const d = new Date();
+            const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+            doc.save(`Warehouse_Report_${stamp}.pdf`);
         } catch {
             alert("เกิดข้อผิดพลาดในการ Export");
         } finally {

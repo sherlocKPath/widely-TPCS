@@ -21,15 +21,20 @@ export interface MoldingVsMaterialReport {
 }
 
 export interface MoldingVsMaterialItem {
+  // กุญแจจับคู่ 2 ฝั่ง (แสดงใน tooltip ไม่ได้เป็นคอลัมน์)
+  jobNo: string | null;
+
   // เบิกวัตถุดิบ (Material)
   materialDate: string | null;
   materialProductCode: string | null;
+  materialCode: string | null;
   materialLotNo: string | null;
   materialAmount: number;
 
   // ขึ้นรูป (Molding)
   moldingDate: string | null;
   moldingProductCode: string | null;
+  moldingMaterialCode: string | null;
   moldingLotNo: string | null;
   moldingRolls: number;
 

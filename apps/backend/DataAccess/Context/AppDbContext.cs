@@ -820,9 +820,22 @@ public partial class AppDbContext : DbContext
                 .HasMaxLength(50)
                 .HasColumnName("product_code");
             entity.Property(e => e.ProductionDate).HasColumnName("production_date");
+            entity.Property(e => e.RequisitionDate).HasColumnName("requisition_date");
             entity.Property(e => e.Remark)
                 .HasColumnType("text")
                 .HasColumnName("remark");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("created_at");
+            entity.Property(e => e.CreatedBy)
+                .HasMaxLength(45)
+                .HasColumnName("created_by");
+            entity.Property(e => e.UpdatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("updated_at");
+            entity.Property(e => e.UpdatedBy)
+                .HasMaxLength(45)
+                .HasColumnName("updated_by");
 
             entity.HasOne(d => d.JobOrder).WithMany(p => p.MaterialRequisitions)
                 .HasForeignKey(d => d.JobOrderId)

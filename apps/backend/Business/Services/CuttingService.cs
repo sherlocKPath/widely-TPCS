@@ -309,6 +309,24 @@ public class CuttingService : ICuttingService
         await _unitOfWork.SaveChangesAsync();
     }
 
+    public async Task<bool> DeleteAsync(Guid id)
+    {
+        var cutting = await _unitOfWork.Repository<Cutting>().Query()
+            .Include(c => c.CuttingItems)
+            .FirstOrDefaultAsync(c => c.Id == id);
+
+        if (cutting == null) return false;
+
+        // ลบได้เฉพาะบันทึกที่ไม่มีรายการแล้ว — ต้องลบรายการ (Job) ออกให้หมดก่อน
+        if (cutting.CuttingItems.Any())
+            throw new InvalidOperationException("ไม่สามารถลบได้ กรุณาลบรายการทั้งหมดออกจากบันทึกการตัดนี้ก่อน");
+
+        _unitOfWork.Repository<Cutting>().Delete(cutting);
+        await _unitOfWork.SaveChangesAsync();
+
+        return true;
+    }
+
     public async Task<List<JobOrderLookupDto>> LookupJobOrdersAsync(string? search)
     {
         var productLookup = await _thepvimolDb.VwProducts
