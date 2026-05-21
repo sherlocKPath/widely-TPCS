@@ -27,5 +27,13 @@ public partial class MaterialRequisition
 
     public string? LocationCode { get; set; }
 
+    public DateTime? CreatedAt { get; set; }
+
+    public string? CreatedBy { get; set; }
+
+    public DateTime? UpdatedAt { get; set; }
+
+    public string? UpdatedBy { get; set; }
+
     public virtual JobOrder JobOrder { get; set; } = null!;
 }

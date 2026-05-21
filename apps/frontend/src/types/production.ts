@@ -70,6 +70,8 @@ export interface MaterialRequisitionItemDto {
   productionDate: string | null;
   amount: number | null;
   remark: string | null;
+  createdAt: string | null;
+  createdBy: string | null;
 }
 
 export interface MaterialRequisitionDetailDto {

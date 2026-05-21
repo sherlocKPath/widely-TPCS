@@ -78,6 +78,11 @@ const emptyForm: LocalItemFormData = {
   remark: "",
 };
 
+/** แสดงวันที่จาก UTC timestamp เป็นวันที่ตามเวลาไทย (dd/MM/yyyy) ไม่ขึ้นกับ timezone ของ browser — สำคัญกับงานกะดึก */
+function formatBkkDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-GB", { timeZone: "Asia/Bangkok" });
+}
+
 export default function MaterialDetailContent({
   id,
 }: MaterialDetailContentProps) {
@@ -551,6 +556,7 @@ export default function MaterialDetailContent({
                   <th className={dt.th}>รหัสวัตถุดิบ</th>
                   <th className={dt.th}>Lot No.</th>
                   <th className={dt.thCenter}>วันที่ผลิตวัตถุดิบ</th>
+                  <th className={dt.thCenter}>วันที่เบิก</th>
                   <th className={dt.thCenter}>จำนวน (ม้วน)</th>
                   <th className={dt.th}>หมายเหตุ</th>
                 </tr>
@@ -558,7 +564,7 @@ export default function MaterialDetailContent({
               <tbody className={dt.tbody}>
                 {localItems.length === 0 && (
                   <tr>
-                    <td colSpan={7} className={dt.empty}>
+                    <td colSpan={8} className={dt.empty}>
                       ยังไม่มีรายการเบิกวัตถุดิบ กดปุ่ม
                       &quot;เพิ่มรายการเบิก&quot; เพื่อเริ่มสร้าง
                     </td>
@@ -605,6 +611,9 @@ export default function MaterialDetailContent({
                       {item.productionDate
                         ? format(new Date(item.productionDate), "dd/MM/yyyy")
                         : "-"}
+                    </td>
+                    <td className={dt.tdCenter}>
+                      {item.createdAt ? formatBkkDate(item.createdAt) : "-"}
                     </td>
                     <td
                       className={`${dt.tdCenter} font-bold text-orange-600 dark:text-orange-400`}

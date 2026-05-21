@@ -115,6 +115,8 @@ public class MaterialService : IMaterialService
                     ProductionDate = r.ProductionDate,
                     Amount         = r.Amount,
                     Remark         = r.Remark,
+                    CreatedAt      = AsUtc(r.CreatedAt),
+                    CreatedBy      = r.CreatedBy,
                 }).ToList(),
             });
         }
@@ -182,11 +184,13 @@ public class MaterialService : IMaterialService
                 ProductionDate = r.ProductionDate,
                 Amount         = r.Amount,
                 Remark         = r.Remark,
+                CreatedAt      = AsUtc(r.CreatedAt),
+                CreatedBy      = r.CreatedBy,
             }).ToList(),
         };
     }
 
-    public async Task CreateAsync(MaterialRequisitionSaveRequest request)
+    public async Task CreateAsync(MaterialRequisitionSaveRequest request, string? username)
     {
         var jobOrder = await _unitOfWork.Repository<JobOrder>().Query()
             .FirstOrDefaultAsync(j => j.Id == request.JobOrderId)
@@ -210,6 +214,8 @@ public class MaterialService : IMaterialService
                 ProductCode    = jobOrder.ProductCode,
                 Amount         = item.Amount,
                 Remark         = item.Remark,
+                CreatedAt      = DateTime.UtcNow,
+                CreatedBy      = username,
             });
         }
 
@@ -223,7 +229,7 @@ public class MaterialService : IMaterialService
         await _unitOfWork.SaveChangesAsync();
     }
 
-    public async Task UpdateAsync(Guid jobOrderId, MaterialRequisitionSaveRequest request)
+    public async Task UpdateAsync(Guid jobOrderId, MaterialRequisitionSaveRequest request, string? username)
     {
         var jobOrder = await _unitOfWork.Repository<JobOrder>().Query()
             .FirstOrDefaultAsync(j => j.Id == jobOrderId)
@@ -262,6 +268,8 @@ public class MaterialService : IMaterialService
                     entity.ProductionDate = item.ProductionDate;
                     entity.Amount         = item.Amount;
                     entity.Remark         = item.Remark;
+                    entity.UpdatedAt      = DateTime.UtcNow;
+                    entity.UpdatedBy      = username;
                     repo.Update(entity);
                 }
             }
@@ -281,6 +289,8 @@ public class MaterialService : IMaterialService
                     ProductCode    = jobOrder.ProductCode,
                     Amount         = item.Amount,
                     Remark         = item.Remark,
+                    CreatedAt      = DateTime.UtcNow,
+                    CreatedBy      = username,
                 });
             }
         }
@@ -295,7 +305,7 @@ public class MaterialService : IMaterialService
         await _unitOfWork.SaveChangesAsync();
     }
 
-    public async Task<MaterialRequisitionItemDto> AddItemAsync(Guid jobOrderId, MaterialRequisitionItemRequest item)
+    public async Task<MaterialRequisitionItemDto> AddItemAsync(Guid jobOrderId, MaterialRequisitionItemRequest item, string? username)
     {
         var jobOrder = await _unitOfWork.Repository<JobOrder>().Query()
             .FirstOrDefaultAsync(j => j.Id == jobOrderId)
@@ -315,6 +325,8 @@ public class MaterialService : IMaterialService
             ProductCode    = jobOrder.ProductCode,
             Amount         = item.Amount,
             Remark         = item.Remark,
+            CreatedAt      = DateTime.UtcNow,
+            CreatedBy      = username,
         };
 
         await _unitOfWork.Repository<MaterialRequisition>().AddAsync(entity);
@@ -342,10 +354,12 @@ public class MaterialService : IMaterialService
             ProductionDate = entity.ProductionDate,
             Amount         = entity.Amount,
             Remark         = entity.Remark,
+            CreatedAt      = AsUtc(entity.CreatedAt),
+            CreatedBy      = entity.CreatedBy,
         };
     }
 
-    public async Task UpdateItemAsync(Guid jobOrderId, Guid itemId, MaterialRequisitionItemRequest item)
+    public async Task UpdateItemAsync(Guid jobOrderId, Guid itemId, MaterialRequisitionItemRequest item, string? username)
     {
         var jobOrder = await _unitOfWork.Repository<JobOrder>().Query()
             .FirstOrDefaultAsync(j => j.Id == jobOrderId)
@@ -363,6 +377,8 @@ public class MaterialService : IMaterialService
         entity.ProductionDate = item.ProductionDate;
         entity.Amount         = item.Amount;
         entity.Remark         = item.Remark;
+        entity.UpdatedAt      = DateTime.UtcNow;
+        entity.UpdatedBy      = username;
 
         _unitOfWork.Repository<MaterialRequisition>().Update(entity);
         await _unitOfWork.SaveChangesAsync();
@@ -404,4 +420,8 @@ public class MaterialService : IMaterialService
             MatName = m.MatName,
         }).ToList();
     }
+
+    /// <summary>ค่าใน DB เป็น UTC (อ่านจาก MySQL ได้ Kind=Unspecified) → mark เป็น UTC เพื่อให้ JSON ออกมาพร้อม 'Z' ฝั่ง front จะได้แปลงเป็นเวลาไทยถูก</summary>
+    private static DateTime? AsUtc(DateTime? dt) =>
+        dt.HasValue ? DateTime.SpecifyKind(dt.Value, DateTimeKind.Utc) : null;
 }
