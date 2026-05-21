@@ -600,6 +600,9 @@ export default function MaterialsContent() {
                                       วันที่ผลิตวัตถุดิบ
                                     </th>
                                     <th className="px-6 py-2.5 text-center font-black uppercase">
+                                      วันที่เบิก
+                                    </th>
+                                    <th className="px-6 py-2.5 text-center font-black uppercase">
                                       จำนวน (ม้วน)
                                     </th>
                                     <th className="px-6 py-2.5 font-black uppercase">
@@ -626,6 +629,9 @@ export default function MaterialsContent() {
                                         <td className="px-6 py-3 text-center">
                                           {formatDate(item.productionDate)}
                                         </td>
+                                        <td className="px-6 py-3 text-center">
+                                          {formatDate(item.requisitionDate)}
+                                        </td>
                                         <td className="px-6 py-3 text-center font-black text-orange-600 dark:text-orange-400">
                                           {item.amount ?? 0}
                                         </td>
@@ -637,7 +643,7 @@ export default function MaterialsContent() {
                                   ) : (
                                     <tr>
                                       <td
-                                        colSpan={6}
+                                        colSpan={7}
                                         className="px-6 py-6 text-center text-gray-400 not-italic dark:text-gray-500"
                                       >
                                         ยังไม่มีรายการเบิกวัตถุดิบ
