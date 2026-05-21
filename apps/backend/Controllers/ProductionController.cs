@@ -152,6 +152,33 @@ public class ProductionController : ControllerBase
         }
     }
 
+    [HttpGet("{orderId:guid}/delete-info")]
+    public async Task<IActionResult> GetOrderDeleteInfo(Guid orderId)
+    {
+        var info = await _productionOrderService.GetOrderDeleteInfoAsync(orderId);
+        if (info == null)
+            return NotFound(ApiResponse<object>.Fail("ไม่พบรายการขึ้นรูป"));
+
+        return Ok(ApiResponse<ProductionOrderDeleteInfoDto>.Ok(info));
+    }
+
+    [HttpDelete("{orderId:guid}")]
+    public async Task<IActionResult> DeleteOrder(Guid orderId)
+    {
+        try
+        {
+            var result = await _productionOrderService.DeleteProductionOrderAsync(orderId);
+            if (!result)
+                return NotFound(ApiResponse<object>.Fail("ไม่พบรายการขึ้นรูปหรือลบไม่สำเร็จ"));
+
+            return Ok(ApiResponse<bool>.Ok(true, "ลบรายการขึ้นรูปเรียบร้อยแล้ว"));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ApiResponse<string>.Fail(ex.Message));
+        }
+    }
+
     [HttpDelete("records/{recordId:guid}")]
     public async Task<IActionResult> DeleteRecord(Guid recordId)
     {

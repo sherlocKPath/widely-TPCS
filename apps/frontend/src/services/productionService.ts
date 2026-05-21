@@ -6,6 +6,7 @@ import type {
   ProductionOrderGroupDto,
   ProductionOrderFilterParams,
   ProductionOrderDetail,
+  ProductionOrderDeleteInfo,
 } from "@/types/molding";
 
 export const productionService = {
@@ -105,4 +106,10 @@ export const productionService = {
 
   deleteProductionRecord: (recordId: string) =>
     api.delete<ApiResponse<boolean>>(`/production/orders/records/${recordId}`),
+
+  getOrderDeleteInfo: (orderId: string) =>
+    api.get<ApiResponse<ProductionOrderDeleteInfo>>(`/production/orders/${orderId}/delete-info`),
+
+  deleteProductionOrder: (orderId: string) =>
+    api.delete<ApiResponse<boolean>>(`/production/orders/${orderId}`),
 };
