@@ -19,6 +19,8 @@ public partial class MaterialRequisition
 
     public DateOnly? ProductionDate { get; set; }
 
+    public DateOnly? RequisitionDate { get; set; }
+
     public string? ProductCode { get; set; }
 
     public decimal? Amount { get; set; }
@@ -26,6 +28,14 @@ public partial class MaterialRequisition
     public string? Remark { get; set; }
 
     public string? LocationCode { get; set; }
+
+    public DateTime? CreatedAt { get; set; }
+
+    public string? CreatedBy { get; set; }
+
+    public DateTime? UpdatedAt { get; set; }
+
+    public string? UpdatedBy { get; set; }
 
     public virtual JobOrder JobOrder { get; set; } = null!;
 }

@@ -68,8 +68,11 @@ export interface MaterialRequisitionItemDto {
   locationCode: string | null;
   lotNo: string | null;
   productionDate: string | null;
+  requisitionDate: string | null;
   amount: number | null;
   remark: string | null;
+  createdAt: string | null;
+  createdBy: string | null;
 }
 
 export interface MaterialRequisitionDetailDto {
@@ -105,6 +108,7 @@ export interface MaterialRequisitionItemRequest {
   locationCode?: string;
   lotNo?: string;
   productionDate?: string;
+  requisitionDate?: string;
   amount?: number;
   remark?: string;
 }
@@ -155,6 +159,7 @@ export interface CutRecordItem {
 
 export interface DemoldRecordItem {
   demoldDate: string;
+  packSizeAmount: number;
   qtyA: number;
   qtyB: number;
   qtyDefect: number;

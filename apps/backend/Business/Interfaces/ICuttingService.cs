@@ -9,6 +9,7 @@ public interface ICuttingService
     Task<CreateCuttingResponse> CreateAsync(CreateCuttingRequest request);
     Task<CuttingDetailDto?> GetDetailAsync(Guid id);
     Task SaveAsync(Guid id, SaveCuttingRequest request);
+    Task<bool> DeleteAsync(Guid id);
     Task<List<JobOrderLookupDto>> LookupJobOrdersAsync(string? search);
     Task<List<MachineLookupDto>> LookupMachinesAsync();
     Task<List<MoldingTotalDto>> GetMoldingTotalsAsync(List<Guid> jobOrderIds, Guid? excludeCuttingId = null);

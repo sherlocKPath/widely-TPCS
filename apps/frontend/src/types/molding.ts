@@ -14,7 +14,7 @@ export interface ProductionOrderListItem {
   color: string | null;
   filmCode: string | null;
   remark: string | null;
-  recordCount: number;
+  rollQtyTotal: number;
 }
 
 export interface ProductionOrderGroupDto {
@@ -26,6 +26,14 @@ export interface ProductionOrderGroupDto {
   statusName: string;
   orderCount: number;
   orders: ProductionOrderListItem[];
+}
+
+export interface ProductionOrderDeleteInfo {
+  jobNo: string;
+  statusCode: string;
+  isCompleted: boolean;
+  hasDownstream: boolean;
+  rollCount: number;
 }
 
 export interface ProductionOrderFilterParams {
