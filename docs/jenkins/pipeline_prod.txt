@@ -53,6 +53,20 @@ pipeline {
             }
         }
 
+        stage('Deploy Frontend') {
+            steps {
+                sh '''
+                set -e
+                echo ">>> Deploy frontend to ${FRONTEND_PATH}"
+                sudo systemctl stop tpcs-frontend-prod || true
+                sudo rm -rf ${FRONTEND_PATH}
+                sudo mkdir -p ${FRONTEND_PATH}
+                sudo cp -r apps/frontend/. ${FRONTEND_PATH}/
+                sudo chown -R jenkins:jenkins ${FRONTEND_PATH}
+                '''
+            }
+        }
+
         stage('Restart Services') {
             steps {
                 sh '''
