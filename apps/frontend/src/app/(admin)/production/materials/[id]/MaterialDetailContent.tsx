@@ -270,11 +270,15 @@ export default function MaterialDetailContent({
 
     const matCode = String(formData.materialCode).trim();
     const lotNo = String(formData.lotNo).trim();
+    const prodDate = String(formData.productionDate).trim();
+    const reqDate = String(formData.requisitionDate).trim();
     const amtStr = String(formData.amount).trim();
 
     const missing: string[] = [];
     if (!matCode) missing.push("รหัสวัตถุดิบ");
     if (!lotNo) missing.push("Lot No.");
+    if (!prodDate) missing.push("วันที่ผลิตวัตถุดิบ");
+    if (!reqDate) missing.push("วันที่เบิก");
     if (!amtStr) missing.push("จำนวน");
 
     if (missing.length > 0) {
@@ -850,7 +854,7 @@ export default function MaterialDetailContent({
             <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
               {/* Production Date — exact styling like CuttingContent */}
               <div className={form.field}>
-                <label className={form.label}>วันที่ผลิตวัตถุดิบ</label>
+                <label className={form.label}>วันที่ผลิตวัตถุดิบ *</label>
                 <DatePickerModal
                   value={formData.productionDate}
                   onSelect={(v) =>
@@ -862,7 +866,7 @@ export default function MaterialDetailContent({
 
               {/* Withdrawal Date (วันที่เบิก) — แก้ไขได้, default = วันนี้ */}
               <div className={form.field}>
-                <label className={form.label}>วันที่เบิก</label>
+                <label className={form.label}>วันที่เบิก *</label>
                 <DatePickerModal
                   value={formData.requisitionDate}
                   onSelect={(v) =>
