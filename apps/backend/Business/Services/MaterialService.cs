@@ -65,6 +65,8 @@ public class MaterialService : IMaterialService
         // 4. Map เป็น DTO พร้อม apply item-level filters
         var hasItemFilter = !string.IsNullOrWhiteSpace(filter.MatId)
                          || !string.IsNullOrWhiteSpace(filter.LotNo)
+                         || filter.ReqStartDate.HasValue
+                         || filter.ReqEndDate.HasValue
                          || filter.StartDate.HasValue
                          || filter.EndDate.HasValue;
 
@@ -82,6 +84,14 @@ public class MaterialService : IMaterialService
             if (!string.IsNullOrWhiteSpace(filter.LotNo))
                 items = items.Where(r => r.LotNo != null &&
                     r.LotNo.Contains(filter.LotNo, StringComparison.OrdinalIgnoreCase));
+
+            if (filter.ReqStartDate.HasValue)
+                items = items.Where(r => r.RequisitionDate.HasValue &&
+                    r.RequisitionDate >= DateOnly.FromDateTime(filter.ReqStartDate.Value));
+
+            if (filter.ReqEndDate.HasValue)
+                items = items.Where(r => r.RequisitionDate.HasValue &&
+                    r.RequisitionDate <= DateOnly.FromDateTime(filter.ReqEndDate.Value));
 
             if (filter.StartDate.HasValue)
                 items = items.Where(r => r.ProductionDate >= DateOnly.FromDateTime(filter.StartDate.Value));

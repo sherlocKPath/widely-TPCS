@@ -42,6 +42,8 @@ const EMPTY_SEARCH = {
   productCode: "",
   matId: "",
   lotNo: "",
+  reqStartDate: "",
+  reqEndDate: "",
   startDate: "",
   endDate: "",
   status: "",
@@ -78,6 +80,8 @@ function readUrlState(): { page: number; search: typeof EMPTY_SEARCH } {
       productCode: params.get("productCode") || "",
       matId: params.get("matId") || "",
       lotNo: params.get("lotNo") || "",
+      reqStartDate: params.get("reqStartDate") || "",
+      reqEndDate: params.get("reqEndDate") || "",
       startDate: params.get("startDate") || "",
       endDate: params.get("endDate") || "",
       status: params.get("status") || "",
@@ -114,6 +118,10 @@ export default function MaterialsContent() {
       params.set("productCode", activeSearch.productCode);
     if (activeSearch.matId) params.set("matId", activeSearch.matId);
     if (activeSearch.lotNo) params.set("lotNo", activeSearch.lotNo);
+    if (activeSearch.reqStartDate)
+      params.set("reqStartDate", activeSearch.reqStartDate);
+    if (activeSearch.reqEndDate)
+      params.set("reqEndDate", activeSearch.reqEndDate);
     if (activeSearch.startDate)
       params.set("startDate", activeSearch.startDate);
     if (activeSearch.endDate) params.set("endDate", activeSearch.endDate);
@@ -145,6 +153,8 @@ export default function MaterialsContent() {
           params.productCode = filters.productCode.trim();
         if (filters.matId.trim()) params.matId = filters.matId.trim();
         if (filters.lotNo.trim()) params.lotNo = filters.lotNo.trim();
+        if (filters.reqStartDate) params.reqStartDate = filters.reqStartDate;
+        if (filters.reqEndDate) params.reqEndDate = filters.reqEndDate;
         if (filters.startDate) params.startDate = filters.startDate;
         if (filters.endDate) params.endDate = filters.endDate;
         if (filters.status) params.status = filters.status;
@@ -340,6 +350,32 @@ export default function MaterialsContent() {
                   placeholder="ระบุหมายเลข Lot"
                   className="focus:border-brand-500 focus:ring-brand-500 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none transition focus:ring-1 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
+              </div>
+
+              {/* วันที่เบิก (จาก – ถึง) */}
+              <div className="space-y-2">
+                <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">
+                  วันที่เบิก (จาก – ถึง)
+                </Label>
+                <div className="flex items-center gap-2">
+                  <DatePickerModal
+                    value={tempSearch.reqStartDate}
+                    onSelect={(v) =>
+                      setTempSearch((prev) => ({ ...prev, reqStartDate: v }))
+                    }
+                    placeholder="จากวันที่"
+                    maxDate={new Date()}
+                  />
+                  <span className="shrink-0 text-xs text-gray-400">–</span>
+                  <DatePickerModal
+                    value={tempSearch.reqEndDate}
+                    onSelect={(v) =>
+                      setTempSearch((prev) => ({ ...prev, reqEndDate: v }))
+                    }
+                    placeholder="ถึงวันที่"
+                    maxDate={new Date()}
+                  />
+                </div>
               </div>
 
               {/* วันที่ผลิตวัตถุดิบ (จาก – ถึง) */}

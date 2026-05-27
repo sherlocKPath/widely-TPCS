@@ -6,6 +6,8 @@ public class MaterialFilterRequest
     public string? ProductCode { get; set; }
     public string? MatId { get; set; }
     public string? LotNo { get; set; }
+    public DateTime? ReqStartDate { get; set; }
+    public DateTime? ReqEndDate { get; set; }
     public DateTime? StartDate { get; set; }
     public DateTime? EndDate { get; set; }
     public string? Status { get; set; }
