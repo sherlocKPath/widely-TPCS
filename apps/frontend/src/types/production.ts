@@ -54,6 +54,8 @@ export interface MaterialFilterParams {
   productCode?: string;
   matId?: string;
   lotNo?: string;
+  reqStartDate?: string;
+  reqEndDate?: string;
   startDate?: string;
   endDate?: string;
   status?: string;
