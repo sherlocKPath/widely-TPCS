@@ -193,7 +193,8 @@ public class ReportService : IReportService
                     MoldingLotNo = prodExists ? (string.IsNullOrEmpty(x.LotNo) ? null : x.LotNo) : null,
                     MoldingRolls = x.MoldingRolls,
 
-                    Difference = (matExists && prodExists) ? x.Difference : null
+                    // ตีฝั่งที่หายเป็น 0 แล้วคำนวณ — null เฉพาะกรณีหายทั้งคู่ (filter empty ตัดไปแล้ว)
+                    Difference = (matExists || prodExists) ? x.Difference : null
                 }
             };
         }).ToList();
@@ -372,7 +373,8 @@ public class ReportService : IReportService
                     DemoldJobNo = demoldExists ? jobNo : null,
                     DemoldTotalQty = x.DemoldQty,
 
-                    Difference = (whExists && demoldExists) ? x.Difference : null
+                    // ตีฝั่งที่หายเป็น 0 แล้วคำนวณ — null เฉพาะกรณีหายทั้งคู่ (filter empty ตัดไปแล้ว)
+                    Difference = (whExists || demoldExists) ? x.Difference : null
                 }
             };
         }).ToList();
