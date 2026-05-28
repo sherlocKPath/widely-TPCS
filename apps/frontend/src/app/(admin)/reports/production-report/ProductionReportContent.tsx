@@ -17,7 +17,8 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
 import Pagination from "@/components/ui/pagination/Pagination";
-import DatePickerModal from "@/components/ui/datepicker/DatePickerModal";
+import QuickDatePickerModal from "@/components/ui/datepicker/QuickDatePickerModal";
+import Checkbox from "@/components/form/input/Checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -61,6 +62,7 @@ const DEFAULT_SEARCH = {
     productCode: "",
     startDate: DEFAULT_DATES.startDate,
     endDate: DEFAULT_DATES.endDate,
+    excludeZeroDiff: true,
 };
 
 function formatNumber(n: number): string {
@@ -80,22 +82,6 @@ export default function ProductionReportContent() {
     const [sortField, setSortField] = useState<string | null>(null);
     const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
 
-    // Tooltip โชว์ Job No + รหัสสินค้า ตอน hover ที่ cell รหัสวัตถุดิบ / Lot No (ไม่ทำเป็นคอลัมน์ จะได้ไม่รก)
-    const [hoverTip, setHoverTip] = useState<{ jobNo: string; productCode: string; x: number; y: number } | null>(null);
-
-    const tipProps = (item: MoldingVsMaterialItem) => ({
-        onMouseEnter: (e: React.MouseEvent) =>
-            setHoverTip({
-                jobNo: item.jobNo || "–",
-                productCode: item.materialProductCode ?? item.moldingProductCode ?? "–",
-                x: e.clientX,
-                y: e.clientY,
-            }),
-        onMouseMove: (e: React.MouseEvent) =>
-            setHoverTip((prev) => (prev ? { ...prev, x: e.clientX, y: e.clientY } : prev)),
-        onMouseLeave: () => setHoverTip(null),
-    });
-
     const buildParams = useCallback(
         (filters: typeof DEFAULT_SEARCH, page: number, sf: string | null, sd: "asc" | "desc", pageSize: number = PAGE_SIZE): ReportFilterParams => {
             const params: ReportFilterParams = { page, pageSize };
@@ -104,6 +90,7 @@ export default function ProductionReportContent() {
                 params.productCode = filters.productCode.trim();
             if (filters.startDate) params.startDate = filters.startDate;
             if (filters.endDate) params.endDate = filters.endDate;
+            if (filters.excludeZeroDiff) params.excludeZeroDiff = true;
             if (sf) {
                 params.sortField = sf;
                 // Invert sort direction for 'difference' because we negated the value in the UI
@@ -187,13 +174,12 @@ export default function ProductionReportContent() {
     };
 
     const EXPORT_HEADERS = [
-        "วันที่เบิกม้วน",
+        "Job No",
         "รหัสวัตถุดิบ",
         "Lot No",
-        "จำนวนเบิก(ม้วน)",
+        "วันที่เบิก",
+        "จน.เบิกออก",
         "วันที่ผลิต",
-        "รหัสวัตถุดิบ",
-        "Lot No",
         "จน. ม้วนผลิต",
         "ผลต่าง",
     ];
@@ -202,13 +188,12 @@ export default function ProductionReportContent() {
         items.map((item) => {
             const diffValue = item.difference != null ? (item.difference === 0 ? 0 : -item.difference) : null;
             return [
+                item.jobNo || "-",
+                (item.materialCode ?? item.moldingMaterialCode) || "-",
+                (item.materialLotNo ?? item.moldingLotNo) || "-",
                 item.materialDate || "-",
-                item.materialCode || "-",
-                item.materialLotNo || "-",
                 item.materialAmount > 0 ? item.materialAmount : "-",
                 item.moldingDate || "-",
-                item.moldingMaterialCode || "-",
-                item.moldingLotNo || "-",
                 item.moldingRolls > 0 ? item.moldingRolls : "-",
                 diffValue != null ? diffValue : "-",
             ];
@@ -363,7 +348,7 @@ export default function ProductionReportContent() {
                                 <Label className="text-xs font-bold text-gray-600 dark:text-gray-400">วันที่ (จาก – ถึง)</Label>
                                 <div className="flex items-center gap-2">
                                     <div className="flex-1">
-                                        <DatePickerModal
+                                        <QuickDatePickerModal
                                             value={tempSearch.startDate}
                                             onSelect={(date) => handleDateChange("startDate", date)}
                                             placeholder="DD/MM/YYYY"
@@ -371,7 +356,7 @@ export default function ProductionReportContent() {
                                     </div>
                                     <span className="shrink-0 text-xs text-gray-400">-</span>
                                     <div className="flex-1">
-                                        <DatePickerModal
+                                        <QuickDatePickerModal
                                             value={tempSearch.endDate}
                                             onSelect={(date) => handleDateChange("endDate", date)}
                                             placeholder="DD/MM/YYYY"
@@ -380,19 +365,28 @@ export default function ProductionReportContent() {
                                 </div>
                             </div>
                         </div>
-                        <div className="mt-6 flex justify-end gap-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={handleClearSearch}
-                            >
-                                <RotateCcw className="h-4 w-4" />
-                                ล้างค่า
-                            </Button>
-                            <Button type="submit">
-                                <Search className="h-4 w-4" />
-                                ค้นหา
-                            </Button>
+                        <div className="mt-6 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <Checkbox
+                                label="ซ่อนแถวที่ผลต่าง = 0"
+                                checked={tempSearch.excludeZeroDiff}
+                                onChange={(checked) =>
+                                    setTempSearch((prev) => ({ ...prev, excludeZeroDiff: checked }))
+                                }
+                            />
+                            <div className="flex justify-end gap-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={handleClearSearch}
+                                >
+                                    <RotateCcw className="h-4 w-4" />
+                                    ล้างค่า
+                                </Button>
+                                <Button type="submit">
+                                    <Search className="h-4 w-4" />
+                                    ค้นหา
+                                </Button>
+                            </div>
                         </div>
                     </form>
                 )}
@@ -401,10 +395,13 @@ export default function ProductionReportContent() {
                     <table className={dt.table}>
                         <thead className={dt.thead}>
                             <tr>
-                                <th colSpan={4} className="border-b border-r border-gray-200 bg-blue-50 px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-blue-700 dark:border-gray-700 dark:bg-blue-900/20 dark:text-blue-400">
+                                <SortableTh field="jobNo" label="Job No" current={sortField} dir={sortDir} onSort={handleSort} center rowSpan={2} />
+                                <SortableTh field="materialCode" label="รหัสวัตถุดิบ" current={sortField} dir={sortDir} onSort={handleSort} center rowSpan={2} />
+                                <SortableTh field="lotNo" label="Lot No" current={sortField} dir={sortDir} onSort={handleSort} center rowSpan={2} />
+                                <th colSpan={2} className="border-b border-r border-gray-200 bg-blue-50 px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-blue-700 dark:border-gray-700 dark:bg-blue-900/20 dark:text-blue-400">
                                     ข้อมูลการเบิกวัตถุดิบ
                                 </th>
-                                <th colSpan={4} className="border-b border-r border-gray-200 bg-emerald-50 px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-emerald-700 dark:border-gray-700 dark:bg-emerald-900/20 dark:text-emerald-400">
+                                <th colSpan={2} className="border-b border-r border-gray-200 bg-emerald-50 px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-emerald-700 dark:border-gray-700 dark:bg-emerald-900/20 dark:text-emerald-400">
                                     ข้อมูลการผลิต
                                 </th>
                                 <th colSpan={1} className="border-b border-gray-200 bg-amber-50 px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-amber-700 dark:border-gray-700 dark:bg-amber-900/20 dark:text-amber-400">
@@ -412,13 +409,9 @@ export default function ProductionReportContent() {
                                 </th>
                             </tr>
                             <tr>
-                                <SortableTh field="materialDate" label="วันที่เบิกม้วน" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="materialCode" label="รหัสวัตถุดิบ" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="materialLotNo" label="Lot No" current={sortField} dir={sortDir} onSort={handleSort} center />
+                                <SortableTh field="materialDate" label="วันที่เบิก" current={sortField} dir={sortDir} onSort={handleSort} center />
                                 <SortableTh field="materialAmount" label="จน.เบิกออก" current={sortField} dir={sortDir} onSort={handleSort} center />
                                 <SortableTh field="moldingDate" label="วันที่ผลิต" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="moldingMaterialCode" label="รหัสวัตถุดิบ" current={sortField} dir={sortDir} onSort={handleSort} center />
-                                <SortableTh field="moldingLotNo" label="Lot No" current={sortField} dir={sortDir} onSort={handleSort} center />
                                 <SortableTh field="moldingRolls" label="จน. ม้วนผลิต" current={sortField} dir={sortDir} onSort={handleSort} center />
                                 <SortableTh field="difference" label="ผลต่าง" current={sortField} dir={sortDir} onSort={handleSort} center />
                             </tr>
@@ -426,7 +419,7 @@ export default function ProductionReportContent() {
                         <tbody className={dt.tbody}>
                             {isLoading ? (
                                 <tr>
-                                    <td colSpan={9} className={dt.empty}>
+                                    <td colSpan={8} className={dt.empty}>
                                         <div className="flex flex-col items-center gap-3">
                                             <div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-blue-500" />
                                             <span>กำลังโหลดข้อมูลรายงาน...</span>
@@ -435,22 +428,26 @@ export default function ProductionReportContent() {
                                 </tr>
                             ) : error ? (
                                 <tr>
-                                    <td colSpan={9} className={dt.empty}>
+                                    <td colSpan={8} className={dt.empty}>
                                         <span className="text-error-500">{error}</span>
                                     </td>
                                 </tr>
                             ) : items.length > 0 ? (
                                 items.map((item, idx) => (
                                     <tr key={idx} className={dt.tr}>
+                                        <td className={`${dt.tdCenter} font-bold`}>
+                                            {item.jobNo || <span className="text-xs text-gray-400">–</span>}
+                                        </td>
+                                        <td className={`${dt.tdCenter} font-bold`}>
+                                            {(item.materialCode ?? item.moldingMaterialCode) || <span className="text-xs text-gray-400">–</span>}
+                                        </td>
+                                        <td className={dt.tdCenter}>
+                                            {(item.materialLotNo ?? item.moldingLotNo) || <span className="text-xs text-gray-400">–</span>}
+                                        </td>
+
                                         {/* ── ฝั่งเบิกวัตถุดิบ ── */}
                                         <td className={dt.tdCenter}>
                                             {item.materialDate || <span className="text-xs text-gray-400">–</span>}
-                                        </td>
-                                        <td className={`${dt.tdCenter} font-bold cursor-help`} {...tipProps(item)}>
-                                            {item.materialCode || <span className="text-xs text-gray-400">–</span>}
-                                        </td>
-                                        <td className={`${dt.tdCenter} cursor-help`} {...tipProps(item)}>
-                                            {item.materialLotNo || <span className="text-xs text-gray-400">–</span>}
                                         </td>
                                         <td className={dt.tdCenter}>
                                             {item.materialAmount > 0 ? (
@@ -461,12 +458,6 @@ export default function ProductionReportContent() {
                                         {/* ── ฝั่งขึ้นรูป ── */}
                                         <td className={dt.tdCenter}>
                                             {item.moldingDate || <span className="text-xs text-gray-400">–</span>}
-                                        </td>
-                                        <td className={`${dt.tdCenter} font-bold cursor-help`} {...tipProps(item)}>
-                                            {item.moldingMaterialCode || <span className="text-xs text-gray-400">–</span>}
-                                        </td>
-                                        <td className={`${dt.tdCenter} cursor-help`} {...tipProps(item)}>
-                                            {item.moldingLotNo || <span className="text-xs text-gray-400">–</span>}
                                         </td>
                                         <td className={dt.tdCenter}>
                                             {item.moldingRolls > 0 ? (
@@ -495,7 +486,7 @@ export default function ProductionReportContent() {
                                 ))
                             ) : (
                                 <tr>
-                                    <td colSpan={9} className={dt.empty}>ไม่พบข้อมูลที่ค้นหา...</td>
+                                    <td colSpan={8} className={dt.empty}>ไม่พบข้อมูลที่ค้นหา...</td>
                                 </tr>
                             )}
                         </tbody>
@@ -513,21 +504,6 @@ export default function ProductionReportContent() {
                 )}
             </div>
 
-            {hoverTip && (
-                <div
-                    className="pointer-events-none fixed z-[9999] rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs shadow-lg dark:border-gray-700 dark:bg-gray-800"
-                    style={{ left: Math.min(hoverTip.x + 14, window.innerWidth - 220), top: hoverTip.y + 14 }}
-                >
-                    <div className="flex items-center gap-1.5">
-                        <span className="font-semibold text-gray-500 dark:text-gray-400">Job No:</span>
-                        <span className="font-bold text-gray-800 dark:text-white">{hoverTip.jobNo}</span>
-                    </div>
-                    <div className="mt-0.5 flex items-center gap-1.5">
-                        <span className="font-semibold text-gray-500 dark:text-gray-400">รหัสสินค้า:</span>
-                        <span className="font-bold text-gray-800 dark:text-white">{hoverTip.productCode}</span>
-                    </div>
-                </div>
-            )}
         </div>
     );
 }
@@ -539,10 +515,11 @@ interface SortableThProps {
     dir: "asc" | "desc";
     onSort: (field: string) => void;
     center?: boolean;
+    rowSpan?: number;
 }
 
-const SortableTh: React.FC<SortableThProps> = ({ field, label, current, dir, onSort, center }) => (
-    <th className={`${center ? dt.thCenter : dt.th} cursor-pointer select-none transition-colors hover:text-gray-900 dark:hover:text-white`} onClick={() => onSort(field)}>
+const SortableTh: React.FC<SortableThProps> = ({ field, label, current, dir, onSort, center, rowSpan }) => (
+    <th rowSpan={rowSpan} className={`${center ? dt.thCenter : dt.th} cursor-pointer select-none transition-colors hover:text-gray-900 dark:hover:text-white`} onClick={() => onSort(field)}>
         <div className={`inline-flex items-center gap-1 ${center ? "justify-center" : ""}`}>
             <span>{label}</span>
             <ArrowUpDown size={12} className={current === field ? (dir === "asc" ? "text-brand-500 rotate-0" : "text-brand-500 rotate-180") : "text-gray-300 dark:text-gray-600"} />

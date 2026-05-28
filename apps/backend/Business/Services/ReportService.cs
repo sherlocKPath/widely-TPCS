@@ -56,57 +56,64 @@ public class ReportService : IReportService
         var materials = await matQuery.ToListAsync();
         var productions = await prodQuery.ToListAsync();
 
-        // ── Group Material by (JobNo, MaterialCode, LotNo) ──
+        // ── Group Material by (JobNo, MaterialCode, LotNo, RequisitionDate) ──
+        // วันเบิกต่างกัน → คนละกลุ่ม (เพื่อให้ผู้ใช้เห็นว่ามีคู่ที่ "หลงวัน")
         var matGroups = materials
             .GroupBy(m => new
             {
                 JobNo = m.JobNo ?? m.JobOrder?.JobNo ?? "",
                 MaterialCode = m.MaterialCode ?? "",
-                LotNo = m.LotNo ?? ""
+                LotNo = m.LotNo ?? "",
+                Date = m.RequisitionDate
             })
             .Select(g => new
             {
                 g.Key.JobNo,
                 g.Key.MaterialCode,
                 g.Key.LotNo,
+                g.Key.Date,
                 ProductCode = g.First().ProductCode
                     ?? g.First().JobOrder?.ProductCode ?? "",
-                MinDate = g.Min(x => x.ProductionDate),
                 TotalAmount = g.Sum(x => x.Amount ?? 0)
             })
             .ToList();
 
-        // ── Group Production by (JobNo, MaterialCode from JobOrder, LotNo) ──
+        // ── Group Production by (JobNo, MaterialCode from JobOrder, LotNo, ProductionDate) ──
         var prodGroups = productions
-            .GroupBy(r => new
+            .Select(r => new
             {
-                JobNo = r.ProductionOrder.JobOrder!.JobNo,
-                MaterialCode = r.ProductionOrder.JobOrder!.MaterialCode ?? "",
-                LotNo = r.LotNo ?? ""
+                Record = r,
+                EffectiveDate = (DateOnly?)(r.ProductionDate ?? r.ProductionOrder.ProductionDate)
+            })
+            .GroupBy(x => new
+            {
+                JobNo = x.Record.ProductionOrder.JobOrder!.JobNo,
+                MaterialCode = x.Record.ProductionOrder.JobOrder!.MaterialCode ?? "",
+                LotNo = x.Record.LotNo ?? "",
+                Date = x.EffectiveDate
             })
             .Select(g => new
             {
                 g.Key.JobNo,
                 g.Key.MaterialCode,
                 g.Key.LotNo,
-                ProductCode = g.First().ProductionOrder.JobOrder!.ProductCode,
-                // ProductionRecord.ProductionDate may be null; fall back to the order's date
-                MinDate = g.Min(x => x.ProductionDate ?? x.ProductionOrder.ProductionDate),
+                g.Key.Date,
+                ProductCode = g.First().Record.ProductionOrder.JobOrder!.ProductCode,
                 // จน.ม้วนผลิต = ผลรวม RollQty (ทศนิยม) ไม่ใช่จำนวนเรคคอร์ด
-                RollQtySum = g.Sum(x => x.RollQty ?? 0m)
+                RollQtySum = g.Sum(x => x.Record.RollQty ?? 0m)
             })
             .ToList();
 
-        // ── Full outer join on (JobNo, MaterialCode, LotNo) ──
+        // ── Full outer join on (JobNo, MaterialCode, LotNo, Date) ──
         var allKeys = matGroups
-            .Select(m => (m.JobNo, m.MaterialCode, m.LotNo))
-            .Union(prodGroups.Select(p => (p.JobNo, p.MaterialCode, p.LotNo)))
+            .Select(m => (m.JobNo, m.MaterialCode, m.LotNo, m.Date))
+            .Union(prodGroups.Select(p => (p.JobNo, p.MaterialCode, p.LotNo, p.Date)))
             .ToList();
 
         var matDict = matGroups.ToDictionary(
-            m => (m.JobNo, m.MaterialCode, m.LotNo));
+            m => (m.JobNo, m.MaterialCode, m.LotNo, m.Date));
         var prodDict = prodGroups.ToDictionary(
-            p => (p.JobNo, p.MaterialCode, p.LotNo));
+            p => (p.JobNo, p.MaterialCode, p.LotNo, p.Date));
 
         var combined = allKeys.Select(key =>
         {
@@ -122,28 +129,23 @@ public class ReportService : IReportService
                 ProductCode = mat?.ProductCode ?? prod?.ProductCode ?? "",
                 key.MaterialCode,
                 key.LotNo,
-                MaterialDate = mat?.MinDate,
-                MoldingDate = prod?.MinDate,
+                key.Date,
+                HasMaterial = mat != null,
+                HasProduction = prod != null,
                 MaterialAmount = materialAmount,
                 MoldingRolls = moldingRolls,
                 Difference = materialAmount - moldingRolls
             };
         }).ToList();
 
-        // ── Date filter (show row if MaterialDate OR MoldingDate is in range) ──
+        // ── Date filter (row's Date in range) ──
         if (!string.IsNullOrWhiteSpace(filter.StartDate) && DateOnly.TryParse(filter.StartDate, out var sd))
         {
-            combined = combined.Where(x =>
-                (x.MaterialDate.HasValue && x.MaterialDate >= sd) ||
-                (x.MoldingDate.HasValue && x.MoldingDate >= sd)
-            ).ToList();
+            combined = combined.Where(x => x.Date.HasValue && x.Date >= sd).ToList();
         }
         if (!string.IsNullOrWhiteSpace(filter.EndDate) && DateOnly.TryParse(filter.EndDate, out var ed))
         {
-            combined = combined.Where(x =>
-                (x.MaterialDate.HasValue && x.MaterialDate <= ed) ||
-                (x.MoldingDate.HasValue && x.MoldingDate <= ed)
-            ).ToList();
+            combined = combined.Where(x => x.Date.HasValue && x.Date <= ed).ToList();
         }
 
         // ── Filter out empty rows ──
@@ -151,14 +153,19 @@ public class ReportService : IReportService
             .Where(x => x.MaterialAmount > 0 || x.MoldingRolls > 0)
             .ToList();
 
-        // ── Build DTOs with sort fields ──
-        var hasMat = combined.ToDictionary(x => (x.JobNo, x.MaterialCode, x.LotNo), x => x.MaterialAmount > 0);
-        var hasProd = combined.ToDictionary(x => (x.JobNo, x.MaterialCode, x.LotNo), x => x.MoldingRolls > 0);
+        // ── Exclude rows where both sides match exactly (Difference = 0) ──
+        // เก็บแถวที่มีฝั่งเดียว (null diff ใน DTO) เพราะยังเป็นสิ่งที่ผู้ใช้ต้องเห็น
+        if (filter.ExcludeZeroDiff)
+        {
+            combined = combined.Where(x => x.Difference != 0m).ToList();
+        }
 
+        // ── Build DTOs with sort fields ──
         var withDtos = combined.Select(x =>
         {
             var matExists = x.MaterialAmount > 0;
             var prodExists = x.MoldingRolls > 0;
+            var displayDate = x.Date?.ToString("dd/MM/yyyy");
 
             return new
             {
@@ -166,21 +173,21 @@ public class ReportService : IReportService
                 x.ProductCode,
                 x.MaterialCode,
                 x.LotNo,
-                x.MaterialDate,
-                x.MoldingDate,
+                MaterialDate = matExists ? x.Date : null,
+                MoldingDate = prodExists ? x.Date : null,
                 Dto = new MoldingVsMaterialItemDto
                 {
                     JobNo = string.IsNullOrEmpty(x.JobNo) ? null : x.JobNo,
 
                     // Material side — populate only when material exists
-                    MaterialDate = matExists ? x.MaterialDate?.ToString("dd/MM/yyyy") : null,
+                    MaterialDate = matExists ? displayDate : null,
                     MaterialProductCode = matExists ? (string.IsNullOrEmpty(x.ProductCode) ? null : x.ProductCode) : null,
                     MaterialCode = matExists ? (string.IsNullOrEmpty(x.MaterialCode) ? null : x.MaterialCode) : null,
                     MaterialLotNo = matExists ? (string.IsNullOrEmpty(x.LotNo) ? null : x.LotNo) : null,
                     MaterialAmount = x.MaterialAmount,
 
                     // Molding side — populate only when molding exists
-                    MoldingDate = prodExists ? x.MoldingDate?.ToString("dd/MM/yyyy") : null,
+                    MoldingDate = prodExists ? displayDate : null,
                     MoldingProductCode = prodExists ? (string.IsNullOrEmpty(x.ProductCode) ? null : x.ProductCode) : null,
                     MoldingMaterialCode = prodExists ? (string.IsNullOrEmpty(x.MaterialCode) ? null : x.MaterialCode) : null,
                     MoldingLotNo = prodExists ? (string.IsNullOrEmpty(x.LotNo) ? null : x.LotNo) : null,
@@ -197,18 +204,15 @@ public class ReportService : IReportService
 
         var ordered = sf switch
         {
-            "materialdate" => isDesc ? withDtos.OrderByDescending(x => x.MaterialDate) : withDtos.OrderBy(x => x.MaterialDate),
-            "materialproductcode" => isDesc ? withDtos.OrderByDescending(x => x.ProductCode) : withDtos.OrderBy(x => x.ProductCode),
+            "jobno" => isDesc ? withDtos.OrderByDescending(x => x.JobNo) : withDtos.OrderBy(x => x.JobNo),
             "materialcode" => isDesc ? withDtos.OrderByDescending(x => x.MaterialCode) : withDtos.OrderBy(x => x.MaterialCode),
-            "materiallotno" => isDesc ? withDtos.OrderByDescending(x => x.LotNo) : withDtos.OrderBy(x => x.LotNo),
+            "lotno" => isDesc ? withDtos.OrderByDescending(x => x.LotNo) : withDtos.OrderBy(x => x.LotNo),
+            "materialdate" => isDesc ? withDtos.OrderByDescending(x => x.MaterialDate) : withDtos.OrderBy(x => x.MaterialDate),
             "materialamount" => isDesc ? withDtos.OrderByDescending(x => x.Dto.MaterialAmount) : withDtos.OrderBy(x => x.Dto.MaterialAmount),
             "moldingdate" => isDesc ? withDtos.OrderByDescending(x => x.MoldingDate) : withDtos.OrderBy(x => x.MoldingDate),
-            "moldingproductcode" => isDesc ? withDtos.OrderByDescending(x => x.ProductCode) : withDtos.OrderBy(x => x.ProductCode),
-            "moldingmaterialcode" => isDesc ? withDtos.OrderByDescending(x => x.MaterialCode) : withDtos.OrderBy(x => x.MaterialCode),
-            "moldinglotno" => isDesc ? withDtos.OrderByDescending(x => x.LotNo) : withDtos.OrderBy(x => x.LotNo),
             "moldingrolls" => isDesc ? withDtos.OrderByDescending(x => x.Dto.MoldingRolls) : withDtos.OrderBy(x => x.Dto.MoldingRolls),
             "difference" => isDesc ? withDtos.OrderByDescending(x => x.Dto.Difference) : withDtos.OrderBy(x => x.Dto.Difference),
-            _ => withDtos.OrderByDescending(x => x.MaterialDate).ThenBy(x => x.ProductCode).ThenBy(x => x.LotNo),
+            _ => withDtos.OrderByDescending(x => x.MaterialDate ?? x.MoldingDate).ThenBy(x => x.ProductCode).ThenBy(x => x.LotNo),
         };
 
         var allItems = ordered.Select(x => x.Dto).ToList();
@@ -253,46 +257,49 @@ public class ReportService : IReportService
         var whItems = await whQuery.ToListAsync();
         var demoldItems = await demoldQuery.ToListAsync();
 
-        // ── Group Warehouse by (ProductCode, JobNo) ──
+        // ── Group Warehouse by (ProductCode, JobNo, ReceiptDate) ──
+        // วันรับเข้าต่างกัน → คนละกลุ่ม (เพื่อให้ผู้ใช้เห็นว่ามีคู่ที่ "หลงวัน")
         var whGroups = whItems
             .GroupBy(w => new
             {
                 ProductCode = w.ProductCode ?? "",
-                JobNo = w.JobOrder?.JobNo ?? ""
+                JobNo = w.JobOrder?.JobNo ?? "",
+                Date = w.GoodsReceipt?.ReceiptDate
             })
             .Select(g => new
             {
                 g.Key.ProductCode,
                 g.Key.JobNo,
-                MinDate = g.Min(x => x.GoodsReceipt?.ReceiptDate),
+                g.Key.Date,
                 TotalPcs = g.Sum(x => x.PieceQty ?? 0)
             })
             .ToList();
 
-        // ── Group Demold by (ProductCode, JobNo) — SUM(DemoldStaff.QtySum × PackSizeAmount) = ชิ้น ──
+        // ── Group Demold by (ProductCode, JobNo, DemoldDate) — SUM(DemoldStaff.QtySum × PackSizeAmount) = ชิ้น ──
         var demoldGroups = demoldItems
             .GroupBy(di => new
             {
                 ProductCode = di.ProductCode ?? "",
-                JobNo = di.JobNo ?? ""
+                JobNo = di.JobNo ?? "",
+                Date = di.Demold?.DemoldDate
             })
             .Select(g => new
             {
                 g.Key.ProductCode,
                 g.Key.JobNo,
-                MinDate = g.Min(di => di.Demold?.DemoldDate),
+                g.Key.Date,
                 TotalQty = g.Sum(di => di.DemoldStaffs.Sum(ds => (ds.QtySum ?? 0)) * di.PackSizeAmount)
             })
             .ToList();
 
-        // ── Full outer join on (ProductCode, JobNo) ──
+        // ── Full outer join on (ProductCode, JobNo, Date) ──
         var allKeys = whGroups
-            .Select(w => (w.ProductCode, w.JobNo))
-            .Union(demoldGroups.Select(d => (d.ProductCode, d.JobNo)))
+            .Select(w => (w.ProductCode, w.JobNo, w.Date))
+            .Union(demoldGroups.Select(d => (d.ProductCode, d.JobNo, d.Date)))
             .ToList();
 
-        var whDict = whGroups.ToDictionary(w => (w.ProductCode, w.JobNo));
-        var demoldDict = demoldGroups.ToDictionary(d => (d.ProductCode, d.JobNo));
+        var whDict = whGroups.ToDictionary(w => (w.ProductCode, w.JobNo, w.Date));
+        var demoldDict = demoldGroups.ToDictionary(d => (d.ProductCode, d.JobNo, d.Date));
 
         var combined = allKeys.Select(key =>
         {
@@ -306,28 +313,23 @@ public class ReportService : IReportService
             {
                 key.ProductCode,
                 key.JobNo,
-                WarehouseDate = wh?.MinDate,
-                DemoldDate = demold?.MinDate,
+                key.Date,
+                HasWarehouse = wh != null,
+                HasDemold = demold != null,
                 WarehousePcs = warehousePcs,
                 DemoldQty = demoldQty,
                 Difference = warehousePcs - demoldQty
             };
         }).ToList();
 
-        // ── Date filter (show row if WarehouseDate OR DemoldDate is in range) ──
+        // ── Date filter (row's Date in range) ──
         if (!string.IsNullOrWhiteSpace(filter.StartDate) && DateOnly.TryParse(filter.StartDate, out var sd))
         {
-            combined = combined.Where(x =>
-                (x.WarehouseDate.HasValue && x.WarehouseDate >= sd) ||
-                (x.DemoldDate.HasValue && x.DemoldDate >= sd)
-            ).ToList();
+            combined = combined.Where(x => x.Date.HasValue && x.Date >= sd).ToList();
         }
         if (!string.IsNullOrWhiteSpace(filter.EndDate) && DateOnly.TryParse(filter.EndDate, out var ed))
         {
-            combined = combined.Where(x =>
-                (x.WarehouseDate.HasValue && x.WarehouseDate <= ed) ||
-                (x.DemoldDate.HasValue && x.DemoldDate <= ed)
-            ).ToList();
+            combined = combined.Where(x => x.Date.HasValue && x.Date <= ed).ToList();
         }
 
         // ── Filter out empty rows ──
@@ -335,29 +337,37 @@ public class ReportService : IReportService
             .Where(x => x.WarehousePcs > 0 || x.DemoldQty > 0)
             .ToList();
 
+        // ── Exclude rows where both sides match exactly (Difference = 0) ──
+        // เก็บแถวที่มีฝั่งเดียว (null diff ใน DTO) เพราะยังเป็นสิ่งที่ผู้ใช้ต้องเห็น
+        if (filter.ExcludeZeroDiff)
+        {
+            combined = combined.Where(x => x.Difference != 0).ToList();
+        }
+
         // ── Build DTOs with sort fields ──
         var withDtos = combined.Select(x =>
         {
             var whExists = x.WarehousePcs > 0;
             var demoldExists = x.DemoldQty > 0;
             var jobNo = string.IsNullOrEmpty(x.JobNo) ? "-" : x.JobNo;
+            var displayDate = x.Date?.ToString("dd/MM/yyyy");
 
             return new
             {
                 x.ProductCode,
                 x.JobNo,
-                x.WarehouseDate,
-                x.DemoldDate,
+                WarehouseDate = whExists ? x.Date : null,
+                DemoldDate = demoldExists ? x.Date : null,
                 Dto = new DemoldVsWarehouseItemDto
                 {
                     // Warehouse side
-                    WarehouseDate = whExists ? x.WarehouseDate?.ToString("dd/MM/yyyy") : null,
+                    WarehouseDate = whExists ? displayDate : null,
                     WarehouseProductCode = whExists ? (string.IsNullOrEmpty(x.ProductCode) ? null : x.ProductCode) : null,
                     WarehouseJobNo = whExists ? jobNo : null,
                     WarehouseTotalPcs = x.WarehousePcs,
 
                     // Demold side
-                    DemoldDate = demoldExists ? x.DemoldDate?.ToString("dd/MM/yyyy") : null,
+                    DemoldDate = demoldExists ? displayDate : null,
                     DemoldProductCode = demoldExists ? (string.IsNullOrEmpty(x.ProductCode) ? null : x.ProductCode) : null,
                     DemoldJobNo = demoldExists ? jobNo : null,
                     DemoldTotalQty = x.DemoldQty,
@@ -373,16 +383,14 @@ public class ReportService : IReportService
 
         var ordered = sf switch
         {
+            "jobno" => isDesc ? withDtos.OrderByDescending(x => x.JobNo) : withDtos.OrderBy(x => x.JobNo),
+            "productcode" => isDesc ? withDtos.OrderByDescending(x => x.ProductCode) : withDtos.OrderBy(x => x.ProductCode),
             "warehousedate" => isDesc ? withDtos.OrderByDescending(x => x.WarehouseDate) : withDtos.OrderBy(x => x.WarehouseDate),
-            "warehouseproductcode" => isDesc ? withDtos.OrderByDescending(x => x.ProductCode) : withDtos.OrderBy(x => x.ProductCode),
-            "warehousejobno" => isDesc ? withDtos.OrderByDescending(x => x.JobNo) : withDtos.OrderBy(x => x.JobNo),
             "warehousetotalpcs" => isDesc ? withDtos.OrderByDescending(x => x.Dto.WarehouseTotalPcs) : withDtos.OrderBy(x => x.Dto.WarehouseTotalPcs),
             "demolddate" => isDesc ? withDtos.OrderByDescending(x => x.DemoldDate) : withDtos.OrderBy(x => x.DemoldDate),
-            "demoldproductcode" => isDesc ? withDtos.OrderByDescending(x => x.ProductCode) : withDtos.OrderBy(x => x.ProductCode),
-            "demoldjobno" => isDesc ? withDtos.OrderByDescending(x => x.JobNo) : withDtos.OrderBy(x => x.JobNo),
             "demoldtotalqty" => isDesc ? withDtos.OrderByDescending(x => x.Dto.DemoldTotalQty) : withDtos.OrderBy(x => x.Dto.DemoldTotalQty),
             "difference" => isDesc ? withDtos.OrderByDescending(x => x.Dto.Difference) : withDtos.OrderBy(x => x.Dto.Difference),
-            _ => withDtos.OrderByDescending(x => x.WarehouseDate).ThenBy(x => x.ProductCode).ThenBy(x => x.JobNo),
+            _ => withDtos.OrderByDescending(x => x.WarehouseDate ?? x.DemoldDate).ThenBy(x => x.ProductCode).ThenBy(x => x.JobNo),
         };
 
         var allItems = ordered.Select(x => x.Dto).ToList();
