@@ -6,6 +6,7 @@ public class ReportFilterRequest
     public string? ProductCode { get; set; }
     public string? StartDate { get; set; }
     public string? EndDate { get; set; }
+    public bool ExcludeZeroDiff { get; set; }
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 20;
 

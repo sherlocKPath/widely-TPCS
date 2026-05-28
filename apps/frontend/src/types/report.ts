@@ -3,6 +3,7 @@ export interface ReportFilterParams {
   productCode?: string;
   startDate?: string;
   endDate?: string;
+  excludeZeroDiff?: boolean;
   page?: number;
   pageSize?: number;
   sortField?: string;
