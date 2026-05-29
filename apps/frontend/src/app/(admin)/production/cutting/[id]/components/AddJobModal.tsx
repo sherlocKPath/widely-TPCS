@@ -51,26 +51,34 @@ export default function AddJobModal({ isOpen, onClose, onConfirm }: AddJobModalP
     }
   }, [isOpen]);
 
-  // Load job orders when modal opens
+  // Load job orders when modal opens / search changes (server-side search + debounce)
+  // ส่ง jobSearch ไป backend เพื่อให้ค้นเจอ job ที่อยู่นอก 50 รายการล่าสุด (Take(50))
   useEffect(() => {
     if (!isOpen) return;
     let isMounted = true;
-    setIsLoadingJobs(true);
-    cuttingService
-      .lookupJobOrders()
-      .then((res) => {
-        if (isMounted && res.data.success && res.data.data) {
-          setJobOrders(res.data.data);
-        }
-      })
-      .catch(() => {
-        if (isMounted) setJobOrders([]);
-      })
-      .finally(() => {
-        if (isMounted) setIsLoadingJobs(false);
-      });
-    return () => { isMounted = false; };
-  }, [isOpen]);
+
+    const delayDebounceFn = setTimeout(() => {
+      if (isMounted) setIsLoadingJobs(true);
+      cuttingService
+        .lookupJobOrders(jobSearch)
+        .then((res) => {
+          if (isMounted && res.data.success && res.data.data) {
+            setJobOrders(res.data.data);
+          }
+        })
+        .catch(() => {
+          if (isMounted) setJobOrders([]);
+        })
+        .finally(() => {
+          if (isMounted) setIsLoadingJobs(false);
+        });
+    }, 500);
+
+    return () => {
+      isMounted = false;
+      clearTimeout(delayDebounceFn);
+    };
+  }, [isOpen, jobSearch]);
 
   // Load machines when modal opens
   useEffect(() => {
@@ -136,12 +144,10 @@ export default function AddJobModal({ isOpen, onClose, onConfirm }: AddJobModalP
           <label className="text-xs font-bold tracking-wider text-gray-500 dark:text-gray-400">
             Job No. <span className="text-black-500">*</span>
           </label>
-          {isLoadingJobs ? (
-            <div className="py-3 text-center text-xs text-gray-400">กำลังโหลด Job...</div>
-          ) : (
             <MobileSearchSelect
               open={jobPopoverOpen}
               onOpenChange={setJobPopoverOpen}
+              isLoading={isLoadingJobs}
               value={selectedJob ? `${selectedJob.jobNo} (${selectedJob.productShortName ?? selectedJob.productCode})` : ""}
               placeholder="เลือก Job Order..."
               searchPlaceholder="ค้นหา Job No. หรือ รหัสสินค้า..."
@@ -164,7 +170,6 @@ export default function AddJobModal({ isOpen, onClose, onConfirm }: AddJobModalP
                 </CommandItem>
               ))}
             </MobileSearchSelect>
-          )}
         </div>
 
         {/* --- Machine Select --- */}
