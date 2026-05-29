@@ -272,7 +272,7 @@ public class ReportService : IReportService
                 g.Key.ProductCode,
                 g.Key.JobNo,
                 g.Key.Date,
-                TotalPcs = g.Sum(x => x.PieceQty ?? 0)
+                TotalPcs = g.Sum(x => (x.PieceQty ?? 0) + (x.RemainderQty ?? 0))
             })
             .ToList();
 
