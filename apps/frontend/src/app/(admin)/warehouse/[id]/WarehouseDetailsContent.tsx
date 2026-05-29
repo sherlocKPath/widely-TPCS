@@ -401,7 +401,7 @@ export default function WarehouseDetailsContent({
                         <td
                           className={`${dt.tdCenter} bg-blue-50/50 font-black text-blue-700 dark:bg-blue-900/20`}
                         >
-                          {(row.pieceQty ?? rowTotalPcs).toLocaleString()}
+                          {((row.pieceQty ?? rowTotalPcs) + Number(row.remainderQty || 0)).toLocaleString()}
                         </td>
                         <td className={dt.tdCenter}>
                           <div className="flex justify-center space-x-1">
