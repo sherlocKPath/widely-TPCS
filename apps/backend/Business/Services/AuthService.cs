@@ -41,14 +41,17 @@ public class AuthService : IAuthService
         if (user.IsActive != true)
             throw new UnauthorizedAccessException("บัญชีนี้ถูกระงับการใช้งาน");
 
-        if (user.LoginAttemptCount >= 5)
-            throw new UnauthorizedAccessException("บัญชีถูกล็อค กรุณาติดต่อผู้ดูแลระบบ");
+        // DISABLED (issue/20260602): ปิดการเช็คจำนวนครั้งที่ login ผิด (lockout)
+        // คง code ไว้เผื่อเปิดใช้งานกลับ
+        // if (user.LoginAttemptCount >= 5)
+        //     throw new UnauthorizedAccessException("บัญชีถูกล็อค กรุณาติดต่อผู้ดูแลระบบ");
 
         if (!VerifyPassword(request.Password, user.PasswordHash!, user.PasswordSalt!))
         {
-            user.LoginAttemptCount = (user.LoginAttemptCount ?? 0) + 1;
-            userRepo.Update(user);
-            await _unitOfWork.SaveChangesAsync();
+            // DISABLED (issue/20260602): ไม่นับจำนวนครั้งที่ login ผิด — คง code ไว้เผื่อเปิดกลับ
+            // user.LoginAttemptCount = (user.LoginAttemptCount ?? 0) + 1;
+            // userRepo.Update(user);
+            // await _unitOfWork.SaveChangesAsync();
             throw new UnauthorizedAccessException("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง");
         }
 
