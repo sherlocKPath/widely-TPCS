@@ -88,7 +88,9 @@ public class ReportService : IReportService
             .GroupBy(x => new
             {
                 JobNo = x.Record.ProductionOrder.JobOrder!.JobNo,
-                MaterialCode = x.Record.ProductionOrder.JobOrder!.MaterialCode ?? "",
+                // รหัสวัตถุดิบ: ใช้จากตัว record ม้วนผลิตเป็นหลัก (ให้ตรงกับฝั่งเบิก & หน้า molding)
+                // fallback ไปรหัสที่หัว Job เฉพาะตอน record ไม่มีรหัส (กัน group หลุดเป็นค่าว่าง)
+                MaterialCode = x.Record.MaterialCode ?? x.Record.ProductionOrder.JobOrder!.MaterialCode ?? "",
                 LotNo = x.Record.LotNo ?? "",
                 Date = x.EffectiveDate
             })
